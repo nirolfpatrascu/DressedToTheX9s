@@ -8,10 +8,23 @@ ns.version = C_AddOns and C_AddOns.GetAddOnMetadata
     and C_AddOns.GetAddOnMetadata(addonName, "Version")
     or L.UNKNOWN
 
--- Turns any value into printable text. The secret check comes first, because
--- a secret value must not be compared, calculated with or printed.
+-- Whether a value is secret. Ask this first, because a secret value must not be
+-- compared, calculated with or printed.
+function ns.IsSecret(value)
+    return issecretvalue ~= nil and issecretvalue(value)
+end
+
+-- Seconds on a running clock, to measure short waits.
+function ns.Now()
+    if GetTime then
+        return GetTime()
+    end
+    return time and time() or 0
+end
+
+-- Turns any value into printable text.
 function ns.ToText(value)
-    if issecretvalue and issecretvalue(value) then
+    if ns.IsSecret(value) then
         return L.SECRET
     end
     return tostring(value)
@@ -31,6 +44,62 @@ local function PrintInfo()
     print(L.INFO_PROJECT:format(ns.ToText(WOW_PROJECT_ID)))
 end
 
+-- Prints the reason when a setting was refused, or the line that confirms it.
+local function Report(accepted, reason, confirmation)
+    print(accepted and confirmation or reason)
+end
+
+local function ReportSwitch(isOn, onText, offText)
+    print(isOn and onText or offText)
+end
+
+local function RunTarget(option)
+    if option == "off" then
+        ns.XPGuard.SetTarget(nil)
+        print(L.TARGET_OFF)
+        return
+    end
+
+    local level = tonumber(option:match("^%d+$"))
+    if not level then
+        return false
+    end
+    local accepted, reason = ns.XPGuard.SetTarget(level)
+    Report(accepted, reason, L.TARGET_SET:format(level))
+end
+
+local function RunReserve(option)
+    local kind, amount = option:match("^(%a+)%s+(%d+)$")
+    amount = tonumber(amount)
+    if kind == "hard" then
+        local accepted, reason = ns.XPGuard.SetHardReserve(amount)
+        Report(accepted, reason, L.RESERVE_HARD_SET:format(amount))
+    elseif kind == "target" then
+        local accepted, reason = ns.XPGuard.SetTargetReserve(amount)
+        Report(accepted, reason, L.RESERVE_TARGET_SET:format(amount))
+    else
+        return false
+    end
+end
+
+-- Emptying the log takes the same command twice within ten seconds.
+local CLEAR_SECONDS = 10
+local clearAskedAt
+
+local function RunLog(option)
+    if option ~= "clear" then
+        return false
+    end
+    if clearAskedAt and ns.Now() - clearAskedAt <= CLEAR_SECONDS then
+        clearAskedAt = nil
+        ns.Log.Clear()
+        print(L.LOG_CLEARED)
+    else
+        clearAskedAt = ns.Now()
+        print(L.LOG_CLEAR_ASK:format(CLEAR_SECONDS))
+    end
+end
+
 -- What each sub-command does. A function that returns false did not understand
 -- its option.
 local COMMANDS = {
@@ -47,6 +116,20 @@ local COMMANDS = {
         end
         ns.RunProbe(option == "missing")
     end,
+    target = RunTarget,
+    reserve = RunReserve,
+    guard = function()
+        ns.XPGuard.ToggleShown()
+        ReportSwitch(ns.XPGuard.GetSettings().shown, L.GUARD_SHOWN, L.GUARD_HIDDEN)
+        if InCombatLockdown() then
+            print(L.UI_IN_COMBAT)
+        end
+    end,
+    lock = function()
+        ns.XPGuard.ToggleLocked()
+        ReportSwitch(ns.XPGuard.GetSettings().locked, L.GUARD_LOCKED, L.GUARD_UNLOCKED)
+    end,
+    log = RunLog,
 }
 
 local function HandleSlash(message)

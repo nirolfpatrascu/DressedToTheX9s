@@ -30,6 +30,7 @@ local GLOBALS = {
 
     -- Zones and discovery
     { name = "ERR_ZONE_EXPLORED_XP", sample = true },
+    { name = "ERR_ZONE_EXPLORED", sample = true },
     { name = "GetZoneText", sample = true },
     { name = "GetSubZoneText", sample = true },
     { name = "C_Map.GetBestMapForUnit" },
@@ -61,6 +62,9 @@ local GLOBALS = {
     { name = "GetBattlefieldStatus" },
 
     -- Tooltip, settings, addons
+    { name = "GameTooltip.SetOwner" },
+    { name = "GameTooltip.SetText" },
+    { name = "GameTooltip.AddLine" },
     { name = "TooltipDataProcessor.AddTooltipPostCall" },
     { name = "Settings.RegisterCanvasLayoutCategory" },
     { name = "Settings.RegisterAddOnCategory" },
@@ -72,6 +76,10 @@ local GLOBALS = {
     -- Timer and combat
     { name = "C_Timer.NewTicker" },
     { name = "InCombatLockdown" },
+    { name = "GetTime" },
+    { name = "GetServerTime" },
+    { name = "time" },
+    { name = "date" },
 
     -- User interface
     { name = "GameFontNormal" },
@@ -122,6 +130,7 @@ local EVENTS = {
     "UPDATE_BATTLEFIELD_STATUS",
     "ITEM_DATA_LOAD_RESULT",
     "PLAYER_REGEN_ENABLED",
+    "PLAYER_ENTERING_WORLD",
 }
 
 -- parts: child keys and methods the windows use on a frame of that template
