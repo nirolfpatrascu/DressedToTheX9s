@@ -1,0 +1,125 @@
+-- The main window with its five tabs. Later sprints fill the tabs.
+
+local addonName, ns = ...
+local L = ns.L
+local Style = ns.Style
+local Widgets = ns.Widgets
+
+ns.MainWindow = {}
+
+local WINDOW_NAME = "DressedToTheX9sMainWindow"
+local SAVED_NAME = "mainWindow"
+
+local TABS = {
+    { key = "route", text = L.TAB_ROUTE },
+    { key = "gear", text = L.TAB_GEAR },
+    { key = "prep", text = L.TAB_PREP },
+    { key = "log", text = L.TAB_LOG },
+    { key = "setup", text = L.TAB_SETUP },
+}
+
+local window
+local buttons = {} -- tab key -> tab button
+local pages = {} -- tab key -> content frame
+
+local function SetShown(region, shown)
+    if shown then
+        region:Show()
+    else
+        region:Hide()
+    end
+end
+
+-- An unknown key, or none, selects the first tab.
+local function SelectTab(key)
+    local selected = 1
+    for index, tab in ipairs(TABS) do
+        if tab.key == key then
+            selected = index
+        end
+    end
+
+    for index, tab in ipairs(TABS) do
+        SetShown(pages[tab.key], index == selected)
+        if buttons[tab.key].Marker then
+            SetShown(buttons[tab.key].Marker, index == selected)
+        end
+    end
+
+    if PanelTemplates_SetTab then
+        PanelTemplates_SetTab(window, selected)
+    end
+end
+
+local function CreateTabButton(index, tab, previous)
+    -- The name lets Blizzard's tab functions find the button.
+    local button = CreateFrame("Button", WINDOW_NAME .. "Tab" .. index, window, "PanelTabButtonTemplate")
+    button:SetText(tab.text)
+    if PanelTemplates_TabResize then
+        PanelTemplates_TabResize(button)
+    else
+        button:SetSize(80, 32)
+    end
+
+    if previous then
+        button:SetPoint("TOPLEFT", previous, "TOPRIGHT", 3, 0)
+    else
+        button:SetPoint("TOPLEFT", window, "BOTTOMLEFT", 11, 2)
+    end
+
+    -- Without Blizzard's selected look: a line under the selected tab.
+    if not PanelTemplates_SetTab then
+        local color = Style.COLORS.title
+        button.Marker = button:CreateTexture(nil, "OVERLAY")
+        button.Marker:SetColorTexture(color.r, color.g, color.b, 1)
+        button.Marker:SetSize(40, 2)
+        button.Marker:SetPoint("BOTTOM", button, "BOTTOM", 0, 4)
+    end
+
+    button:SetScript("OnClick", function()
+        Widgets.AfterCombat("mainWindowTab", function()
+            Widgets.GetSaved(SAVED_NAME).tab = tab.key
+            SelectTab(tab.key)
+        end)
+    end)
+    return button
+end
+
+local function CreateTabPage()
+    local page = CreateFrame("Frame", nil, window.Content)
+    page:SetPoint("TOPLEFT", window.Content, "TOPLEFT", 0, 0)
+    page:SetPoint("BOTTOMRIGHT", window.Content, "BOTTOMRIGHT", 0, 0)
+
+    page.Placeholder = page:CreateFontString(nil, "OVERLAY", Style.FONTS.disabled)
+    page.Placeholder:SetPoint("CENTER", page, "CENTER", 0, 0)
+    page.Placeholder:SetText(L.TAB_EMPTY)
+    return page
+end
+
+local function GetWindow()
+    if window then
+        return window
+    end
+
+    window = Widgets.CreateWindow(WINDOW_NAME, SAVED_NAME, L.ADDON_TITLE, 480, 440)
+    local previous
+    for index, tab in ipairs(TABS) do
+        pages[tab.key] = CreateTabPage()
+        buttons[tab.key] = CreateTabButton(index, tab, previous)
+        previous = buttons[tab.key]
+    end
+    PanelTemplates_SetNumTabs(window, #TABS)
+    SelectTab(Widgets.GetSaved(SAVED_NAME).tab)
+    return window
+end
+
+-- The content frame of one tab: "route", "gear", "prep", "log" or "setup".
+-- Hide its Placeholder when you fill it. Call this only after ADDON_LOADED.
+function ns.MainWindow.GetTabFrame(key)
+    GetWindow()
+    return pages[key]
+end
+
+function ns.MainWindow.Toggle()
+    Widgets.ToggleWindow(WINDOW_NAME, GetWindow)
+end

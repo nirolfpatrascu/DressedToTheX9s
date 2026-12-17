@@ -31,16 +31,28 @@ local function PrintInfo()
     print(L.INFO_PROJECT:format(ns.ToText(WOW_PROJECT_ID)))
 end
 
+-- What each sub-command does. A function that returns false did not understand
+-- its option.
+local COMMANDS = {
+    [""] = function()
+        ns.MainWindow.Toggle()
+    end,
+    info = PrintInfo,
+    ui = function()
+        ns.Widgets.TogglePage()
+    end,
+    probe = function(option)
+        if option ~= "" and option ~= "missing" then
+            return false
+        end
+        ns.RunProbe(option == "missing")
+    end,
+}
+
 local function HandleSlash(message)
     local command, option = (message or ""):lower():match("^%s*(%S*)%s*(.-)%s*$")
-
-    if command == "" then
-        PrintInfo()
-    elseif command == "probe" and option == "" then
-        ns.RunProbe(false)
-    elseif command == "probe" and option == "missing" then
-        ns.RunProbe(true)
-    else
+    local run = COMMANDS[command]
+    if not run or run(option) == false then
         print(L.USAGE)
     end
 end

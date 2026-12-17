@@ -84,6 +84,20 @@ local GLOBALS = {
     { name = "ScrollUtil" },
     { name = "CreateDataProvider" },
     { name = "PanelTemplates_SetNumTabs" },
+    { name = "PanelTemplates_SetTab" },
+    { name = "PanelTemplates_TabResize" },
+    { name = "ButtonFrameTemplate_HideButtonBar" },
+    { name = "ButtonFrameTemplate_HideAttic" },
+    { name = "ButtonFrameTemplate_HidePortrait" },
+    { name = "BACKDROP_TUTORIAL_16_16" },
+    { name = "ScrollUtil.InitScrollBoxListWithScrollBar" },
+    { name = "CreateScrollBoxListLinearView" },
+    { name = "HIGHLIGHT_FONT_COLOR" },
+    { name = "DISABLED_FONT_COLOR" },
+    { name = "LIGHTGRAY_FONT_COLOR" },
+    { name = "GREEN_FONT_COLOR" },
+    { name = "ORANGE_FONT_COLOR" },
+    { name = "RED_FONT_COLOR" },
 }
 
 local EVENTS = {
@@ -110,13 +124,46 @@ local EVENTS = {
     "PLAYER_REGEN_ENABLED",
 }
 
+-- parts: child keys and methods the windows use on a frame of that template
 local TEMPLATES = {
-    { type = "Frame", name = "ButtonFrameTemplate" },
-    { type = "Frame", name = "PortraitFrameTemplate" },
-    { type = "Button", name = "UIPanelButtonTemplate" },
+    { type = "Frame", name = "ButtonFrameTemplate",
+        parts = { "SetTitle", "TitleContainer", "CloseButton", "Inset", "SetToplevel" } },
+    { type = "Frame", name = "PortraitFrameTemplate",
+        parts = { "SetTitle", "TitleContainer", "CloseButton" } },
+    { type = "Button", name = "UIPanelButtonTemplate", parts = { "HookScript" } },
     { type = "Button", name = "PanelTabButtonTemplate" },
-    { type = "Frame", name = "WowScrollBoxList" },
-    { type = "Frame", name = "BackdropTemplate" },
+    { type = "Frame", name = "WowScrollBoxList", parts = { "SetDataProvider" } },
+    { type = "Frame", name = "BackdropTemplate", parts = { "SetBackdrop" } },
+    { type = "EventFrame", name = "MinimalScrollBar" },
+}
+
+-- Methods of the object that CreateScrollBoxListLinearView returns
+local VIEW_PARTS = { "SetElementExtent", "SetElementInitializer" }
+
+-- Basic widget methods the windows call without a test at each call. They have
+-- no useful fallback, so ns.Widgets checks this list once and opens no window
+-- when one is missing.
+local WIDGET_METHODS = {
+    {
+        name = "Frame",
+        methods = { "ClearAllPoints", "EnableMouse", "IsShown", "GetWidth", "GetHeight" },
+        create = function(frame) return frame end,
+    },
+    {
+        name = "FontString",
+        methods = { "SetText", "SetTextColor", "SetJustifyH", "SetWordWrap" },
+        create = function(frame) return frame:CreateFontString(nil, "OVERLAY", "GameFontNormal") end,
+    },
+    {
+        name = "Texture",
+        methods = { "SetColorTexture", "SetTexture", "SetWidth" },
+        create = function(frame) return frame:CreateTexture(nil, "ARTWORK") end,
+    },
+    {
+        name = "Button",
+        methods = { "SetText" },
+        create = function() return CreateFrame("Button") end,
+    },
 }
 
 -- Walks a dotted name from _G. Returns nil when any part is missing.
@@ -177,16 +224,35 @@ local function CheckEvent(frame, event)
 end
 
 -- Creating a frame from a template that does not exist raises an error, hence pcall.
+-- Returns whether it exists, and the frame, hidden.
 local function CheckTemplate(entry)
     if not CreateFrame then
         return false
     end
 
     local exists, created = pcall(CreateFrame, entry.type, nil, UIParent, entry.name)
-    if exists and created and created.Hide then
+    if not exists then
+        return false
+    end
+    if created and created.Hide then
         created:Hide()
     end
-    return exists
+    return true, created
+end
+
+-- Calls report(name, exists) for each child key or method.
+local function CheckParts(report, name, object, parts)
+    for _, part in ipairs(parts) do
+        report(L.PROBE_PART:format(name, part), object and object[part] ~= nil)
+    end
+end
+
+-- Calls report(name, exists) for every entry of WIDGET_METHODS.
+function ns.CheckWidgetMethods(report)
+    local frame = CreateFrame and CreateFrame("Frame")
+    for _, entry in ipairs(WIDGET_METHODS) do
+        CheckParts(report, entry.name, frame and entry.create(frame), entry.methods)
+    end
 end
 
 -- Runs every check and stores the result. With onlyMissing, prints only the
@@ -230,8 +296,15 @@ function ns.RunProbe(onlyMissing)
     end
 
     for _, entry in ipairs(TEMPLATES) do
-        Report(L.PROBE_TEMPLATE:format(entry.name, entry.type), CheckTemplate(entry))
+        local exists, created = CheckTemplate(entry)
+        Report(L.PROBE_TEMPLATE:format(entry.name, entry.type), exists)
+        CheckParts(Report, entry.name, created, entry.parts or {})
     end
+
+    local view = CreateScrollBoxListLinearView and CreateScrollBoxListLinearView()
+    CheckParts(Report, "CreateScrollBoxListLinearView", view, VIEW_PARTS)
+
+    ns.CheckWidgetMethods(Report)
 
     local summary = L.PROBE_SUMMARY:format(existing + missing, existing, missing)
     print(summary)
