@@ -1,0 +1,14 @@
+## Interface: 16001
+## Title: Dressed to the x9s
+## Notes: Plan a twink and never level past your bracket by accident.
+## Author: Florin
+## Version: @project-version@
+## SavedVariables: DressedToTheX9sDB
+## SavedVariablesPerCharacter: DressedToTheX9sCharDB
+## X-Curse-Project-ID: 0
+
+Core\Strings.lua
+Core\Init.lua
+Core\Events.lua
+Core\DB.lua
+Core\Probe.lua
