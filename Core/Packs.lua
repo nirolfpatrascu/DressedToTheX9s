@@ -522,6 +522,18 @@ function Packs.GetItemInfo(itemID)
     return nil
 end
 
+-- UNVERIFIED NEW: C_Spell.GetSpellName(spellID) returns the spell's name.
+function Packs.GetSpellName(spellID)
+    if not (C_Spell and type(C_Spell.GetSpellName) == "function") then
+        return nil
+    end
+    local called, name = pcall(C_Spell.GetSpellName, spellID)
+    if called and not ns.IsSecret(name) and type(name) == "string" and name ~= "" then
+        return name
+    end
+    return nil
+end
+
 -- Names arrive after a request. Calls handler() once per frame in which data
 -- arrived while a requested name was still missing.
 local nameHandlers = {}

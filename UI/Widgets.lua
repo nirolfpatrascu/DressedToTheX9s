@@ -243,6 +243,12 @@ local function AddRowParts(row)
         right:SetText(text)
     end
 
+    -- nil returns to the body colour
+    function row:SetLeftColor(color)
+        color = color or Style.COLORS.body
+        left:SetTextColor(color.r, color.g, color.b)
+    end
+
     -- nil removes the icon slot
     function row:SetIcon(texture)
         if texture then

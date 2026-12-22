@@ -1,0 +1,291 @@
+-- Fills the Gear tab: the active pack's items grouped by slot (or by source
+-- type), with icon, name in the quality colour, state, tier, source, XP cost
+-- and target enchant. Also adds one line to the tooltip of a pack item.
+
+local addonName, ns = ...
+local L = ns.L
+local Style = ns.Style
+local Widgets = ns.Widgets
+
+local ROW_HEIGHT = 18
+local TOP_HEIGHT = 26
+
+local page, setChoice, viewToggle, summary, list
+local tried = false
+local isOpen = false
+local bySource = false
+local setMode = "chosen"
+
+local COLLECTED = { equipped = true, owned = true, bank = true }
+
+-- UNVERIFIED A09: C_Item.GetItemQualityColor(quality) returns the red, green
+-- and blue parts of the quality's colour.
+local function GetQualityColor(quality)
+    if not (quality and C_Item and type(C_Item.GetItemQualityColor) == "function") then
+        return nil
+    end
+    local called, r, g, b = pcall(C_Item.GetItemQualityColor, quality)
+    if not called or ns.IsSecret(r) or ns.IsSecret(g) or ns.IsSecret(b) then
+        return nil
+    end
+    if type(r) == "number" and type(g) == "number" and type(b) == "number" then
+        return { r = r, g = g, b = b }
+    end
+    return nil
+end
+
+--------------------------------------------------------------------------------
+-- Rows
+--------------------------------------------------------------------------------
+
+local function InitHeader(row, entry)
+    row:SetIcon(nil)
+    row:SetLeftColor(Style.COLORS.title)
+    row:SetLeft(entry.text)
+    row:SetRight("")
+    row:SetTag(nil)
+end
+
+local function InitItem(row, entry)
+    local item = entry.item
+    local info = ns.Packs.GetItemInfo(item.id)
+    row:SetIcon(info and info.icon or nil)
+    row:SetLeftColor(info and GetQualityColor(info.quality) or nil)
+    row:SetLeft(info and info.name or L.ITEM_ID:format(item.id))
+    local state = ns.Gear.GetItemState(item.id)
+    row:SetRight(L.GEAR_STATE_TIER:format(L.GEAR_STATES[state], L.GEAR_TIERS[item.tier] or ""))
+    row:SetTag(item.status or "unknown")
+end
+
+local function InitDetail(row, entry)
+    local item = entry.item
+    row:SetIcon(nil)
+    row:SetLeftColor(Style.COLORS.quiet)
+    local text = L.GEAR_DETAIL:format(ns.Gear.GetSourceText(item))
+    local cost, status = ns.Gear.GetXPCost(item)
+    if cost then
+        text = text .. L.GEAR_XP_COST:format(cost, L["STATUS_" .. string.upper(status or "unknown")] or L.UNKNOWN)
+    end
+    row:SetLeft(text)
+    row:SetRight(ns.Gear.GetEnchantText(item) or "")
+    row:SetTag(nil)
+end
+
+local INIT_BY_KIND = { header = InitHeader, item = InitItem, detail = InitDetail }
+
+local function InitRow(row, entry)
+    INIT_BY_KIND[entry.kind](row, entry)
+end
+
+--------------------------------------------------------------------------------
+-- Views
+--------------------------------------------------------------------------------
+
+local function AddItem(entries, item)
+    table.insert(entries, { kind = "item", item = item })
+    table.insert(entries, { kind = "detail", item = item })
+end
+
+-- One group per slot, in the order slots first appear in the pack.
+local function BuildBySlot(pack, items)
+    local listed = {}
+    for _, item in ipairs(items) do
+        listed[item] = true
+    end
+    local entries, seenSlots = {}, {}
+    for _, first in ipairs(pack.items or {}) do
+        local slot = first.slot or ""
+        if not seenSlots[slot] then
+            seenSlots[slot] = true
+            local group = {}
+            for _, item in ipairs(pack.items) do
+                if (item.slot or "") == slot and listed[item] then
+                    table.insert(group, item)
+                end
+            end
+            if #group > 0 then
+                table.insert(entries, { kind = "header", text = slot ~= "" and slot or L.GEAR_NO_SLOT })
+                for _, item in ipairs(group) do
+                    AddItem(entries, item)
+                end
+            end
+        end
+    end
+    return entries
+end
+
+-- One group per source type, in a fixed order, then the items without one.
+local function BuildBySource(items)
+    local entries = {}
+    local function AddGroup(title, matches)
+        local group = {}
+        for _, item in ipairs(items) do
+            if matches(item) then
+                table.insert(group, item)
+            end
+        end
+        if #group > 0 then
+            table.insert(entries, { kind = "header", text = title })
+            for _, item in ipairs(group) do
+                AddItem(entries, item)
+            end
+        end
+    end
+    local known = {}
+    for _, sourceType in ipairs(ns.Gear.SOURCE_ORDER) do
+        known[sourceType] = true
+        AddGroup(L.SOURCE_TYPES[sourceType], function(item)
+            return item.source and item.source.type == sourceType
+        end)
+    end
+    AddGroup(L.SOURCE_NONE, function(item)
+        return not (item.source and known[item.source.type])
+    end)
+    return entries
+end
+
+local function SetShown(region, shown)
+    if shown then
+        region:Show()
+    else
+        region:Hide()
+    end
+end
+
+-- Rows are shown and hidden here, so a refresh waits until the fight is over.
+local function Refresh()
+    if not (page and isOpen) or InCombatLockdown() then
+        return
+    end
+
+    local pack = ns.Packs.GetActive()
+    local empty = not pack or #(pack.items or {}) == 0
+    page.Placeholder:SetText(pack and L.GEAR_EMPTY or L.GEAR_NO_PACK)
+    SetShown(page.Placeholder, empty)
+    SetShown(setChoice, not empty)
+    SetShown(viewToggle, not empty)
+    SetShown(summary, not empty)
+    SetShown(list, not empty)
+    if empty then
+        return
+    end
+
+    local items = ns.Gear.GetItems(setMode == "chosen" and ns.Profile.Get().sets or nil)
+    local collected = 0
+    for _, item in ipairs(items) do
+        if COLLECTED[ns.Gear.GetItemState(item.id)] then
+            collected = collected + 1
+        end
+    end
+    summary:SetText(L.GEAR_SUMMARY:format(collected, #items))
+    viewToggle:SetText(bySource and L.GEAR_BY_SLOT or L.GEAR_BY_SOURCE)
+    list:SetData(bySource and BuildBySource(items) or BuildBySlot(pack, items))
+end
+
+local function FillTab()
+    if tried or InCombatLockdown() then
+        return
+    end
+    tried = true
+    if not Widgets.IsSupported() then
+        return
+    end
+
+    page = ns.MainWindow.GetTabFrame("gear")
+
+    setChoice = Widgets.CreateChoiceButton(page, function(value)
+        setMode = value
+        Refresh()
+    end)
+    setChoice:SetSize(120, 22)
+    setChoice:SetPoint("TOPLEFT", page, "TOPLEFT", 0, 0)
+    setChoice:SetOptions({
+        { value = "chosen", text = L.GEAR_YOUR_SETS },
+        { value = "all", text = L.GEAR_ALL_SETS },
+    })
+
+    viewToggle = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
+    viewToggle:SetSize(90, 22)
+    viewToggle:SetPoint("TOPRIGHT", page, "TOPRIGHT", 0, 0)
+    viewToggle:SetScript("OnClick", function()
+        bySource = not bySource
+        Refresh()
+    end)
+
+    summary = page:CreateFontString(nil, "OVERLAY", Style.FONTS.small)
+    summary:SetPoint("LEFT", setChoice, "RIGHT", 6, 0)
+    summary:SetPoint("RIGHT", viewToggle, "LEFT", -6, 0)
+    summary:SetJustifyH("LEFT")
+
+    list = Widgets.CreateList(page, ROW_HEIGHT, InitRow)
+    list:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -TOP_HEIGHT)
+    list:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", 0, 0)
+
+    page:SetScript("OnShow", function()
+        isOpen = true
+        Refresh()
+    end)
+    page:SetScript("OnHide", function()
+        isOpen = false
+    end)
+end
+
+--------------------------------------------------------------------------------
+-- Tooltip
+--------------------------------------------------------------------------------
+
+-- "x9s: <sets>, <slot>" for a pack item, else nil.
+local function GetTooltipText(itemID)
+    local item = ns.Gear.FindItem(itemID)
+    if not item then
+        return nil
+    end
+    local parts = {}
+    local sets = ns.Gear.GetSetTitles(item)
+    if sets ~= "" then
+        table.insert(parts, sets)
+    end
+    if item.slot then
+        table.insert(parts, item.slot)
+    end
+    return L.TOOLTIP_LINE:format(table.concat(parts, L.TOOLTIP_SEPARATOR))
+end
+
+-- UNVERIFIED A14: TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType
+-- .Item, callback) calls callback(tooltip, data) after an item tooltip is
+-- built, with the item ID in data.id, and tooltip:AddLine adds a line.
+local function AddItemTooltipLine()
+    if not (TooltipDataProcessor and type(TooltipDataProcessor.AddTooltipPostCall) == "function"
+        and Enum and Enum.TooltipDataType and Enum.TooltipDataType.Item) then
+        return
+    end
+    pcall(TooltipDataProcessor.AddTooltipPostCall, Enum.TooltipDataType.Item, function(tooltip, data)
+        pcall(function()
+            if type(data) ~= "table" or ns.IsSecret(data.id) or type(data.id) ~= "number" then
+                return
+            end
+            local text = GetTooltipText(data.id)
+            if text and tooltip and type(tooltip.AddLine) == "function" then
+                tooltip:AddLine(text)
+            end
+        end)
+    end)
+end
+
+--------------------------------------------------------------------------------
+-- Events
+--------------------------------------------------------------------------------
+
+ns.On("ADDON_LOADED", function(_, loadedAddon)
+    if loadedAddon == addonName then
+        AddItemTooltipLine()
+    end
+end)
+ns.XPGuard.OnEnterWorld(FillTab)
+ns.On("PLAYER_REGEN_ENABLED", function()
+    FillTab()
+    Refresh()
+end)
+ns.Route.OnChange(Refresh)
+ns.Profile.OnChange(Refresh)
+ns.Packs.OnNameLoaded(Refresh)

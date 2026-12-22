@@ -119,6 +119,10 @@ local GLOBALS = {
 
     -- Setup and route (S6)
     { name = "UnitRace", sample = true, unit = "player" },
+
+    -- Gear (S8)
+    { name = "C_Spell.GetSpellName" },
+    { name = "Enum.TooltipDataType.Item", sample = true },
 }
 
 local EVENTS = {
