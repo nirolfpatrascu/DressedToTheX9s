@@ -14,8 +14,8 @@ ns.L = {
     INFO_CLIENT_MISSING = "GetBuildInfo is missing in this client.",
     INFO_PROJECT = "WOW_PROJECT_ID: %s",
     USAGE = "Commands: /x9, /x9 target <level>, /x9 target off, /x9 reserve hard <xp>, "
-        .. "/x9 reserve target <xp>, /x9 guard, /x9 lock, /x9 log clear, /x9 info, "
-        .. "/x9 probe, /x9 probe missing, /x9 ui",
+        .. "/x9 reserve target <xp>, /x9 guard, /x9 lock, /x9 log clear, /x9 alarm clear, "
+        .. "/x9 hold <seconds>, /x9 sound on|off, /x9 info, /x9 probe, /x9 probe missing, /x9 ui",
 
     -- Answers to the guard and log commands
     TARGET_SET = "Target level: %d.",
@@ -31,6 +31,11 @@ ns.L = {
     GUARD_UNLOCKED = "The guard display can be dragged.",
     LOG_CLEAR_ASK = "Type /x9 log clear again within %d seconds to empty the XP log.",
     LOG_CLEARED = "The XP log is empty.",
+    HOLD_SET = "Hold to confirm: %d seconds.",
+    HOLD_OUT_OF_RANGE = "The hold time must be between %d and %d seconds.",
+    SOUND_ON = "The alarm sound is on.",
+    SOUND_OFF = "The alarm sound is off.",
+    ALARMS_CLEARED = "The alarms are cleared.",
 
     -- /x9 probe
     PROBE_IN_COMBAT = "The probe does not run in combat. Try again after the fight.",
@@ -54,6 +59,8 @@ ns.L = {
     GUARD_LEVEL_XP_TARGET = "Level %d (target %d): %d / %d",
     GUARD_NO_TARGET = "Set a target: /x9 target <level>",
     GUARD_XP_LEFT = "%d XP left in this level",
+    GUARD_XP_LEFT_TOTAL = "%d XP left in this level, %d to level %d",
+    GUARD_ALARM_MORE = "%s (+%d more)",
     GUARD_HEADROOM = "Headroom %d XP: %s",
     GUARD_PAST_TARGET = "Past the target level",
     GUARD_XP_HIDDEN = "XP hidden here",
@@ -68,7 +75,49 @@ ns.L = {
         "/x9 target <level>, /x9 target off",
         "/x9 reserve hard <xp>, /x9 reserve target <xp>",
         "/x9 guard, /x9 lock",
+        "/x9 alarm clear, /x9 hold <seconds>, /x9 sound on|off",
     },
+
+    -- Alarms
+    ALARM_CHAT = "x9s alarm: %s",
+    ALARM_UNPLANNED = "Unplanned XP at the target level: %d XP from %s.",
+    ALARM_RESTED = "Rested XP at the target level (%d XP). Kills give extra XP while it lasts.",
+    ALARM_DUNGEON = "In %s without a helper of level %d or higher: kills give XP.",
+    ALARM_DUNGEON_UNKNOWN = "In a dungeon with nobody of a higher level. The enemy level is unknown, "
+        .. "so kills may give XP.",
+    ALARM_AUTO_TURN_IN = "%s is loaded. The guard cannot stop another addon from turning a quest in.",
+
+    -- Turn-in warning
+    TURNIN_TITLE_PREVIEW = "Turn-in preview",
+    TURNIN_TITLE_DING = "This turn-in dings level %d",
+    TURNIN_TITLE_HOLD = "Careful: this cuts into the hard reserve",
+    TURNIN_TITLE_HOLD_UNKNOWN = "Careful: the XP cannot be read here",
+    TURNIN_TITLE_BLOCK = "STOP: this levels you past your target",
+    TURNIN_TITLE_NEVER = "STOP: never turn this quest in",
+    TURNIN_XP = "This turn-in: %d XP",
+    TURNIN_XP_UNKNOWN = "This turn-in: XP unknown",
+    TURNIN_AFTER = "In the bar afterwards: level %d, %d / %d",
+    TURNIN_AFTER_NO_MAX = "In the bar afterwards: level %d, %d XP",
+    TURNIN_AFTER_UNKNOWN = "In the bar afterwards: unknown",
+    TURNIN_HEADROOM = "Headroom afterwards: %d XP: %s",
+    TURNIN_PAST = "Afterwards: past the target level",
+    TURNIN_PREVIEW = "The guard has nothing against this turn-in.",
+    TURNIN_PREVIEW_NO_TARGET = "No target level is set, so this is a preview only.",
+    TURNIN_PREVIEW_PAST = "You are already past the target level.",
+    TURNIN_DING = "This dings %d with %d XP into the bar.",
+    TURNIN_DING_SUGGESTION = "Smaller: %s would put %d XP into the bar.",
+    TURNIN_HOLD = "Complete is locked. Hold the button for %d seconds to unlock it.",
+    TURNIN_HOLD_UNKNOWN = "The game hides the XP, so the guard cannot check this turn-in. "
+        .. "Hold the button for %d seconds to unlock Complete.",
+    TURNIN_BLOCK = "Your character would be past its target level for good. "
+        .. "Hold the button for %d seconds only if you mean it.",
+    TURNIN_NEVER = "The plan says never to turn this quest in. "
+        .. "Hold the button for %d seconds only if you mean it.",
+    TURNIN_NEVER_OFFER = "The plan says never to turn this quest in.",
+    TURNIN_NOT_LOCKED = "The Complete button could not be locked, so do not click it unless you are sure.",
+    TURNIN_CONFIRMED = "Unlocked. Click Complete yourself if you are sure.",
+    TURNIN_HOLD_BUTTON = "Hold to unlock Complete",
+    TURNIN_CHAT = "x9s: %s. %s",
 
     -- XP log tab
     LOG_TOTAL = "%d entries. XP from quests %d, discoveries %d, kills %d, unknown %d.",

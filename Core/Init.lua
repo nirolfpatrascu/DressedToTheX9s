@@ -100,6 +100,31 @@ local function RunLog(option)
     end
 end
 
+local function RunAlarm(option)
+    if option ~= "clear" then
+        return false
+    end
+    ns.Alarms.ClearAll()
+    print(L.ALARMS_CLEARED)
+end
+
+local function RunHold(option)
+    local seconds = tonumber(option:match("^%d+$"))
+    if not seconds then
+        return false
+    end
+    local accepted, reason = ns.XPGuard.SetHoldSeconds(seconds)
+    Report(accepted, reason, L.HOLD_SET:format(seconds))
+end
+
+local function RunSound(option)
+    if option ~= "on" and option ~= "off" then
+        return false
+    end
+    ns.XPGuard.SetSound(option == "on")
+    ReportSwitch(option == "on", L.SOUND_ON, L.SOUND_OFF)
+end
+
 -- What each sub-command does. A function that returns false did not understand
 -- its option.
 local COMMANDS = {
@@ -130,6 +155,9 @@ local COMMANDS = {
         ReportSwitch(ns.XPGuard.GetSettings().locked, L.GUARD_LOCKED, L.GUARD_UNLOCKED)
     end,
     log = RunLog,
+    alarm = RunAlarm,
+    hold = RunHold,
+    sound = RunSound,
 }
 
 local function HandleSlash(message)

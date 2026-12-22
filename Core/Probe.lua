@@ -106,6 +106,12 @@ local GLOBALS = {
     { name = "GREEN_FONT_COLOR" },
     { name = "ORANGE_FONT_COLOR" },
     { name = "RED_FONT_COLOR" },
+
+    -- Turn-in guard and alarms (S3)
+    { name = "GetQuestID" },
+    { name = "QuestFrame" },
+    { name = "PlaySound" },
+    { name = "SOUNDKIT.RAID_WARNING", sample = true },
 }
 
 local EVENTS = {
@@ -131,6 +137,8 @@ local EVENTS = {
     "ITEM_DATA_LOAD_RESULT",
     "PLAYER_REGEN_ENABLED",
     "PLAYER_ENTERING_WORLD",
+    "UPDATE_EXHAUSTION",
+    "GROUP_ROSTER_UPDATE",
 }
 
 -- parts: child keys and methods the windows use on a frame of that template
@@ -149,28 +157,52 @@ local TEMPLATES = {
 -- Methods of the object that CreateScrollBoxListLinearView returns
 local VIEW_PARTS = { "SetElementExtent", "SetElementInitializer" }
 
--- Basic widget methods the windows call without a test at each call. They have
--- no useful fallback, so ns.Widgets checks this list once and opens no window
--- when one is missing.
+-- Widget methods, in groups.
+-- basic: the windows call these without a test at each call. They have no
+--        useful fallback, so ns.Widgets checks this group once and opens no
+--        window when one is missing.
+-- extra: tested where they are used. Without them a window still works.
 local WIDGET_METHODS = {
     {
         name = "Frame",
+        group = "basic",
         methods = { "ClearAllPoints", "EnableMouse", "IsShown", "GetWidth", "GetHeight" },
         create = function(frame) return frame end,
     },
     {
         name = "FontString",
+        group = "basic",
         methods = { "SetText", "SetTextColor", "SetJustifyH", "SetWordWrap" },
         create = function(frame) return frame:CreateFontString(nil, "OVERLAY", "GameFontNormal") end,
     },
     {
         name = "Texture",
+        group = "basic",
         methods = { "SetColorTexture", "SetTexture", "SetWidth" },
         create = function(frame) return frame:CreateTexture(nil, "ARTWORK") end,
     },
     {
         name = "Button",
+        group = "basic",
         methods = { "SetText" },
+        create = function() return CreateFrame("Button") end,
+    },
+    {
+        name = "Frame",
+        group = "extra",
+        methods = { "SetFrameStrata" },
+        create = function(frame) return frame end,
+    },
+    {
+        name = "FontString",
+        group = "extra",
+        methods = { "GetStringHeight" },
+        create = function(frame) return frame:CreateFontString(nil, "OVERLAY", "GameFontNormal") end,
+    },
+    {
+        name = "Button",
+        group = "extra",
+        methods = { "Enable", "Disable" },
         create = function() return CreateFrame("Button") end,
     },
 }
@@ -256,11 +288,14 @@ local function CheckParts(report, name, object, parts)
     end
 end
 
--- Calls report(name, exists) for every entry of WIDGET_METHODS.
-function ns.CheckWidgetMethods(report)
+-- Calls report(name, exists) for every entry of WIDGET_METHODS in the group,
+-- or in every group when group is nil.
+function ns.CheckWidgetMethods(report, group)
     local frame = CreateFrame and CreateFrame("Frame")
     for _, entry in ipairs(WIDGET_METHODS) do
-        CheckParts(report, entry.name, frame and entry.create(frame), entry.methods)
+        if group == nil or entry.group == group then
+            CheckParts(report, entry.name, frame and entry.create(frame), entry.methods)
+        end
     end
 end
 

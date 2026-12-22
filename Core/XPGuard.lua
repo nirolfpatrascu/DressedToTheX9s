@@ -9,6 +9,10 @@ ns.XPGuard = XPGuard
 
 local DEFAULT_HARD_RESERVE = 2000
 local DEFAULT_TARGET_RESERVE = 6000
+local DEFAULT_HOLD_SECONDS = 2 -- hold to confirm a turn-in inside the hard reserve
+local DEFAULT_BLOCK_SECONDS = 5 -- hold to confirm a turn-in that levels past the target
+local MAX_HOLD_SECONDS = 60
+local CARRY_MARGIN = 12 -- no kill XP when a helper is more than this above the enemies
 
 local changeHandlers = {}
 
@@ -27,10 +31,16 @@ ns.On("ADDON_LOADED", function(_, loadedAddon)
     if settings.locked == nil then
         settings.locked = false
     end
+    settings.holdSeconds = settings.holdSeconds or DEFAULT_HOLD_SECONDS
+    settings.blockSeconds = settings.blockSeconds or DEFAULT_BLOCK_SECONDS
+    if settings.sound == nil then
+        settings.sound = true
+    end
 end)
 
 -- The saved table itself:
--- target (nil means none), hardReserve, targetReserve, shown, locked
+-- target (nil means none), hardReserve, targetReserve, shown, locked,
+-- holdSeconds, blockSeconds, sound
 function XPGuard.GetSettings()
     return ns.charDB.guard
 end
@@ -101,6 +111,18 @@ function XPGuard.ToggleLocked()
     SaveSetting("locked", not ns.charDB.guard.locked)
 end
 
+function XPGuard.SetHoldSeconds(seconds)
+    if seconds < 1 or seconds > MAX_HOLD_SECONDS then
+        return false, L.HOLD_OUT_OF_RANGE:format(1, MAX_HOLD_SECONDS)
+    end
+    SaveSetting("holdSeconds", seconds)
+    return true
+end
+
+function XPGuard.SetSound(on)
+    SaveSetting("sound", on)
+end
+
 --------------------------------------------------------------------------------
 -- State
 --------------------------------------------------------------------------------
@@ -139,13 +161,78 @@ function XPGuard.GetState()
         result.state = "pastTarget"
     else
         result.headroom = xpMax - 1 - xp
-        if result.headroom < settings.hardReserve then
-            result.state = "hardReserve"
-        elseif result.headroom < settings.targetReserve then
-            result.state = "targetReserve"
-        else
-            result.state = "safe"
-        end
+        result.state = XPGuard.GetHeadroomState(result.headroom)
     end
     return result
+end
+
+-- The state word for a headroom at the target level: safe, targetReserve or
+-- hardReserve.
+function XPGuard.GetHeadroomState(headroom)
+    local settings = ns.charDB.guard
+    if headroom < settings.hardReserve then
+        return "hardReserve"
+    elseif headroom < settings.targetReserve then
+        return "targetReserve"
+    end
+    return "safe"
+end
+
+--------------------------------------------------------------------------------
+-- Rules
+--------------------------------------------------------------------------------
+
+-- XP needed to go from the start of a level to the next one, and its status.
+-- Never hard-coded: the client for the current level, then the measured table,
+-- then the active pack. Returns nil when none of them has it.
+function XPGuard.GetLevelXP(level)
+    local current, xpMax = UnitLevel("player"), UnitXPMax("player")
+    if not ns.IsSecret(current) and not ns.IsSecret(xpMax) and current == level and xpMax > 0 then
+        return xpMax, "measured"
+    end
+
+    if ns.Measure and ns.Measure.GetXPMax then
+        local value, status = ns.Measure.GetXPMax(level)
+        if value then
+            return value, status
+        end
+    end
+
+    local pack = ns.Packs and ns.Packs.GetActive and ns.Packs.GetActive()
+    local entry = pack and pack.xpPerLevel and pack.xpPerLevel[level]
+    if entry then
+        local value = ns.Packs.PlannedXP(entry)
+        if value then
+            return value, entry.status or "unknown"
+        end
+    end
+    return nil
+end
+
+-- Below the target level: the XP left until the target level starts, when
+-- every level in between is known. Otherwise nil.
+function XPGuard.GetXPToTarget(guard)
+    if guard.state ~= "belowTarget" then
+        return nil
+    end
+    local total = guard.xpMax - guard.xp
+    for level = guard.level + 1, guard.target - 1 do
+        local value = XPGuard.GetLevelXP(level)
+        if not value then
+            return nil
+        end
+        total = total + value
+    end
+    return total
+end
+
+-- The carry rule: whether a group member of this level keeps kills from
+-- giving XP in a dungeon whose enemies go up to enemyMaxLevel.
+function XPGuard.HelperBlocksKillXP(helperLevel, enemyMaxLevel)
+    return helperLevel > enemyMaxLevel + CARRY_MARGIN
+end
+
+-- The lowest helper level the carry rule accepts for that dungeon.
+function XPGuard.GetMinHelperLevel(enemyMaxLevel)
+    return enemyMaxLevel + CARRY_MARGIN + 1
 end

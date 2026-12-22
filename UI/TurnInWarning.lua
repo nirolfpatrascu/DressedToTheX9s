@@ -1,0 +1,316 @@
+-- The turn-in warning: a small window beside the quest window with the preview
+-- of a turn-in, and the interlock on the Complete button.
+
+local addonName, ns = ...
+local L = ns.L
+local Style = ns.Style
+local Widgets = ns.Widgets
+
+local WIDTH = 300
+local HEIGHT = 168
+local PADDING = 10
+local LINE = 16
+
+local warning -- the window: nil before the first try, false when the client cannot show it
+local lockedButton -- the Complete button this addon disabled, until it is enabled again
+local shown -- what the window shows: { kind, evaluation, locked, needsHold }, nil when closed
+
+--------------------------------------------------------------------------------
+-- The Complete button
+--------------------------------------------------------------------------------
+
+-- UNVERIFIED A08: QuestFrameCompleteQuestButton is the Complete button of the
+-- reward window in both interface presets, and Disable() and Enable() on it
+-- raise no "Interface action failed".
+-- locked = true: disables the button and returns whether it did. Touches no
+-- Blizzard frame in combat, or when the button is missing or not shown.
+-- locked = false: enables the button again if this function disabled it.
+local function SetCompleteButtonLocked(locked)
+    if InCombatLockdown() then
+        return false
+    end
+    if not locked then
+        if lockedButton then
+            lockedButton:Enable()
+            lockedButton = nil
+        end
+        return false
+    end
+
+    local button = _G.QuestFrameCompleteQuestButton
+    if type(button) ~= "table" or type(button.Disable) ~= "function"
+        or type(button.Enable) ~= "function" or type(button.IsShown) ~= "function"
+        or not button:IsShown() then
+        return false
+    end
+    button:Disable()
+    lockedButton = button
+    return true
+end
+
+-- Enables the button now, or as soon as the fight is over.
+local function UnlockCompleteButton()
+    if lockedButton then
+        Widgets.AfterCombat("turnInButton", function()
+            SetCompleteButtonLocked(false)
+        end)
+    end
+end
+
+-- UNVERIFIED NEW: QuestFrame is the quest window in both interface presets, so
+-- the warning can stand beside it. Returns it only while it is shown.
+local function GetQuestWindow()
+    local frame = _G.QuestFrame
+    if type(frame) == "table" and type(frame.IsShown) == "function" and frame:IsShown() then
+        return frame
+    end
+    return nil
+end
+
+--------------------------------------------------------------------------------
+-- Texts
+--------------------------------------------------------------------------------
+
+local function NeedsHold(decision)
+    return decision == "hold" or decision == "block" or decision == "never"
+end
+
+local function GetHoldSeconds(decision)
+    local settings = ns.XPGuard.GetSettings()
+    if decision == "hold" then
+        return settings.holdSeconds
+    end
+    return settings.blockSeconds
+end
+
+-- The headline and its colour.
+local function GetTitle(kind, evaluation)
+    local decision = evaluation.decision
+    if decision == "never" then
+        return L.TURNIN_TITLE_NEVER, Style.COLORS.danger
+    elseif decision == "block" then
+        return L.TURNIN_TITLE_BLOCK, Style.COLORS.danger
+    elseif decision == "hold" then
+        if evaluation.reason == "unknown" then
+            return L.TURNIN_TITLE_HOLD_UNKNOWN, Style.COLORS.caution
+        end
+        return L.TURNIN_TITLE_HOLD, Style.COLORS.caution
+    elseif decision == "ding" then
+        return L.TURNIN_TITLE_DING:format(evaluation.levelAfter), Style.COLORS.caution
+    end
+    return L.TURNIN_TITLE_PREVIEW, Style.COLORS.title
+end
+
+-- The one sentence for the decision.
+local function GetSentence(kind, evaluation, locked)
+    local decision = evaluation.decision
+    local seconds = GetHoldSeconds(decision)
+    local sentence
+    if decision == "never" then
+        sentence = kind == "offer" and L.TURNIN_NEVER_OFFER or L.TURNIN_NEVER:format(seconds)
+    elseif decision == "block" then
+        sentence = L.TURNIN_BLOCK:format(seconds)
+    elseif decision == "hold" then
+        sentence = (evaluation.reason == "unknown" and L.TURNIN_HOLD_UNKNOWN or L.TURNIN_HOLD):format(seconds)
+    elseif decision == "ding" then
+        sentence = L.TURNIN_DING:format(evaluation.levelAfter, evaluation.overflow)
+        if evaluation.suggestion then
+            sentence = sentence .. " " .. L.TURNIN_DING_SUGGESTION:format(
+                evaluation.suggestion.text, evaluation.suggestion.overflow)
+        end
+    else
+        local guard = ns.XPGuard.GetState()
+        if guard.state == "noTarget" then
+            sentence = L.TURNIN_PREVIEW_NO_TARGET
+        elseif guard.state == "pastTarget" then
+            sentence = L.TURNIN_PREVIEW_PAST
+        else
+            sentence = L.TURNIN_PREVIEW
+        end
+    end
+
+    if kind == "reward" and NeedsHold(decision) and not locked then
+        sentence = sentence .. " " .. L.TURNIN_NOT_LOCKED
+    end
+    return sentence
+end
+
+-- The bar afterwards, e.g. "level 19, 3000 / 19400".
+local function GetAfterText(evaluation)
+    if not evaluation.after then
+        return L.TURNIN_AFTER_UNKNOWN
+    end
+    local guard = ns.XPGuard.GetState()
+    local maxAfter
+    if guard.level == evaluation.levelAfter then
+        maxAfter = guard.xpMax
+    else
+        maxAfter = ns.XPGuard.GetLevelXP(evaluation.levelAfter)
+    end
+    if maxAfter then
+        return L.TURNIN_AFTER:format(evaluation.levelAfter, evaluation.after, maxAfter)
+    end
+    return L.TURNIN_AFTER_NO_MAX:format(evaluation.levelAfter, evaluation.after)
+end
+
+-- The headroom afterwards with its state word, and the colour.
+local function GetHeadroomText(evaluation)
+    local target = ns.XPGuard.GetSettings().target
+    local headroom = evaluation.headroomAfter
+    if headroom and headroom >= 0 then
+        local state = ns.XPGuard.GetHeadroomState(headroom)
+        local style = Style.GUARD_STATES[state]
+        return L.TURNIN_HEADROOM:format(headroom, style.word), style.color
+    end
+    if evaluation.levelAfter and target and evaluation.levelAfter > target
+        or headroom and headroom < 0 then
+        return L.TURNIN_PAST, Style.COLORS.danger
+    end
+    return "", Style.COLORS.body
+end
+
+local function SetColor(fontString, color)
+    fontString:SetTextColor(color.r, color.g, color.b)
+end
+
+--------------------------------------------------------------------------------
+-- The window
+--------------------------------------------------------------------------------
+
+local function OnConfirmed()
+    ns.TurnIn.Confirm()
+    UnlockCompleteButton()
+    if warning then
+        warning.Sentence:SetText(L.TURNIN_CONFIRMED)
+        Widgets.AfterCombat("turnInHold", function()
+            warning.Hold:Hide()
+        end)
+    end
+end
+
+local function AddLine(frame, font, offset)
+    local text = frame:CreateFontString(nil, "OVERLAY", font)
+    text:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING, offset)
+    text:SetPoint("RIGHT", frame, "RIGHT", -PADDING, 0)
+    text:SetJustifyH("LEFT")
+    return text
+end
+
+local function CreateWarning()
+    local frame = Widgets.CreatePanel("turnInWarning")
+    frame:SetSize(WIDTH, HEIGHT)
+    frame:SetLocked(true) -- it follows the quest window
+    if frame.SetFrameStrata then
+        frame:SetFrameStrata("DIALOG")
+    end
+    frame:Hide()
+
+    frame.Title = AddLine(frame, Style.FONTS.title, -PADDING)
+    frame.XP = AddLine(frame, Style.FONTS.body, -PADDING - LINE - 4)
+    frame.After = AddLine(frame, Style.FONTS.body, -PADDING - 2 * LINE - 4)
+    frame.Headroom = AddLine(frame, Style.FONTS.body, -PADDING - 3 * LINE - 4)
+    frame.Sentence = AddLine(frame, Style.FONTS.body, -PADDING - 4 * LINE - 10)
+    frame.Sentence:SetWordWrap(true)
+
+    frame.Hold = Widgets.CreateHoldButton(frame, 1, OnConfirmed)
+    frame.Hold:SetText(L.TURNIN_HOLD_BUTTON)
+    frame.Hold:SetSize(WIDTH - 2 * PADDING, 22)
+    frame.Hold:SetPoint("BOTTOM", frame, "BOTTOM", 0, PADDING)
+    return frame
+end
+
+-- Builds the window outside combat. Returns it, or nil.
+local function EnsureWarning()
+    if warning == nil and not InCombatLockdown() then
+        warning = Widgets.IsSupported() and CreateWarning()
+    end
+    return warning or nil
+end
+
+local function Fill()
+    local evaluation = shown.evaluation
+    local title, titleColor = GetTitle(shown.kind, evaluation)
+    warning.Title:SetText(title)
+    SetColor(warning.Title, titleColor)
+
+    if shown.kind == "offer" then
+        warning.XP:SetText("")
+        warning.After:SetText("")
+        warning.Headroom:SetText("")
+    else
+        warning.XP:SetText(evaluation.xp and L.TURNIN_XP:format(evaluation.xp) or L.TURNIN_XP_UNKNOWN)
+        warning.After:SetText(GetAfterText(evaluation))
+        local headroomText, headroomColor = GetHeadroomText(evaluation)
+        warning.Headroom:SetText(headroomText)
+        SetColor(warning.Headroom, headroomColor)
+    end
+    warning.Sentence:SetText(GetSentence(shown.kind, evaluation, shown.locked))
+end
+
+-- Shows what is in `shown`, now or after the fight.
+local function ShowWarning()
+    Widgets.AfterCombat("turnInWarning", function()
+        if not (shown and EnsureWarning()) then
+            return
+        end
+        Fill()
+        if shown.needsHold then
+            warning.Hold:SetSeconds(GetHoldSeconds(shown.evaluation.decision))
+            warning.Hold:Show()
+        else
+            warning.Hold:Hide()
+        end
+
+        warning:ClearAllPoints()
+        local questWindow = GetQuestWindow()
+        if questWindow then
+            warning:SetPoint("TOPLEFT", questWindow, "TOPRIGHT", 8, 0)
+        else
+            warning:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+        end
+        warning:Show()
+    end)
+end
+
+local function HideWarning()
+    if warning and (warning:IsShown() or InCombatLockdown()) then
+        Widgets.AfterCombat("turnInWarning", function()
+            warning:Hide()
+        end)
+    end
+end
+
+--------------------------------------------------------------------------------
+-- Events
+--------------------------------------------------------------------------------
+
+ns.TurnIn.OnWindow(function(kind, evaluation)
+    SetCompleteButtonLocked(false) -- a lock left from an earlier window
+
+    local warns = NeedsHold(evaluation.decision)
+    local locked = kind == "reward" and warns and SetCompleteButtonLocked(true)
+    shown = {
+        kind = kind,
+        evaluation = evaluation,
+        locked = locked,
+        needsHold = kind == "reward" and warns,
+    }
+
+    if warns then
+        ns.Alarms.PlaySound()
+        -- Without the lock, or in combat, the chat line comes at once.
+        if InCombatLockdown() or (kind == "reward" and not locked) then
+            print(L.TURNIN_CHAT:format(GetTitle(kind, evaluation), GetSentence(kind, evaluation, locked)))
+        end
+    end
+    ShowWarning()
+end)
+
+-- Whatever happened before, the button the addon disabled is enabled again.
+ns.On("QUEST_FINISHED", function()
+    UnlockCompleteButton()
+    shown = nil
+    HideWarning()
+end)
+
+ns.XPGuard.OnEnterWorld(EnsureWarning)

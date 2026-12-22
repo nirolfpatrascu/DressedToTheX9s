@@ -1,4 +1,5 @@
--- The small guard display: level, XP and headroom, always visible.
+-- The small guard display: level, XP and headroom, always visible, and the
+-- newest alarm under them.
 
 local addonName, ns = ...
 local L = ns.L
@@ -8,6 +9,9 @@ local XPGuard = ns.XPGuard
 
 local WIDTH = 250
 local PADDING = 8
+local BAR_HEIGHT = 16
+local LINE_HEIGHT = 12
+local GAP = 4
 
 local panel -- nil before the first try, false when the client cannot show it
 
@@ -25,12 +29,43 @@ local function GetLines(guard)
     if guard.state == "noTarget" then
         return first, L.GUARD_NO_TARGET
     elseif guard.state == "belowTarget" then
-        return L.GUARD_LEVEL_XP_TARGET:format(guard.level, guard.target, guard.xp, guard.xpMax),
-            L.GUARD_XP_LEFT:format(guard.xpLeft)
+        local withTarget = L.GUARD_LEVEL_XP_TARGET:format(guard.level, guard.target, guard.xp, guard.xpMax)
+        local toTarget = XPGuard.GetXPToTarget(guard)
+        if toTarget then
+            return withTarget, L.GUARD_XP_LEFT_TOTAL:format(guard.xpLeft, toTarget, guard.target)
+        end
+        return withTarget, L.GUARD_XP_LEFT:format(guard.xpLeft)
     elseif guard.state == "pastTarget" then
         return first, L.GUARD_PAST_TARGET
     end
     return first, L.GUARD_HEADROOM:format(guard.headroom, Style.GUARD_STATES[guard.state].word)
+end
+
+-- The newest raised alarm, with the number of others.
+local function GetAlarmText()
+    local alarms = ns.Alarms.GetActive()
+    if #alarms == 0 then
+        return ""
+    elseif #alarms == 1 then
+        return alarms[1].text
+    end
+    return L.GUARD_ALARM_MORE:format(alarms[1].text, #alarms - 1)
+end
+
+-- Fits the height to the alarm line. Waits until the fight is over.
+local function Resize(alarmText)
+    if InCombatLockdown() then
+        return
+    end
+    local height = PADDING + BAR_HEIGHT + GAP + LINE_HEIGHT + PADDING
+    if alarmText ~= "" then
+        local alarmHeight = LINE_HEIGHT
+        if panel.Alarm.GetStringHeight then
+            alarmHeight = math.max(LINE_HEIGHT, panel.Alarm:GetStringHeight())
+        end
+        height = height + GAP + alarmHeight
+    end
+    panel:SetSize(WIDTH, height)
 end
 
 -- Text and bar only, so this is fine in combat.
@@ -54,6 +89,9 @@ local function Update()
     panel.Second:SetText(second)
     SetTextColor(panel.Second, isPast and Style.GUARD_STATES.hardReserve.color or Style.COLORS.body)
     panel.Rested:SetText((guard.rested or 0) > 0 and L.GUARD_RESTED or "")
+    local alarmText = GetAlarmText()
+    panel.Alarm:SetText(alarmText)
+    Resize(alarmText)
 end
 
 local function ShowTooltip()
@@ -89,18 +127,25 @@ end
 
 local function CreateDisplay()
     local display = Widgets.CreatePanel("guard")
-    display:SetSize(WIDTH, 48)
+    display:SetSize(WIDTH, PADDING + BAR_HEIGHT + GAP + LINE_HEIGHT + PADDING)
     display:SetDefaultPoint("TOP", UIParent, "TOP", 0, -120)
 
     display.Bar = Widgets.CreateBar(display)
-    display.Bar:SetSize(WIDTH - 2 * PADDING, 16)
+    display.Bar:SetSize(WIDTH - 2 * PADDING, BAR_HEIGHT)
     display.Bar:SetPoint("TOP", display, "TOP", 0, -PADDING)
 
     display.Rested = display:CreateFontString(nil, "OVERLAY", Style.FONTS.small)
-    display.Rested:SetPoint("BOTTOMRIGHT", display, "BOTTOMRIGHT", -PADDING, PADDING)
+    display.Rested:SetPoint("TOPRIGHT", display.Bar, "BOTTOMRIGHT", 0, -GAP)
 
     display.Second = display:CreateFontString(nil, "OVERLAY", Style.FONTS.small)
-    display.Second:SetPoint("BOTTOMLEFT", display, "BOTTOMLEFT", PADDING, PADDING)
+    display.Second:SetPoint("TOPLEFT", display.Bar, "BOTTOMLEFT", 0, -GAP)
+
+    display.Alarm = display:CreateFontString(nil, "OVERLAY", Style.FONTS.small)
+    display.Alarm:SetPoint("TOPLEFT", display.Second, "BOTTOMLEFT", 0, -GAP)
+    display.Alarm:SetPoint("RIGHT", display, "RIGHT", -PADDING, 0)
+    display.Alarm:SetJustifyH("LEFT")
+    display.Alarm:SetWordWrap(true)
+    SetTextColor(display.Alarm, Style.COLORS.danger)
 
     display:SetScript("OnEnter", ShowTooltip)
     display:SetScript("OnLeave", HideTooltip)
@@ -140,3 +185,4 @@ end)
 
 ns.On("PLAYER_XP_UPDATE", Update)
 ns.On("PLAYER_LEVEL_UP", Update)
+ns.Alarms.OnChange(Update)

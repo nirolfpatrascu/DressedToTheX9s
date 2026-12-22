@@ -14,8 +14,11 @@ Core\DB.lua
 Core\Probe.lua
 Core\XPGuard.lua
 Core\Log.lua
+Core\TurnIn.lua
+Core\Alarms.lua
 UI\Style.lua
 UI\Widgets.lua
 UI\MainWindow.lua
 UI\GuardDisplay.lua
+UI\TurnInWarning.lua
 UI\LogTab.lua

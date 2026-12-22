@@ -14,22 +14,24 @@ local ICON_SIZE = 16
 local TAG_WIDTH = 64
 local BLACK = { r = 0, g = 0, b = 0 }
 
--- Whether the client has every basic widget method the windows call directly.
--- Prints the first missing one. The list is in Core\Probe.lua.
-local missingMethod -- nil before the check, false when nothing is missing
-function Widgets.IsSupported()
-    if missingMethod == nil then
-        missingMethod = false
+-- Whether the client has every widget method of a group in Core\Probe.lua.
+-- The group is "basic" when not given: the methods every window calls
+-- directly. Prints the first missing one.
+local missingMethods = {} -- group -> first missing name, or false when none is missing
+function Widgets.IsSupported(group)
+    group = group or "basic"
+    if missingMethods[group] == nil then
+        missingMethods[group] = false
         ns.CheckWidgetMethods(function(name, exists)
             if not exists then
-                missingMethod = missingMethod or name
+                missingMethods[group] = missingMethods[group] or name
             end
-        end)
+        end, group)
     end
-    if missingMethod then
-        print(L.UI_UNSUPPORTED:format(missingMethod))
+    if missingMethods[group] then
+        print(L.UI_UNSUPPORTED:format(missingMethods[group]))
     end
-    return not missingMethod
+    return not missingMethods[group]
 end
 
 -- The saved table of one window or panel, for this character.
@@ -340,6 +342,7 @@ end
 
 -- A button that must be held down for some seconds. onConfirmed() runs once
 -- when the time is reached. Releasing early starts over.
+--   button:SetSeconds(seconds)   changes the time to hold
 function Widgets.CreateHoldButton(parent, seconds, onConfirmed)
     local button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
     button:SetSize(160, 22)
@@ -376,6 +379,11 @@ function Widgets.CreateHoldButton(parent, seconds, onConfirmed)
     end)
     AddScript(button, "OnMouseUp", Stop)
     AddScript(button, "OnHide", Stop)
+
+    function button:SetSeconds(newSeconds)
+        Stop()
+        seconds = newSeconds
+    end
 
     return button
 end
