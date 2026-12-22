@@ -125,6 +125,25 @@ local function RunSound(option)
     ReportSwitch(option == "on", L.SOUND_ON, L.SOUND_OFF)
 end
 
+local function RunPacks()
+    local all = ns.Packs.GetAll()
+    local active = ns.Packs.GetActive()
+    local matching = {}
+    for _, pack in ipairs(ns.Packs.GetMatching()) do
+        matching[pack] = true
+    end
+
+    print(#all > 0 and L.PACKS_HEADER:format(#all) or L.PACKS_NONE)
+    for _, pack in ipairs(all) do
+        print(L.PACKS_LINE:format(pack.id, pack.title,
+            matching[pack] and L.PACKS_MATCHING or "", pack == active and L.PACKS_ACTIVE or ""))
+    end
+    print(active and L.PACKS_ACTIVE_LINE:format(active.title) or L.PACKS_NO_ACTIVE)
+    if ns.Packs.GetRefusedCount() > 0 then
+        print(L.PACKS_REFUSED:format(ns.Packs.GetRefusedCount()))
+    end
+end
+
 -- What each sub-command does. A function that returns false did not understand
 -- its option.
 local COMMANDS = {
@@ -161,6 +180,7 @@ local COMMANDS = {
     export = function()
         ns.ExportWindow.Open()
     end,
+    packs = RunPacks,
 }
 
 local function HandleSlash(message)

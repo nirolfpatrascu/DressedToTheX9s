@@ -17,6 +17,7 @@ Core\Log.lua
 Core\TurnIn.lua
 Core\Alarms.lua
 Core\Measure.lua
+Core\Packs.lua
 UI\Style.lua
 UI\Widgets.lua
 UI\MainWindow.lua
@@ -24,3 +25,7 @@ UI\GuardDisplay.lua
 UI\TurnInWarning.lua
 UI\LogTab.lua
 UI\ExportWindow.lua
+Packs\Horde_Hunter_19.lua
+#@do-not-package@
+Packs\Dev_Test.lua
+#@end-do-not-package@

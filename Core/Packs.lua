@@ -1,0 +1,460 @@
+-- Packs: plans as data. Registration, validation against schema version 1,
+-- and matching to the character. The schema is in docs\PACK-SCHEMA.md.
+
+local addonName, ns = ...
+local L = ns.L
+
+local Packs = {}
+ns.Packs = Packs
+
+local SCHEMA = 1
+
+local function Set(list)
+    local set = {}
+    for _, value in ipairs(list) do
+        set[value] = true
+    end
+    return set
+end
+
+local STATUSES = Set({ "measured", "confirmed", "reported", "baseline", "conflicting", "unknown" })
+local VERIFIED = Set({ "measured", "confirmed" })
+local STEP_TYPES = Set({ "quest", "item", "dungeon", "craft", "buy", "explore", "level", "skill",
+    "reputation", "train", "tame", "note" })
+local ACTIONS = Set({ "turnin", "accept", "complete" })
+local TIERS = Set({ "must", "want", "optional" })
+local SOURCE_TYPES = Set({ "quest", "dungeon", "world", "craft", "vendor", "reputation", "pvp", "event" })
+local ENCHANT_KINDS = Set({ "spell", "item" })
+local GOLD = Set({ "some", "plenty" })
+
+-- needs key -> what its value must be
+local NEEDS = {
+    carry = "boolean", gold = "gold", materials = "boolean", crafter = "string",
+    extraTalents = "boolean", set = "set", race = "string", spec = "spec",
+}
+
+-- prep list -> the ID field of its entries
+local PREP_LISTS = {
+    consumables = "item", ammo = "item", petFood = "item", buffs = "spell", campBuffs = "spell",
+}
+
+local TYPE_WORDS = {
+    number = L.PACK_TYPE_NUMBER,
+    string = L.PACK_TYPE_STRING,
+    table = L.PACK_TYPE_TABLE,
+    boolean = L.PACK_TYPE_BOOLEAN,
+}
+
+local registered = {} -- valid packs, in the order they registered
+local byID = {}
+local refusals = {} -- { id, faults }, printed after login
+
+--------------------------------------------------------------------------------
+-- Validation
+--------------------------------------------------------------------------------
+
+-- Returns the list of faults of a pack, each one readable line. Empty when the
+-- pack is valid.
+local function Validate(pack)
+    local faults = {}
+
+    local function Fault(path, text)
+        table.insert(faults, L.PACK_FAULT:format(path, text))
+    end
+
+    local function Path(parent, key)
+        if type(key) == "number" then
+            return ("%s[%d]"):format(parent, key)
+        end
+        return parent == "" and tostring(key) or ("%s.%s"):format(parent, tostring(key))
+    end
+
+    -- Each check returns whether the value is there and has the right type.
+    local function IsType(path, value, expected)
+        if type(value) ~= expected then
+            Fault(path, L.PACK_FAULT_TYPE:format(TYPE_WORDS[expected]))
+            return false
+        end
+        return true
+    end
+
+    local function Optional(path, value, expected)
+        return value ~= nil and IsType(path, value, expected)
+    end
+
+    local function Required(path, value, expected)
+        if value == nil then
+            Fault(path, L.PACK_FAULT_MISSING)
+            return false
+        end
+        return IsType(path, value, expected)
+    end
+
+    local function OneOf(path, value, allowed)
+        if Optional(path, value, "string") and not allowed[value] then
+            Fault(path, L.PACK_FAULT_UNKNOWN:format(value))
+        end
+    end
+
+    local function XPField(path, xp)
+        if Optional(path, xp, "table") then
+            Optional(Path(path, "value"), xp.value, "number")
+            Optional(Path(path, "low"), xp.low, "number")
+            OneOf(Path(path, "status"), xp.status, STATUSES)
+        end
+    end
+
+    if type(pack) ~= "table" then
+        Fault(L.PACK_PATH_PACK, L.PACK_FAULT_TYPE:format(TYPE_WORDS.table))
+        return faults
+    end
+
+    -- Header
+    Required("id", pack.id, "string")
+    if Required("schema", pack.schema, "number") and pack.schema > SCHEMA then
+        Fault("schema", L.PACK_FAULT_SCHEMA:format(pack.schema, SCHEMA))
+        return faults -- a newer schema may mean anything: no further checks
+    end
+    Required("title", pack.title, "string")
+    Required("class", pack.class, "string")
+    Required("faction", pack.faction, "string")
+    Required("targetLevel", pack.targetLevel, "number")
+    Required("dataBuild", pack.dataBuild, "number")
+    Required("dataDate", pack.dataDate, "string")
+
+    local specs = {}
+    if Optional("specs", pack.specs, "table") then
+        for index, spec in ipairs(pack.specs) do
+            if IsType(Path("specs", index), spec, "string") then
+                specs[spec] = true
+            end
+        end
+    end
+
+    local sets = {}
+    if Optional("sets", pack.sets, "table") then
+        for index, set in ipairs(pack.sets) do
+            local path = Path("sets", index)
+            if IsType(path, set, "table") then
+                if Required(Path(path, "id"), set.id, "string") then
+                    sets[set.id] = true
+                end
+                Required(Path(path, "title"), set.title, "string")
+            end
+        end
+    end
+
+    local function SetID(path, value)
+        if IsType(path, value, "string") and not sets[value] then
+            Fault(path, L.PACK_FAULT_NO_SET:format(value))
+        end
+    end
+
+    if Optional("xpPerLevel", pack.xpPerLevel, "table") then
+        for level, xp in pairs(pack.xpPerLevel) do
+            local path = Path("xpPerLevel", level)
+            if IsType(path, level, "number") then
+                XPField(path, xp)
+            end
+        end
+    end
+
+    -- Items
+    if Optional("items", pack.items, "table") then
+        for index, item in ipairs(pack.items) do
+            local path = Path("items", index)
+            if IsType(path, item, "table") then
+                Required(Path(path, "id"), item.id, "number")
+                Optional(Path(path, "slot"), item.slot, "string")
+                if Optional(Path(path, "sets"), item.sets, "table") then
+                    for setIndex, setID in ipairs(item.sets) do
+                        SetID(Path(Path(path, "sets"), setIndex), setID)
+                    end
+                end
+                OneOf(Path(path, "tier"), item.tier, TIERS)
+                local source = item.source
+                if Optional(Path(path, "source"), source, "table") then
+                    local sourcePath = Path(path, "source")
+                    OneOf(Path(sourcePath, "type"), source.type, SOURCE_TYPES)
+                    Optional(Path(sourcePath, "quest"), source.quest, "number")
+                    Optional(Path(sourcePath, "dungeon"), source.dungeon, "string")
+                    Optional(Path(sourcePath, "profession"), source.profession, "string")
+                end
+                local enchant = item.enchant
+                if Optional(Path(path, "enchant"), enchant, "table") then
+                    local enchantPath = Path(path, "enchant")
+                    OneOf(Path(enchantPath, "kind"), enchant.kind, ENCHANT_KINDS)
+                    Optional(Path(enchantPath, "id"), enchant.id, "number")
+                    OneOf(Path(enchantPath, "status"), enchant.status, STATUSES)
+                end
+                Optional(Path(path, "count"), item.count, "number")
+                OneOf(Path(path, "status"), item.status, STATUSES)
+            end
+        end
+    end
+
+    -- Quests
+    local quests = {}
+    if Optional("quests", pack.quests, "table") then
+        for questID, quest in pairs(pack.quests) do
+            local path = Path("quests", questID)
+            if IsType(path, questID, "number") and IsType(path, quest, "table") then
+                quests[questID] = true
+                Optional(Path(path, "level"), quest.level, "number")
+                Optional(Path(path, "minLevel"), quest.minLevel, "number")
+                Optional(Path(path, "dungeon"), quest.dungeon, "string")
+                XPField(Path(path, "xp"), quest.xp)
+            end
+        end
+    end
+
+    if Optional("neverTurnIn", pack.neverTurnIn, "table") then
+        for index, questID in ipairs(pack.neverTurnIn) do
+            IsType(Path("neverTurnIn", index), questID, "number")
+        end
+    end
+
+    if Optional("dungeons", pack.dungeons, "table") then
+        for key, dungeon in pairs(pack.dungeons) do
+            local path = Path("dungeons", key)
+            if IsType(path, key, "string") and IsType(path, dungeon, "table") then
+                Optional(Path(path, "enemyMaxLevel"), dungeon.enemyMaxLevel, "number")
+                Optional(Path(path, "instanceID"), dungeon.instanceID, "number")
+                OneOf(Path(path, "status"), dungeon.status, STATUSES)
+            end
+        end
+    end
+
+    -- Steps
+    local stepIDs = {}
+    local afterLists = {} -- path -> after list, checked once every ID is known
+    if Optional("steps", pack.steps, "table") then
+        for index, step in ipairs(pack.steps) do
+            local path = Path("steps", index)
+            if IsType(path, step, "table") then
+                if Required(Path(path, "id"), step.id, "string") then
+                    if stepIDs[step.id] then
+                        Fault(Path(path, "id"), L.PACK_FAULT_DUPLICATE:format(step.id))
+                    end
+                    stepIDs[step.id] = true
+                end
+                if Required(Path(path, "type"), step.type, "string") and not STEP_TYPES[step.type] then
+                    Fault(Path(path, "type"), L.PACK_FAULT_UNKNOWN:format(step.type))
+                end
+                Optional(Path(path, "phase"), step.phase, "number")
+                OneOf(Path(path, "action"), step.action, ACTIONS)
+
+                if step.type == "quest" then
+                    if Required(Path(path, "quest"), step.quest, "number") and not quests[step.quest] then
+                        Fault(Path(path, "quest"), L.PACK_FAULT_NO_QUEST:format(step.quest))
+                    end
+                else
+                    Optional(Path(path, "quest"), step.quest, "number")
+                end
+                for _, field in ipairs({ "item", "count", "area", "level", "skillLine", "skill",
+                    "faction", "standing" }) do
+                    Optional(Path(path, field), step[field], "number")
+                end
+                Optional(Path(path, "manual"), step.manual, "boolean")
+                Optional(Path(path, "atTarget"), step.atTarget, "boolean")
+                Optional(Path(path, "note"), step.note, "string")
+                Optional(Path(path, "dungeon"), step.dungeon, "string")
+                XPField(Path(path, "xp"), step.xp)
+
+                if Optional(Path(path, "needs"), step.needs, "table") then
+                    local needsPath = Path(path, "needs")
+                    for key, value in pairs(step.needs) do
+                        local keyPath = Path(needsPath, key)
+                        local kind = NEEDS[key]
+                        if not kind then
+                            Fault(needsPath, L.PACK_FAULT_UNKNOWN_KEY:format(tostring(key)))
+                        elseif kind == "gold" then
+                            OneOf(keyPath, value, GOLD)
+                        elseif kind == "set" then
+                            SetID(keyPath, value)
+                        elseif kind == "spec" then
+                            if IsType(keyPath, value, "string") and not specs[value] then
+                                Fault(keyPath, L.PACK_FAULT_NO_SPEC:format(value))
+                            end
+                        else
+                            IsType(keyPath, value, kind)
+                        end
+                    end
+                end
+
+                if Optional(Path(path, "after"), step.after, "table") then
+                    afterLists[Path(path, "after")] = step.after
+                end
+            end
+        end
+    end
+    for path, after in pairs(afterLists) do
+        for index, stepID in ipairs(after) do
+            local itemPath = Path(path, index)
+            if IsType(itemPath, stepID, "string") and not stepIDs[stepID] then
+                Fault(itemPath, L.PACK_FAULT_NO_STEP:format(stepID))
+            end
+        end
+    end
+
+    -- Prep
+    if Optional("prep", pack.prep, "table") then
+        local prep = pack.prep
+        if Optional("prep.professions", prep.professions, "table") then
+            for index, profession in ipairs(prep.professions) do
+                local path = Path("prep.professions", index)
+                if IsType(path, profession, "table") then
+                    Required(Path(path, "skillLine"), profession.skillLine, "number")
+                    if Optional(Path(path, "targets"), profession.targets, "table") then
+                        for level, rank in pairs(profession.targets) do
+                            local targetPath = Path(Path(path, "targets"), level)
+                            if IsType(targetPath, level, "number") then
+                                IsType(targetPath, rank, "number")
+                            end
+                        end
+                    end
+                end
+            end
+        end
+        for listName, idField in pairs(PREP_LISTS) do
+            local listPath = Path("prep", listName)
+            if Optional(listPath, prep[listName], "table") then
+                for index, entry in ipairs(prep[listName]) do
+                    local path = Path(listPath, index)
+                    if IsType(path, entry, "table") then
+                        Required(Path(path, idField), entry[idField], "number")
+                        Optional(Path(path, "count"), entry.count, "number")
+                    end
+                end
+            end
+        end
+    end
+
+    return faults
+end
+
+--------------------------------------------------------------------------------
+-- Registration
+--------------------------------------------------------------------------------
+
+-- Validates a pack and registers it. A faulty pack is refused: its faults are
+-- printed after login, one chat line each. Returns whether it registered.
+function ns.RegisterPack(pack)
+    local checked, faults = pcall(Validate, pack)
+    if not checked then
+        faults = { L.PACK_FAULT_BROKEN }
+    end
+
+    local id = type(pack) == "table" and type(pack.id) == "string" and pack.id or nil
+    if #faults == 0 and byID[id] then
+        faults = { L.PACK_FAULT_DUPLICATE_PACK:format(id) }
+    end
+    if #faults > 0 then
+        table.insert(refusals, { id = id, faults = faults })
+        return false
+    end
+
+    table.insert(registered, pack)
+    byID[id] = pack
+    return true
+end
+
+local refusalsPrinted = false
+ns.XPGuard.OnEnterWorld(function()
+    if refusalsPrinted then
+        return
+    end
+    refusalsPrinted = true
+    for _, refusal in ipairs(refusals) do
+        for _, fault in ipairs(refusal.faults) do
+            print(L.PACK_REFUSED:format(refusal.id or L.PACK_NO_ID, fault))
+        end
+    end
+end)
+
+--------------------------------------------------------------------------------
+-- Matching
+--------------------------------------------------------------------------------
+
+-- UNVERIFIED NEW: the second value of UnitClass("player") is the class file
+-- name and the first value of UnitFactionGroup("player") is the faction group,
+-- spelled as the class and faction fields of a pack.
+local function GetPlayerClassAndFaction()
+    if type(UnitClass) ~= "function" or type(UnitFactionGroup) ~= "function" then
+        return nil
+    end
+    local _, class = UnitClass("player")
+    local faction = UnitFactionGroup("player")
+    if ns.IsSecret(class) or ns.IsSecret(faction) then
+        return nil
+    end
+    return class, faction
+end
+
+local function IsMatching(pack, class, faction)
+    return class ~= nil and pack.class == class and pack.faction == faction
+end
+
+-- Every registered pack, in order.
+function Packs.GetAll()
+    return registered
+end
+
+function Packs.Get(id)
+    return byID[id]
+end
+
+-- The registered packs for this character's class and faction, in order.
+function Packs.GetMatching()
+    local class, faction = GetPlayerClassAndFaction()
+    local matching = {}
+    for _, pack in ipairs(registered) do
+        if IsMatching(pack, class, faction) then
+            table.insert(matching, pack)
+        end
+    end
+    return matching
+end
+
+-- The pack chosen in setup, while it is registered and matches this
+-- character. nil for none, or for "guard only".
+function Packs.GetActive()
+    local profile = ns.charDB and ns.charDB.profile
+    local pack = profile and profile.packID and byID[profile.packID]
+    if pack and IsMatching(pack, GetPlayerClassAndFaction()) then
+        return pack
+    end
+    return nil
+end
+
+-- The number of packs refused at load.
+function Packs.GetRefusedCount()
+    return #refusals
+end
+
+--------------------------------------------------------------------------------
+-- Values
+--------------------------------------------------------------------------------
+
+-- The value to plan with, and whether it is verified (measured or confirmed).
+-- An unverified value is planned at its highest, which is `value`.
+function Packs.PlannedXP(xp)
+    if type(xp) ~= "table" or type(xp.value) ~= "number" then
+        return nil, false
+    end
+    return xp.value, VERIFIED[xp.status] == true
+end
+
+-- Whether the quest is on the active pack's never-turn-in list.
+function Packs.IsNeverTurnIn(questID)
+    local pack = Packs.GetActive()
+    if not (pack and pack.neverTurnIn) then
+        return false
+    end
+    for _, neverID in ipairs(pack.neverTurnIn) do
+        if neverID == questID then
+            return true
+        end
+    end
+    return false
+end

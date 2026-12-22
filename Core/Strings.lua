@@ -15,7 +15,7 @@ ns.L = {
     INFO_PROJECT = "WOW_PROJECT_ID: %s",
     USAGE = "Commands: /x9, /x9 target <level>, /x9 target off, /x9 reserve hard <xp>, "
         .. "/x9 reserve target <xp>, /x9 guard, /x9 lock, /x9 log clear, /x9 alarm clear, "
-        .. "/x9 hold <seconds>, /x9 sound on|off, /x9 export, /x9 info, /x9 probe, "
+        .. "/x9 hold <seconds>, /x9 sound on|off, /x9 export, /x9 packs, /x9 info, /x9 probe, "
         .. "/x9 probe missing, /x9 ui",
 
     -- Answers to the guard and log commands
@@ -155,6 +155,36 @@ ns.L = {
     EXPORT_KIND_QUEST = "quest",
     EXPORT_KIND_AREA = "area",
     EXPORT_KIND_UNKNOWN = "unknown",
+
+    -- Packs
+    PACKS_HEADER = "Registered packs: %d.",
+    PACKS_NONE = "No pack is registered.",
+    PACKS_LINE = "  %s: %s%s%s",
+    PACKS_MATCHING = ", matches this character",
+    PACKS_ACTIVE = ", active",
+    PACKS_ACTIVE_LINE = "Active pack: %s.",
+    PACKS_NO_ACTIVE = "No active pack. The guard works on its own.",
+    PACKS_REFUSED = "Packs refused at load: %d. Their faults were printed after login.",
+    PACK_REFUSED = "x9s: pack %s refused: %s",
+    PACK_NO_ID = "without an id",
+    PACK_FAULT = "%s %s",
+    PACK_PATH_PACK = "the pack",
+    PACK_FAULT_MISSING = "is missing",
+    PACK_FAULT_TYPE = "should be %s",
+    PACK_FAULT_UNKNOWN = "has the unknown value '%s'",
+    PACK_FAULT_UNKNOWN_KEY = "has the unknown key '%s'",
+    PACK_FAULT_DUPLICATE = "repeats the step ID '%s'",
+    PACK_FAULT_NO_STEP = "names the step '%s', which does not exist",
+    PACK_FAULT_NO_SET = "names the set '%s', which does not exist",
+    PACK_FAULT_NO_QUEST = "names quest %d, which is not in quests",
+    PACK_FAULT_NO_SPEC = "names the spec '%s', which is not in specs",
+    PACK_FAULT_SCHEMA = "is %d, newer than this version of the addon reads (%d)",
+    PACK_FAULT_DUPLICATE_PACK = "uses the id '%s' of a pack that is already registered",
+    PACK_FAULT_BROKEN = "could not be read at all",
+    PACK_TYPE_NUMBER = "a number",
+    PACK_TYPE_STRING = "text",
+    PACK_TYPE_TABLE = "a table",
+    PACK_TYPE_BOOLEAN = "true or false",
 
     -- Data status labels
     STATUS_MEASURED = "measured",

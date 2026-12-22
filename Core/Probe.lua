@@ -112,6 +112,10 @@ local GLOBALS = {
     { name = "QuestFrame" },
     { name = "PlaySound" },
     { name = "SOUNDKIT.RAID_WARNING", sample = true },
+
+    -- Packs (S5)
+    { name = "UnitClass", sample = true, unit = "player" },
+    { name = "UnitFactionGroup", sample = true, unit = "player" },
 }
 
 local EVENTS = {

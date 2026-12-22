@@ -45,10 +45,9 @@ local function GetWindowRewardXP()
     return xp
 end
 
--- Whether a quest is on the active pack's never-turn-in list. Packs arrive in
--- S5; until then no quest is on it.
+-- Whether a quest is on the active pack's never-turn-in list.
 local function IsNeverTurnIn(questID)
-    return false
+    return ns.Packs.IsNeverTurnIn(questID)
 end
 
 -- The suggestion hook: a pending route step that also crosses into the target

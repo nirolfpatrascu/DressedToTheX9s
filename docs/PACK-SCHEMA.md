@@ -1,0 +1,243 @@
+# Pack schema, version 1 (frozen)
+
+A pack is a plan for one class, one faction and one target level, written as data. It is a Lua file in `Packs\` that calls `ns.RegisterPack` once with a table. The addon checks the table when it loads. A pack with any fault is refused, with one chat line per fault after login, and the guard keeps working without it.
+
+Version 1 is frozen. A pack that needs something this schema cannot say raises `schema` to 2, and this version of the addon refuses it. Later versions of the addon keep reading version 1 packs.
+
+File names follow `Packs\<Faction>_<Class>_<Level>.lua`.
+
+## Rules for values
+
+- Never put an item ID, quest ID, area ID, spell ID or XP value into a pack from memory. Every one must be verified in Forever. Forever's quest IDs are not Classic's.
+- Every number that can be wrong carries a `status`. A value whose status is not `measured` or `confirmed` is planned at `value`, its highest, and shown with its status tag.
+- Text in a pack (`title`, set titles, `note`) is shown as it is.
+
+### Status values
+
+| Status | Meaning |
+|---|---|
+| `measured` | Seen by the addon in Forever |
+| `confirmed` | Checked in Forever by hand |
+| `reported` | From a source that says it is Forever data, not checked |
+| `baseline` | From a general rule, such as the XP falloff |
+| `conflicting` | Sources disagree. `value` is the highest, `low` the lowest |
+| `unknown` | Not known. The addon plans nothing on it |
+
+### XP field
+
+Used by `quests[...].xp`, a step's `xp` and `xpPerLevel[...]`:
+
+```lua
+{ value = 8850, low = 3300, status = "conflicting" }
+```
+
+| Field | Type | Notes |
+|---|---|---|
+| `value` | number | The XP planned with. Without it the XP is unknown |
+| `low` | number | The lowest reported value, for `conflicting` |
+| `status` | text | A status value. Missing means `unknown` |
+
+## The whole table
+
+Fields marked required must be there. Every other field is optional.
+
+```lua
+ns.RegisterPack({
+  id = "horde-hunter-19",          -- required, unique
+  schema = 1,                      -- required. A higher number is refused
+  title = "Hunter 19 (Horde)",     -- required
+  class = "HUNTER", faction = "Horde", targetLevel = 19,   -- required
+  specs = { "marksmanship" },
+  dataBuild = 71427, dataDate = "2026-12-17",              -- required
+
+  sets = { { id = "damage", title = "Max damage" } },
+
+  xpPerLevel = { [18] = { value = 19400, status = "reported" } },
+
+  items = {
+    { id = 0, slot = "FINGER", sets = { "damage" }, tier = "must",
+      source = { type = "quest", quest = 0 },
+      enchant = { kind = "spell", id = 0, status = "reported" },
+      count = 1, status = "confirmed" },
+  },
+
+  quests = {
+    [0] = { level = 27, minLevel = 18, dungeon = "SFK",
+            xp = { value = 8850, low = 3300, status = "conflicting" } },
+  },
+
+  neverTurnIn = { },
+
+  dungeons = {
+    SFK = { enemyMaxLevel = 26, instanceID = 0, status = "reported" },
+  },
+
+  steps = {
+    { id = "explore-x", type = "explore", phase = 12, area = 0,
+      xp = { value = 0, status = "unknown" } },
+    { id = "quest-x", type = "quest", quest = 0, action = "turnin", phase = 18,
+      needs = { carry = true }, after = { "explore-x" } },
+    { id = "craft-x", type = "craft", item = 0, phase = 15 },
+    { id = "train-x", type = "train", phase = 10, manual = true, note = "..." },
+    { id = "leave-x", type = "note", phase = 19, atTarget = true },
+  },
+
+  prep = {
+    professions = { { skillLine = 0, targets = { [10] = 75, [19] = 150 } } },
+    consumables = { { item = 0, count = 5 } },
+    ammo = { { item = 0, count = 1000 } },
+    petFood = { { item = 0, count = 20 } },
+    buffs = { { spell = 0 } },
+    campBuffs = { { spell = 0 } },
+  },
+})
+```
+
+The IDs in this example are placeholders that show the format only.
+
+## Header
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `id` | text | yes | Unique among all packs. A second pack with the same `id` is refused |
+| `schema` | number | yes | `1`. Higher is refused |
+| `title` | text | yes | Shown in setup and `/x9 packs` |
+| `class` | text | yes | The second value of `UnitClass("player")`, such as `"HUNTER"` |
+| `faction` | text | yes | The first value of `UnitFactionGroup("player")`, such as `"Horde"`. A pack names one faction: steps shared by both factions are written in both packs |
+| `targetLevel` | number | yes | Choosing the pack in setup sets the guard's target level to it |
+| `specs` | list of text | | The specs the pack plans for. Setup offers them. A step can require one (`needs.spec`) |
+| `dataBuild` | number | yes | The client build the data was checked on |
+| `dataDate` | text | yes | The date the data was checked, `YYYY-MM-DD` |
+
+## `sets`
+
+A list of `{ id = <text>, title = <text> }`, both required. Items name the sets they belong to, steps can require a set the player wants (`needs.set`), and setup offers every set. The core has no list of sets of its own.
+
+## `xpPerLevel`
+
+`[level] = <XP field>`: the XP needed to go from the start of that level to the next. The addon uses it only when the client and its own measurements do not have the value.
+
+## `items`
+
+A list. Each item:
+
+| Field | Type | Notes |
+|---|---|---|
+| `id` | number | Required. The item ID |
+| `slot` | text | Groups the Gear tab, shown as written. Items of one slot and set are variants of each other: the first one that is not skipped is the pick |
+| `sets` | list of set IDs | Each must exist in `sets` |
+| `tier` | text | `must`, `want` or `optional` |
+| `source` | table | Where the item comes from, see below |
+| `enchant` | table | The target enchant: `kind` (`spell` or `item`), `id` (number), `status` |
+| `count` | number | How many are wanted, 1 when missing |
+| `status` | text | A status value for the item data |
+
+`source`:
+
+| Field | Type | Notes |
+|---|---|---|
+| `type` | text | `quest`, `dungeon`, `world`, `craft`, `vendor`, `reputation`, `pvp` or `event` |
+| `quest` | number | For `quest`: the quest ID. The quest's turn-in step gives the item, and its XP is the item's XP cost |
+| `dungeon` | text | For `dungeon`: a key of `dungeons` |
+| `profession` | text | For `craft`: the profession name. Setup lists every name used here as a crafter the player can use (`needs.crafter`) |
+
+## `quests`
+
+`[questID] = { ... }`. Every quest step's `quest` must be a key here.
+
+| Field | Type | Notes |
+|---|---|---|
+| `level` | number | The quest's level, for the XP falloff |
+| `minLevel` | number | The level needed to take it. A step waits for it |
+| `dungeon` | text | A key of `dungeons`, shown as where the step happens |
+| `xp` | XP field | The full XP at or below the quest's level |
+
+## `neverTurnIn`
+
+A list of quest IDs. When one of them opens a quest window, the turn-in warning shows its strongest wording, and the Complete button of the reward window stays disabled until a hold-to-confirm. These quests are not steps.
+
+## `dungeons`
+
+`[key] = { ... }`. The key is short text, such as an abbreviation, and is shown as it is.
+
+| Field | Type | Notes |
+|---|---|---|
+| `enemyMaxLevel` | number | The highest enemy level, for the carry rule |
+| `instanceID` | number | The eighth value of `GetInstanceInfo()` inside it, for the dungeon alarm |
+| `status` | text | A status value |
+
+## `steps`
+
+A list, in the pack's own order. The route orders steps by `phase`, then so that every step comes after its `after` steps, then by this order.
+
+| Field | Type | Notes |
+|---|---|---|
+| `id` | text | Required, unique within the pack |
+| `type` | text | Required, see the table below |
+| `phase` | number | The level from which the step can be done. Missing means no level is needed |
+| `after` | list of step IDs | Steps that must be done first. Each must exist |
+| `needs` | table | Conditions from setup, see below. All must hold, or the step is not in the route |
+| `manual` | boolean | The step is never detected: the player presses Done |
+| `note` | text | Shown as what to do, as written |
+| `atTarget` | boolean | The step is for the target level itself. It is listed under "Left for the target level" and never counted as a way to ding the target |
+| `xp` | XP field | The XP of a step that is not a quest turn-in, such as a discovery |
+| `dungeon` | text | A key of `dungeons`, shown as where the step happens |
+
+Step types and their own fields:
+
+| Type | Fields | Done when |
+|---|---|---|
+| `quest` | `quest` (required, a key of `quests`), `action`: `turnin` (default), `accept` or `complete` | `turnin`: turned in. `accept`: in the log or turned in. `complete`: objectives complete or turned in |
+| `item` | `item`, `count` | The item is in the bags (with `count`), equipped, or in the bank |
+| `dungeon` | `item`, `count` | As `item`. Without `item`: Done |
+| `craft` | `item`, `count` | As `item`. Without `item`: Done |
+| `buy` | `item`, `count` | As `item`. Without `item`: Done |
+| `explore` | `area` (an area ID for `C_Map.GetAreaInfo`) | The discovery message names the area. Areas discovered before the addon was installed need Done |
+| `level` | `level` | The character's level reaches it |
+| `skill` | `skillLine`, `skill` | The profession of that skill line reaches the rank |
+| `reputation` | `faction` (faction ID), `standing` (the `reaction` number of `C_Reputation.GetFactionDataByID`) | The standing reaches it |
+| `train` | | Done |
+| `tame` | | Done |
+| `note` | | Done |
+
+Only a quest step with `action = "turnin"` gives the quest's XP. Any step can carry its own `xp`.
+
+### `needs`
+
+| Key | Value | Holds when |
+|---|---|---|
+| `carry` | boolean | The setup answer for being carried equals it |
+| `gold` | `"some"` or `"plenty"` | The player has at least that much gold (none, some, plenty) |
+| `materials` | boolean | The setup answer for having materials equals it |
+| `crafter` | text | The player can use a crafter of that profession |
+| `extraTalents` | boolean | The setup answer for extra talent points equals it |
+| `set` | a set ID | The player wants that set |
+| `race` | text | The second value of `UnitRace("player")` equals it. Race-specific steps are written this way, in one pack per faction |
+| `spec` | one of `specs` | The spec chosen in setup equals it |
+
+Any other key is a fault.
+
+## `prep`
+
+| Field | Entries |
+|---|---|
+| `professions` | `{ skillLine = <number, required>, targets = { [level] = rank } }`. The Prep tab shows the target for the current level: the rank of the lowest level in `targets` that is not below the character's level |
+| `consumables`, `ammo`, `petFood` | `{ item = <number, required>, count = <number> }` |
+| `buffs`, `campBuffs` | `{ spell = <number, required> }` |
+
+## Faults
+
+A pack is refused, and the chat names the field, when any of these is found:
+
+- a required field is missing
+- a field has the wrong type
+- an unknown step type, quest action, tier, source type, enchant kind, gold value or status
+- an unknown key in `needs`
+- a step ID used twice
+- an `after` entry that names no step, or a set ID that names no set (in an item's `sets` or in `needs.set`)
+- a `needs.spec` that is not in `specs`
+- a quest step without `quest`, or whose `quest` is not in `quests`
+- `schema` above 1
+- an `id` already used by a registered pack
+
+Fields the schema does not name are ignored, except in `needs`.
