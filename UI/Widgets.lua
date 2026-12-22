@@ -172,8 +172,27 @@ end
 --   panel:SetLocked(locked)      stops or allows dragging
 --   panel:SetPanelScale(scale)   sets and saves the scale
 --   panel:SetDefaultPoint(...)   like SetPoint, used until the player moves it
+local panels = {} -- name -> panel
+
+-- The saved scale of a panel, 1 when none was set.
+function Widgets.GetPanelScale(name)
+    return Widgets.GetSaved(name).scale or 1
+end
+
+-- Saves a panel's scale and applies it, now or after the fight. A panel not
+-- built yet takes it when it is built.
+function Widgets.SetPanelScale(name, scale)
+    Widgets.GetSaved(name).scale = scale
+    if panels[name] then
+        Widgets.AfterCombat("scale:" .. name, function()
+            panels[name]:SetPanelScale(scale)
+        end)
+    end
+end
+
 function Widgets.CreatePanel(name, parent)
     local panel = CreateFrame("Frame", nil, parent or UIParent, "BackdropTemplate")
+    panels[name] = panel
     panel:SetSize(200, 50)
     ApplyBackdrop(panel)
     MakeMovable(panel, name)

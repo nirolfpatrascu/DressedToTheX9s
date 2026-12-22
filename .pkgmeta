@@ -1,0 +1,9 @@
+package-as: DressedToTheX9s
+
+ignore:
+  - README.md
+  - docs
+  - .github
+  - briefs
+  - SPRINT-PLAN.md
+  - Packs/Dev_Test.lua

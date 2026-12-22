@@ -1,0 +1,47 @@
+# Dressed to the x9s
+
+A WoW Forever addon for anyone levelling a twink: it shows how much XP you can still take before you level past your target bracket, warns before a quest turn-in that would push you over, and plans the route, gear and preparation of a twink from data packs. It never accepts, completes or turns in a quest for you.
+
+## What it does
+
+- **XP guard.** A small display shows your level, the XP in your bar and the headroom left at your target level, with a colour and a word for its state (below target, safe, target reserve, hard reserve, past target).
+- **Turn-in warning.** When a quest's reward window opens, it previews the XP and what it does to your bar. If the turn-in would eat into your reserves or level you past your target, the Complete button is disabled until you hold a confirm button. Quests a pack lists as never to turn in get the strongest wording.
+- **Alarms.** XP gained at the target level that you did not plan, rested XP at the target level, a dungeon without a helper high enough to stop kill XP, and an addon loaded that may turn quests in by itself.
+- **XP log and export.** Every gain with its source (quest, discovery, kill, unknown), level and zone. `/x9 export` gives tab-separated text of the measured values to copy out.
+- **Packs.** A pack describes one twink plan: target level, sets, items, quests, dungeons, route steps and preparation. With a pack for your class and faction you get the Setup, Route, Gear and Prep tabs, a next-step tracker and a ledger that simulates the route's XP. Without one, the guard, the log, the turn-in warning and the alarms still work.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `/x9` | Open or close the main window |
+| `/x9 target <level>`, `/x9 target off` | Set or clear the target level |
+| `/x9 reserve hard <xp>`, `/x9 reserve target <xp>` | Set the two reserves at the target level |
+| `/x9 guard`, `/x9 lock` | Show or hide, lock or unlock the guard display |
+| `/x9 tracker`, `/x9 tracker lock` | Show or hide, lock or unlock the next-step tracker |
+| `/x9 hold <seconds>` | How long the confirm button must be held |
+| `/x9 sound on`, `/x9 sound off` | The alarm sound |
+| `/x9 alarm clear` | Clear the alarms on the guard display |
+| `/x9 log clear` | Empty the XP log (type it twice within ten seconds) |
+| `/x9 export` | Open the export window |
+| `/x9 packs` | List the registered packs, the matching ones and the active one |
+| `/x9 info`, `/x9 probe`, `/x9 probe missing` | Version, client build, and which parts of the game's API exist |
+| `/x9 ui` | A test page with every widget |
+
+The same settings are on the addon's page under Options, AddOns.
+
+## Limits
+
+- **It warns. It cannot block XP.** Kill XP, discovery XP and anything else the game gives you arrive without asking. The guard tells you how close you are; it cannot stop the gain.
+- **Another addon can turn a quest in without the button.** The interlock disables the quest window's Complete button. An addon that completes quests by itself does not press that button, and the guard cannot stop it. The addon raises an alarm when a known one is loaded.
+- **Pop-up turn-ins are not covered.** Quests that complete from a pop-up instead of the quest window never open the reward window, so there is no preview and no interlock.
+- **Pack data carries verification labels.** Every XP value and fact in a pack has a status: measured, confirmed, reported, baseline, conflicting or unknown. Values that are not measured or confirmed are planned at their highest and shown with their label. Trust them accordingly.
+- **Some client functions are not verified yet.** Where the addon cannot read a fact, it says so (unknown, or a Done button) instead of guessing.
+
+## Packs
+
+The pack schema is in `docs/PACK-SCHEMA.md`. A pack is one Lua file under `Packs\` that calls `ns.RegisterPack`. A faulty pack is refused at load with one chat line per fault, and the guard keeps working.
+
+## Licence
+
+MIT, see `LICENSE`.

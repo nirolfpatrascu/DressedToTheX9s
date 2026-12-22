@@ -359,6 +359,20 @@ function Route.Restore(step)
     Route.NotifyChange()
 end
 
+-- Undoes every skip of the active pack. Returns how many steps came back.
+function Route.RestoreAll()
+    local restored = 0
+    for _, record in pairs(GetRecords() or EMPTY) do
+        if record.skipped then
+            record.skipped, record.skippedWith = nil, nil
+            restored = restored + 1
+        end
+    end
+    pendingSkip = nil
+    Route.NotifyChange()
+    return restored
+end
+
 -- The player says the step is done.
 function Route.MarkDone(step)
     local record = Route.EditRecord(step)

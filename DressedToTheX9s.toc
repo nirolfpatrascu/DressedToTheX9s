@@ -6,6 +6,7 @@
 ## SavedVariables: DressedToTheX9sDB
 ## SavedVariablesPerCharacter: DressedToTheX9sCharDB
 ## X-Curse-Project-ID: 0
+## AddonCompartmentFunc: DressedToTheX9s_OnCompartmentClick
 
 Core\Strings.lua
 Core\Init.lua
@@ -36,6 +37,7 @@ UI\SetupTab.lua
 UI\RouteTab.lua
 UI\GearTab.lua
 UI\PrepTab.lua
+UI\Settings.lua
 Packs\Horde_Hunter_19.lua
 #@do-not-package@
 Packs\Dev_Test.lua

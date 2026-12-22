@@ -126,6 +126,9 @@ local GLOBALS = {
 
     -- Prep (S9)
     { name = "GetMaxBattlefieldID", sample = true },
+
+    -- Settings and addon compartment (S10)
+    { name = "AddonCompartmentFrame" },
 }
 
 local EVENTS = {

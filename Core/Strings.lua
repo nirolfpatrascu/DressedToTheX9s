@@ -143,6 +143,7 @@ ns.L = {
     EXPORT_HEADER_ADDON = "# addon",
     EXPORT_HEADER_CLIENT = "# client",
     EXPORT_HEADER_DATE = "# exported",
+    EXPORT_DATE_FORMAT = "%Y-%m-%d %H:%M",
     EXPORT_HEADER_FORMAT = {
         "# One value per line, fields separated by one tab, empty when not known.",
         "# client: version, build, build date, interface",
@@ -383,6 +384,21 @@ ns.L = {
     PREP_REMINDER_TITLE = "x9s: before you enter",
     PREP_REMINDER_LINE = "%s: %s",
     PREP_REMINDER_MORE = "and %d more",
+
+    -- Settings page
+    SETTINGS_HOLD = "Hold to confirm (seconds)",
+    SETTINGS_SOUND = "Alarm sound",
+    SETTINGS_GUARD_SHOWN = "Show the guard display",
+    SETTINGS_GUARD_LOCKED = "Lock the guard display",
+    SETTINGS_GUARD_SCALE = "Guard display scale (%)",
+    SETTINGS_TRACKER_SHOWN = "Show the tracker",
+    SETTINGS_TRACKER_LOCKED = "Lock the tracker",
+    SETTINGS_TRACKER_SCALE = "Tracker scale (%)",
+    SETTINGS_NO_EDIT = "Number fields cannot be built in this client. Use the /x9 commands for numbers.",
+    SETTINGS_RESTORE_SKIPPED = "Restore all skipped steps",
+    SETTINGS_RESTORED = "x9s: %d skipped steps restored.",
+    SETTINGS_OPEN_SETUP = "Open setup",
+    SETTINGS_CLEAR_LOG = "Hold to clear the XP log",
 
     -- Data status labels
     STATUS_MEASURED = "measured",

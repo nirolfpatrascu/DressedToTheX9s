@@ -241,7 +241,7 @@ function Measure.BuildExport()
     table.insert(lines, L.EXPORT_HEADER_TITLE)
     Line(lines, L.EXPORT_HEADER_ADDON, ns.version)
     Line(lines, L.EXPORT_HEADER_CLIENT, version, build, buildDate, interface)
-    Line(lines, L.EXPORT_HEADER_DATE, date and date("%Y-%m-%d %H:%M") or nil)
+    Line(lines, L.EXPORT_HEADER_DATE, date and date(L.EXPORT_DATE_FORMAT) or nil)
     for _, formatLine in ipairs(L.EXPORT_HEADER_FORMAT) do
         table.insert(lines, formatLine)
     end
