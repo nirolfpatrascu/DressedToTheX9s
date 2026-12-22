@@ -159,12 +159,16 @@ function Ledger.Build()
     return rows
 end
 
--- Where the route ends: level and xp of the last known row, unknown when a
--- row is unknown, dingRow (the row that reaches the target level) and past
--- (a row goes beyond the target level).
+-- Where the route ends: level and xp of the last known row (the character's
+-- own without rows), unknown when a row is unknown, dingRow (the row that
+-- reaches the target level) and past (a row goes beyond the target level).
 function Ledger.Summarize(rows)
     local summary = { unknown = false, past = false }
     local target = ns.XPGuard.GetSettings().target
+    local guard = ns.XPGuard.GetState()
+    if guard.state ~= "hidden" then
+        summary.level, summary.xp = guard.level, guard.xp
+    end
     for _, row in ipairs(rows) do
         if not row.filler then
             if row.unknown then
@@ -262,6 +266,40 @@ function Ledger.Compare(entry)
         end
     end
     KeepExpected(Ledger.Build())
+end
+
+-- The row of a step in the last build, kept after the step closes. nil when
+-- the step carries no XP.
+function Ledger.GetExpected(step)
+    return expected[step.id]
+end
+
+-- After a skip: what the skipped steps took out of the plan. before is the
+-- build from just before the skip, skipped a set of step IDs. Prints only
+-- when one of them carried XP.
+function Ledger.ReportSkip(before, skipped)
+    local lost, carried = 0, false
+    for _, row in ipairs(before) do
+        if not row.filler and skipped[row.step.id] then
+            carried = true
+            lost = lost + (row.xpGained or 0)
+        end
+    end
+    if not carried then
+        return
+    end
+
+    local old, new = Ledger.Summarize(before), Ledger.Summarize(Ledger.Build())
+    if new.unknown or not new.level then
+        print(L.LEDGER_SKIP_XP_UNKNOWN:format(lost))
+    else
+        print(L.LEDGER_SKIP_XP:format(lost, new.level, new.xp))
+    end
+    local target = ns.XPGuard.GetSettings().target
+    if target and old.level and old.level >= target and not new.unknown
+        and new.level and new.level < target then
+        print(L.LEDGER_NO_DING:format(target))
+    end
 end
 
 ns.Log.OnEntry(Ledger.Compare)

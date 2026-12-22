@@ -1,0 +1,292 @@
+-- The next-step tracker: a small panel, by default under the guard display,
+-- that shows the current route step, what it gives and what it does to the
+-- XP bar, with Skip and Done buttons. Hidden while no pack is active.
+--
+-- Settings per character in ns.charDB.tracker: shown, locked.
+
+local addonName, ns = ...
+local L = ns.L
+local Style = ns.Style
+local Widgets = ns.Widgets
+
+local Tracker = {}
+ns.Tracker = Tracker
+
+local WIDTH = 280
+local PADDING = 6
+local LINE_HEIGHT = 14
+local GAP = 4
+local BUTTON_HEIGHT = 22
+local LINES = { "Header", "What", "Where", "Why", "XP", "Also", "Next" }
+local MAX_ALSO = 2
+local DEFAULT_Y = -200 -- under the guard display's default place
+
+local DEFAULTS = { shown = true, locked = false }
+
+local panel
+local current -- the step on the panel
+
+ns.On("ADDON_LOADED", function(_, loadedAddon)
+    if loadedAddon ~= addonName then
+        return
+    end
+    ns.charDB.tracker = ns.charDB.tracker or {}
+    for key, value in pairs(DEFAULTS) do
+        if ns.charDB.tracker[key] == nil then
+            ns.charDB.tracker[key] = value
+        end
+    end
+end)
+
+function Tracker.GetSettings()
+    return ns.charDB.tracker
+end
+
+--------------------------------------------------------------------------------
+-- Text
+--------------------------------------------------------------------------------
+
+local function JoinNames(steps, limit)
+    local names = {}
+    for index, step in ipairs(steps) do
+        if index > limit then
+            return table.concat(names, L.LIST_SEPARATOR) .. L.TRACKER_MORE:format(#steps - limit)
+        end
+        table.insert(names, (ns.Route.GetStepText(step)))
+    end
+    return table.concat(names, L.LIST_SEPARATOR)
+end
+
+-- The pack's items a step gives: its own item, or the items whose source is
+-- its quest.
+local function GetGivenItems(step, pack)
+    local items = {}
+    for _, item in ipairs(pack.items or {}) do
+        local source = item.source or {}
+        if (step.item and item.id == step.item)
+            or (step.type == "quest" and source.type == "quest" and source.quest == step.quest) then
+            table.insert(items, item)
+        end
+    end
+    return items
+end
+
+local function GetSetTitles(item, pack)
+    local titles = {}
+    for _, setID in ipairs(item.sets or {}) do
+        for _, set in ipairs(pack.sets or {}) do
+            if set.id == setID then
+                table.insert(titles, set.title)
+            end
+        end
+    end
+    return table.concat(titles, L.LIST_SEPARATOR)
+end
+
+-- Why: "Gives: <item> (<sets>)", or "" when the step gives no pack item.
+function Tracker.GetWhyText(step, pack)
+    local parts = {}
+    for _, item in ipairs(GetGivenItems(step, pack)) do
+        local info = ns.Packs.GetItemInfo(item.id)
+        local name = info and info.name or L.ITEM_ID:format(item.id)
+        local sets = GetSetTitles(item, pack)
+        table.insert(parts, sets ~= "" and L.TRACKER_ITEM_SETS:format(name, sets) or name)
+    end
+    if #parts == 0 then
+        return ""
+    end
+    return L.TRACKER_WHY:format(table.concat(parts, L.LIST_SEPARATOR))
+end
+
+-- Where: the pack's dungeon key for the step, or nil.
+function Tracker.GetWhere(step, pack)
+    if step.dungeon then
+        return step.dungeon
+    end
+    local quest = step.type == "quest" and pack.quests and pack.quests[step.quest]
+    if quest and quest.dungeon then
+        return quest.dungeon
+    end
+    for _, item in ipairs(GetGivenItems(step, pack)) do
+        if item.source and item.source.dungeon then
+            return item.source.dungeon
+        end
+    end
+    return nil
+end
+
+-- The XP line and the status for the tag (nil: no tag).
+function Tracker.GetXPText(step)
+    local row = ns.Ledger.GetExpected(step)
+    if not row then
+        return L.TRACKER_NO_XP, nil
+    end
+    if row.unknown or not row.xpGained or not row.levelAfter then
+        return L.TRACKER_XP_UNKNOWN, row.status
+    end
+    return L.TRACKER_XP:format(row.xpGained, row.levelAfter, row.xpInBarAfter), row.status
+end
+
+--------------------------------------------------------------------------------
+-- Panel
+--------------------------------------------------------------------------------
+
+local function CreateTracker()
+    local frame = Widgets.CreatePanel("tracker")
+    frame:SetSize(WIDTH, PADDING + #LINES * LINE_HEIGHT + GAP + BUTTON_HEIGHT + PADDING)
+    frame:SetDefaultPoint("TOP", UIParent, "TOP", 0, DEFAULT_Y)
+
+    for index, key in ipairs(LINES) do
+        local font = key == "Header" and Style.FONTS.title or key == "What" and Style.FONTS.body
+            or Style.FONTS.small
+        local line = frame:CreateFontString(nil, "OVERLAY", font)
+        line:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING, -PADDING - (index - 1) * LINE_HEIGHT)
+        line:SetPoint("RIGHT", frame, "RIGHT", -PADDING, 0)
+        line:SetJustifyH("LEFT")
+        line:SetWordWrap(false)
+        frame[key] = line
+    end
+
+    frame.Tag = Widgets.CreateTag(frame, "unknown")
+    frame.Tag:SetPoint("RIGHT", frame, "RIGHT", -PADDING, 0)
+    frame.Tag:SetPoint("TOP", frame.XP, "TOP", 0, 0)
+    frame.XP:SetPoint("RIGHT", frame.Tag, "LEFT", -GAP, 0)
+
+    frame.Skip = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+    frame.Skip:SetSize(90, BUTTON_HEIGHT)
+    frame.Skip:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", PADDING, PADDING)
+    frame.Skip:SetText(L.TRACKER_SKIP)
+    frame.Skip:SetScript("OnClick", function()
+        if current then
+            ns.Route.Skip(current)
+        end
+    end)
+
+    frame.Done = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+    frame.Done:SetSize(90, BUTTON_HEIGHT)
+    frame.Done:SetPoint("LEFT", frame.Skip, "RIGHT", GAP, 0)
+    frame.Done:SetText(L.TRACKER_DONE)
+    frame.Done:SetScript("OnClick", function()
+        if current then
+            ns.Route.MarkDone(current)
+        end
+    end)
+    return frame
+end
+
+-- Text only, so it may run in combat.
+local function FillText()
+    local pack = ns.Packs.GetActive()
+    if not (panel and pack) then
+        return
+    end
+    local step, also, upcoming = ns.Route.GetCurrent()
+    current = step
+
+    for _, key in ipairs(LINES) do
+        panel[key]:SetText("")
+    end
+    panel.Tag.Text:SetText("")
+    panel.Skip:SetText(L.TRACKER_SKIP)
+
+    if step then
+        local left = ns.Route.CountLeftInPhase(step)
+        panel.Header:SetText(L.TRACKER_HEADER:format(left))
+        local state = ns.Route.GetState(step)
+        local text = ns.Route.GetStepText(step)
+        if state ~= "available" then
+            text = L.TRACKER_STATE:format(text, L.STEP_STATES[state])
+        end
+        panel.What:SetText(text)
+        local where = Tracker.GetWhere(step, pack)
+        if where then
+            panel.Where:SetText(L.TRACKER_WHERE:format(where))
+        end
+        panel.Why:SetText(Tracker.GetWhyText(step, pack))
+        local xpText, status = Tracker.GetXPText(step)
+        panel.XP:SetText(xpText)
+        if status then
+            panel.Tag:SetStatus(status)
+        end
+        if #also > 0 then
+            panel.Also:SetText(L.TRACKER_ALSO:format(JoinNames(also, MAX_ALSO)))
+        end
+        if ns.Route.IsSkipPending(step) then
+            panel.Skip:SetText(L.TRACKER_SKIP_ALL)
+        end
+    else
+        local allClosed = true
+        for _, routeStep in ipairs(ns.Route.GetSteps()) do
+            if not ns.Route.IsClosed(routeStep) then
+                allClosed = false
+            end
+        end
+        panel.Header:SetText(L.TRACKER_TITLE)
+        panel.What:SetText(allClosed and L.TRACKER_ALL_DONE or L.TRACKER_NONE)
+    end
+    if #upcoming > 0 then
+        panel.Next:SetText(L.TRACKER_NEXT:format(JoinNames(upcoming, #upcoming)))
+    end
+end
+
+-- Shows or hides the panel and its buttons. Does nothing in combat: the end
+-- of the fight calls it again.
+local function ApplySettings()
+    if InCombatLockdown() then
+        return
+    end
+    local settings = Tracker.GetSettings()
+    local wanted = settings.shown and ns.Packs.GetActive() ~= nil
+    if wanted and not panel then
+        panel = Widgets.IsSupported() and CreateTracker() or nil
+    end
+    if not panel then
+        return
+    end
+
+    panel:SetLocked(settings.locked)
+    FillText()
+    if current then
+        panel.Skip:Show()
+    else
+        panel.Skip:Hide()
+    end
+    if current and ns.Detect.IsStepDone(current) == nil then
+        panel.Done:Show()
+    else
+        panel.Done:Hide()
+    end
+    if wanted then
+        panel:Show()
+    else
+        panel:Hide()
+    end
+end
+
+local function Update()
+    if InCombatLockdown() then
+        FillText()
+    else
+        ApplySettings()
+    end
+end
+
+function Tracker.ToggleShown()
+    local settings = Tracker.GetSettings()
+    settings.shown = not settings.shown
+    ApplySettings()
+end
+
+function Tracker.ToggleLocked()
+    local settings = Tracker.GetSettings()
+    settings.locked = not settings.locked
+    if panel then
+        panel:SetLocked(settings.locked)
+    end
+end
+
+ns.XPGuard.OnEnterWorld(ApplySettings)
+ns.On("PLAYER_REGEN_ENABLED", ApplySettings)
+ns.Route.OnChange(Update)
+ns.XPGuard.OnChange(Update)
+ns.Packs.OnNameLoaded(Update)

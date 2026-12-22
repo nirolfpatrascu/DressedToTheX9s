@@ -21,14 +21,17 @@ Core\Packs.lua
 Core\Profile.lua
 Core\Route.lua
 Core\Ledger.lua
+Core\Detect.lua
 UI\Style.lua
 UI\Widgets.lua
 UI\MainWindow.lua
 UI\GuardDisplay.lua
 UI\TurnInWarning.lua
+UI\Tracker.lua
 UI\LogTab.lua
 UI\ExportWindow.lua
 UI\SetupTab.lua
+UI\RouteTab.lua
 Packs\Horde_Hunter_19.lua
 #@do-not-package@
 Packs\Dev_Test.lua

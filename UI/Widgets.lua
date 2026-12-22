@@ -12,6 +12,7 @@ ns.Widgets = Widgets
 local PADDING = 4
 local ICON_SIZE = 16
 local TAG_WIDTH = 64
+local ROW_BUTTON_WIDTH = 64
 local BLACK = { r = 0, g = 0, b = 0 }
 
 -- Whether the client has every widget method of a group in Core\Probe.lua.
@@ -254,26 +255,58 @@ local function AddRowParts(row)
         end
     end
 
+    local hasTag, hasButton = false, false
+
+    -- From the right edge: the button, the tag, then the right text.
+    local function Arrange()
+        local edge, edgePoint = row, "RIGHT"
+        if hasButton then
+            row.Button:ClearAllPoints()
+            row.Button:SetPoint("RIGHT", edge, edgePoint, -PADDING, 0)
+            edge, edgePoint = row.Button, "LEFT"
+        end
+        if hasTag then
+            row.Tag:ClearAllPoints()
+            row.Tag:SetPoint("RIGHT", edge, edgePoint, -PADDING, 0)
+            edge, edgePoint = row.Tag, "LEFT"
+        end
+        right:SetPoint("RIGHT", edge, edgePoint, -PADDING, 0)
+    end
+
     -- nil removes the tag
     function row:SetTag(status)
+        hasTag = status ~= nil
         if status then
             if not self.Tag then
                 self.Tag = Widgets.CreateTag(self, status)
-                self.Tag:SetPoint("RIGHT", self, "RIGHT", -PADDING, 0)
             end
             self.Tag:SetStatus(status)
             self.Tag:Show()
-            right:SetPoint("RIGHT", self.Tag, "LEFT", -PADDING, 0)
-        else
-            if self.Tag then
-                self.Tag:Hide()
-            end
-            right:SetPoint("RIGHT", self, "RIGHT", -PADDING, 0)
+        elseif self.Tag then
+            self.Tag:Hide()
         end
+        Arrange()
+    end
+
+    -- A small button at the right end. nil text removes it.
+    function row:SetButton(text, onClick)
+        hasButton = text ~= nil
+        if text then
+            if not self.Button then
+                self.Button = CreateFrame("Button", nil, self, "UIPanelButtonTemplate")
+                self.Button:SetSize(ROW_BUTTON_WIDTH, ICON_SIZE + 2)
+            end
+            self.Button:SetText(text)
+            self.Button:SetScript("OnClick", onClick)
+            self.Button:Show()
+        elseif self.Button then
+            self.Button:Hide()
+        end
+        Arrange()
     end
 end
 
--- One list row: icon slot, left text, right text, optional tag.
+-- One list row: icon slot, left text, right text, optional tag and button.
 -- The icon slot is an empty grey square until row:SetIcon is called.
 function Widgets.CreateRow(parent)
     local row = CreateFrame("Frame", nil, parent)

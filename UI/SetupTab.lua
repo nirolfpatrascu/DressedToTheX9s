@@ -17,6 +17,7 @@ local RESERVE_STEP = 500
 local page
 local tried = false
 local isOpen = false
+local autoOpened = false
 
 local rowOrder = {} -- every row, top to bottom
 local planRow, packRows = nil, {} -- packRows: rows shown only with a pack
@@ -331,22 +332,20 @@ local function FillTab()
     page:SetScript("OnHide", function()
         isOpen = false
     end)
-    isOpen = page:IsShown() and page:IsVisible()
-    Refresh()
 end
 
 --------------------------------------------------------------------------------
 -- Events
 --------------------------------------------------------------------------------
 
--- The first login with a matching pack, while setup is not finished: the main
--- window on this tab. It does not open by itself again.
+-- At login, while setup is not finished and a pack matches: the main window
+-- on this tab, once per session. After "Finish setup" it does not open by
+-- itself again.
 local function AutoOpen()
-    local saved = Widgets.GetSaved("setupTab")
-    if saved.autoOpened or ns.Profile.Get().done or #ns.Packs.GetMatching() == 0 then
+    if autoOpened or ns.Profile.Get().done or #ns.Packs.GetMatching() == 0 then
         return
     end
-    saved.autoOpened = true
+    autoOpened = true
     ns.MainWindow.Show("setup")
 end
 

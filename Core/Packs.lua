@@ -475,9 +475,10 @@ function Packs.GetQuestTitle(questID)
     end
     local title = C_QuestLog.GetTitleForQuestID(questID)
     if not ns.IsSecret(title) and type(title) == "string" and title ~= "" then
+        requestedQuests[questID] = nil
         return title
     end
-    if not requestedQuests[questID] and type(C_QuestLog.RequestLoadQuestByID) == "function" then
+    if requestedQuests[questID] == nil and type(C_QuestLog.RequestLoadQuestByID) == "function" then
         requestedQuests[questID] = true
         pcall(C_QuestLog.RequestLoadQuestByID, questID)
     end
@@ -507,15 +508,52 @@ function Packs.GetItemInfo(itemID)
     end
     local name, _, quality, _, _, _, _, _, _, icon = C_Item.GetItemInfo(itemID)
     if not ns.IsSecret(name) and type(name) == "string" and name ~= "" then
+        requestedItems[itemID] = nil
         return {
             name = name,
             quality = not ns.IsSecret(quality) and type(quality) == "number" and quality or nil,
             icon = not ns.IsSecret(icon) and icon or nil,
         }
     end
-    if not requestedItems[itemID] and type(C_Item.RequestLoadItemDataByID) == "function" then
+    if requestedItems[itemID] == nil and type(C_Item.RequestLoadItemDataByID) == "function" then
         requestedItems[itemID] = true
         pcall(C_Item.RequestLoadItemDataByID, itemID)
     end
     return nil
 end
+
+-- Names arrive after a request. Calls handler() once per frame in which data
+-- arrived while a requested name was still missing.
+local nameHandlers = {}
+local nameTimer
+
+local function NotifyNames()
+    nameTimer = nil
+    for _, handler in ipairs(nameHandlers) do
+        handler()
+    end
+end
+
+local function OnDataLoaded()
+    if nameTimer or (next(requestedQuests) == nil and next(requestedItems) == nil) then
+        return
+    end
+    if C_Timer and C_Timer.NewTicker then
+        nameTimer = C_Timer.NewTicker(0, NotifyNames, 1)
+    else
+        NotifyNames()
+    end
+end
+
+function Packs.OnNameLoaded(handler)
+    table.insert(nameHandlers, handler)
+end
+
+-- UNVERIFIED NEW: QUEST_DATA_LOAD_RESULT fires when quest data asked for with
+-- C_QuestLog.RequestLoadQuestByID arrives.
+local function OnQuestDataLoaded(handler)
+    pcall(ns.On, "QUEST_DATA_LOAD_RESULT", handler)
+end
+
+ns.On("ITEM_DATA_LOAD_RESULT", OnDataLoaded)
+OnQuestDataLoaded(OnDataLoaded)

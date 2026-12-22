@@ -1,0 +1,383 @@
+-- Detection: whether the game shows a route step as done. One function per
+-- fact, each returning true, false, or nil for "cannot tell". A step whose
+-- fact is nil shows the Done button.
+--
+-- Saved per character:
+--   ns.charDB.bank[itemID]        how many of a pack item were in the bank
+--                                 when it was last open
+--   ns.charDB.discovered[areaID]  true once the discovery message named the area
+
+local addonName, ns = ...
+
+local Detect = {}
+ns.Detect = Detect
+
+local EMPTY = {}
+
+local turnedIn = {} -- quest ID -> true, from QUEST_TURNED_IN this session
+local bankOpen = false
+local runTimer
+
+ns.On("ADDON_LOADED", function(_, loadedAddon)
+    if loadedAddon ~= addonName then
+        return
+    end
+    ns.charDB.bank = ns.charDB.bank or {}
+    ns.charDB.discovered = ns.charDB.discovered or {}
+end)
+
+local function Plain(value)
+    if ns.IsSecret(value) then
+        return nil
+    end
+    return value
+end
+
+-- Calls a client function safely. Returns its first value, or nil when the
+-- function is missing, fails or returns a secret.
+local function Call(func, ...)
+    if type(func) ~= "function" then
+        return nil
+    end
+    local called, value = pcall(func, ...)
+    if not called then
+        return nil
+    end
+    return Plain(value)
+end
+
+-- true when any value is true, nil when none is true and one is nil, else false.
+local function AnyOf(...)
+    local unknown = false
+    for index = 1, select("#", ...) do
+        local value = select(index, ...)
+        if value == true then
+            return true
+        elseif value == nil then
+            unknown = true
+        end
+    end
+    if unknown then
+        return nil
+    end
+    return false
+end
+
+local function AsBoolean(value)
+    if type(value) == "boolean" then
+        return value
+    end
+    return nil
+end
+
+--------------------------------------------------------------------------------
+-- Quests
+--------------------------------------------------------------------------------
+
+-- UNVERIFIED A19: C_QuestLog.IsQuestFlaggedCompleted(questID) returns true once
+-- this character has turned the quest in.
+local function IsFlaggedCompleted(questID)
+    return AsBoolean(Call(C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted, questID))
+end
+
+function Detect.IsQuestTurnedIn(questID)
+    if turnedIn[questID] then
+        return true
+    end
+    return IsFlaggedCompleted(questID)
+end
+
+-- UNVERIFIED A19: C_QuestLog.IsOnQuest(questID) returns true while the quest is
+-- in the quest log.
+function Detect.IsQuestInLog(questID)
+    return AsBoolean(Call(C_QuestLog and C_QuestLog.IsOnQuest, questID))
+end
+
+-- UNVERIFIED A19: C_QuestLog.IsComplete(questID) or C_QuestLog.ReadyForTurnIn
+-- (questID) returns true when the objectives of a quest in the log are done.
+function Detect.AreObjectivesComplete(questID)
+    if not C_QuestLog then
+        return nil
+    end
+    return AnyOf(AsBoolean(Call(C_QuestLog.IsComplete, questID)),
+        AsBoolean(Call(C_QuestLog.ReadyForTurnIn, questID)))
+end
+
+--------------------------------------------------------------------------------
+-- Items
+--------------------------------------------------------------------------------
+
+-- UNVERIFIED A20: C_Item.GetItemCount(itemID, includeBank) counts the bags, and
+-- the bank too when includeBank is true and the bank was opened this session.
+local function CountItem(itemID, includeBank)
+    local count = Call(C_Item and C_Item.GetItemCount, itemID, includeBank)
+    if type(count) == "number" then
+        return count
+    end
+    return nil
+end
+
+-- UNVERIFIED A20: C_Item.IsEquippedItem(itemID) returns true while the item is
+-- worn.
+local function IsEquipped(itemID)
+    return AsBoolean(Call(C_Item and C_Item.IsEquippedItem, itemID))
+end
+
+-- Where the wanted number of an item is: "equipped", "bags", "bank", false
+-- when it is not there, or nil when the client cannot tell.
+function Detect.GetItemPlace(itemID, count)
+    count = count or 1
+    local equipped = IsEquipped(itemID)
+    if equipped then
+        return "equipped"
+    end
+    local bags = CountItem(itemID, false)
+    if bags and bags >= count then
+        return "bags"
+    end
+    local all = CountItem(itemID, true)
+    local banked = ns.charDB.bank[itemID] or 0
+    if (all and all >= count) or (bags or 0) + banked >= count then
+        return "bank"
+    end
+    if equipped == nil and bags == nil and all == nil then
+        return nil
+    end
+    return false
+end
+
+function Detect.HasItem(itemID, count)
+    local place = Detect.GetItemPlace(itemID, count)
+    if place == nil then
+        return nil
+    end
+    return place ~= false
+end
+
+-- Every item the active pack names.
+local function GetPackItems(pack)
+    local items = {}
+    for _, item in ipairs(pack.items or EMPTY) do
+        items[item.id] = true
+    end
+    for _, step in ipairs(pack.steps or EMPTY) do
+        if step.item then
+            items[step.item] = true
+        end
+    end
+    local prep = pack.prep or EMPTY
+    for _, listName in ipairs({ "consumables", "ammo", "petFood" }) do
+        for _, entry in ipairs(prep[listName] or EMPTY) do
+            items[entry.item] = true
+        end
+    end
+    return items
+end
+
+-- While the bank is open: the bank's share of every pack item.
+local function RecordBank(pack)
+    for itemID in pairs(GetPackItems(pack)) do
+        local all, bags = CountItem(itemID, true), CountItem(itemID, false)
+        if all and bags then
+            local banked = all - bags
+            ns.charDB.bank[itemID] = banked > 0 and banked or nil
+        end
+    end
+end
+
+--------------------------------------------------------------------------------
+-- Areas, level, skill, standing
+--------------------------------------------------------------------------------
+
+-- true once the discovery message named the area, else nil: areas found
+-- before the addon was installed cannot be detected.
+function Detect.IsAreaDiscovered(areaID)
+    if ns.charDB.discovered[areaID] then
+        return true
+    end
+    return nil
+end
+
+function Detect.IsLevelReached(level)
+    local current = Plain(UnitLevel("player"))
+    if type(current) ~= "number" then
+        return nil
+    end
+    return current >= level
+end
+
+-- UNVERIFIED A10: GetProfessions() returns the profession indexes, and
+-- GetProfessionInfo(index) returns the name first, the rank third and the
+-- skill line seventh. Returns the rank and the name, or nil.
+function Detect.GetSkill(skillLine)
+    if type(GetProfessions) ~= "function" or type(GetProfessionInfo) ~= "function" then
+        return nil
+    end
+    local called, first, second, third, fourth, fifth, sixth = pcall(GetProfessions)
+    if not called then
+        return nil
+    end
+    for _, index in pairs({ first, second, third, fourth, fifth, sixth }) do
+        if not ns.IsSecret(index) then
+            local ok, name, _, rank, _, _, _, line = pcall(GetProfessionInfo, index)
+            if ok and Plain(line) == skillLine and type(Plain(rank)) == "number" then
+                return rank, Plain(name)
+            end
+        end
+    end
+    return nil
+end
+
+-- UNVERIFIED A21: C_Reputation.GetFactionDataByID(factionID) returns a table
+-- with the standing number in reaction and the faction's name in name.
+-- Returns the standing and the name, or nil.
+function Detect.GetStanding(factionID)
+    local data = Call(C_Reputation and C_Reputation.GetFactionDataByID, factionID)
+    if type(data) ~= "table" then
+        return nil
+    end
+    local reaction, name = Plain(data.reaction), Plain(data.name)
+    if type(reaction) ~= "number" then
+        return nil, name
+    end
+    return reaction, name
+end
+
+--------------------------------------------------------------------------------
+-- Steps
+--------------------------------------------------------------------------------
+
+local function IsItemStepDone(step)
+    if not step.item then
+        return nil
+    end
+    return Detect.HasItem(step.item, step.count)
+end
+
+local DONE_BY_TYPE = {
+    quest = function(step)
+        local action = step.action or "turnin"
+        local turned = Detect.IsQuestTurnedIn(step.quest)
+        if action == "accept" then
+            return AnyOf(turned, Detect.IsQuestInLog(step.quest))
+        elseif action == "complete" then
+            return AnyOf(turned, Detect.AreObjectivesComplete(step.quest))
+        end
+        return turned
+    end,
+    item = IsItemStepDone,
+    dungeon = IsItemStepDone,
+    craft = IsItemStepDone,
+    buy = IsItemStepDone,
+    explore = function(step)
+        return step.area and Detect.IsAreaDiscovered(step.area) or nil
+    end,
+    level = function(step)
+        return step.level and Detect.IsLevelReached(step.level)
+    end,
+    skill = function(step)
+        local rank = step.skillLine and Detect.GetSkill(step.skillLine)
+        if not rank then
+            return nil
+        end
+        return rank >= (step.skill or 0)
+    end,
+    reputation = function(step)
+        local reaction = step.faction and Detect.GetStanding(step.faction)
+        if not reaction then
+            return nil
+        end
+        return reaction >= (step.standing or 0)
+    end,
+}
+
+-- true, false, or nil when the step needs the Done button.
+function Detect.IsStepDone(step)
+    if step.manual then
+        return nil
+    end
+    local check = DONE_BY_TYPE[step.type]
+    if not check then
+        return nil -- train, tame, note
+    end
+    return check(step)
+end
+
+-- Marks every step the game shows as done, skipped or not.
+local function Run()
+    runTimer = nil
+    local pack = ns.Packs.GetActive()
+    if not pack then
+        return
+    end
+    if bankOpen then
+        RecordBank(pack)
+    end
+    for _, step in ipairs(pack.steps or EMPTY) do
+        if not ns.Route.GetRecord(step).done and Detect.IsStepDone(step) == true then
+            ns.Route.EditRecord(step).done = true
+        end
+    end
+    ns.Route.NotifyChange()
+end
+
+-- Several events in one frame cause one run, on the next frame.
+function Detect.Schedule()
+    if runTimer then
+        return
+    end
+    if C_Timer and C_Timer.NewTicker then
+        runTimer = C_Timer.NewTicker(0, Run, 1)
+    else
+        Run()
+    end
+end
+
+--------------------------------------------------------------------------------
+-- Events
+--------------------------------------------------------------------------------
+
+-- The discovery message names an area: every explore step of that area is
+-- discovered.
+local function OnDiscovery(text)
+    local area = ns.Log.MatchDiscovery(text)
+    local pack = ns.Packs.GetActive()
+    if not (area and pack) then
+        return
+    end
+    for _, step in ipairs(pack.steps or EMPTY) do
+        if step.type == "explore" and step.area and ns.Packs.GetAreaName(step.area) == area then
+            ns.charDB.discovered[step.area] = true
+        end
+    end
+    Detect.Schedule()
+end
+
+-- UNVERIFIED NEW: BANKFRAME_CLOSED fires when the bank window closes.
+local function OnBankClosed(handler)
+    pcall(ns.On, "BANKFRAME_CLOSED", handler)
+end
+
+ns.XPGuard.OnEnterWorld(Detect.Schedule)
+ns.On("QUEST_TURNED_IN", function(_, questID)
+    questID = Plain(questID)
+    if questID then
+        turnedIn[questID] = true
+    end
+    Detect.Schedule()
+end)
+for _, event in ipairs({ "QUEST_ACCEPTED", "QUEST_REMOVED", "QUEST_LOG_UPDATE", "BAG_UPDATE_DELAYED",
+    "PLAYER_EQUIPMENT_CHANGED", "PLAYER_LEVEL_UP" }) do
+    ns.On(event, Detect.Schedule)
+end
+ns.On("UI_INFO_MESSAGE", function(_, _, text)
+    OnDiscovery(text)
+end)
+ns.On("BANKFRAME_OPENED", function()
+    bankOpen = true
+    Detect.Schedule()
+end)
+OnBankClosed(function()
+    bankOpen = false
+    Detect.Schedule()
+end)

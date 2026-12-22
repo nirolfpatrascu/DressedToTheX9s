@@ -15,7 +15,8 @@ ns.L = {
     INFO_PROJECT = "WOW_PROJECT_ID: %s",
     USAGE = "Commands: /x9, /x9 target <level>, /x9 target off, /x9 reserve hard <xp>, "
         .. "/x9 reserve target <xp>, /x9 guard, /x9 lock, /x9 log clear, /x9 alarm clear, "
-        .. "/x9 hold <seconds>, /x9 sound on|off, /x9 export, /x9 packs, /x9 info, /x9 probe, "
+        .. "/x9 hold <seconds>, /x9 sound on|off, /x9 export, /x9 packs, /x9 tracker, /x9 tracker lock, "
+        .. "/x9 info, /x9 probe, "
         .. "/x9 probe missing, /x9 ui",
 
     -- Answers to the guard and log commands
@@ -77,6 +78,7 @@ ns.L = {
         "/x9 reserve hard <xp>, /x9 reserve target <xp>",
         "/x9 guard, /x9 lock",
         "/x9 alarm clear, /x9 hold <seconds>, /x9 sound on|off",
+        "/x9 tracker, /x9 tracker lock",
     },
 
     -- Alarms
@@ -251,6 +253,70 @@ ns.L = {
         tame = "Tame",
         note = "Note",
     },
+
+    -- Step states
+    STEP_STATES = {
+        done = "done",
+        skipped = "skipped",
+        ready = "ready to turn in",
+        inProgress = "in progress",
+        available = "available",
+        upcoming = "upcoming",
+    },
+    LIST_SEPARATOR = "; ",
+
+    -- Skip
+    SKIP_CONFIRM = "x9s: skipping %s also skips: %s. Click Skip again within %d seconds to skip them all.",
+    LEDGER_SKIP_XP = "x9s: the plan has %d XP less. It now ends at level %d with %d XP in the bar.",
+    LEDGER_SKIP_XP_UNKNOWN = "x9s: the plan has %d XP less. Where it ends is unknown.",
+    LEDGER_NO_DING = "x9s: the route no longer reaches level %d. A step for the ding is missing.",
+
+    -- Tracker
+    TRACKER_TITLE = "Next step",
+    TRACKER_HEADER = "Next step (%d left in this phase)",
+    TRACKER_STATE = "%s (%s)",
+    TRACKER_WHERE = "Where: %s",
+    TRACKER_WHY = "Gives: %s",
+    TRACKER_ITEM_SETS = "%s (%s)",
+    TRACKER_XP = "XP: +%d, then level %d with %d XP",
+    TRACKER_XP_UNKNOWN = "XP: unknown",
+    TRACKER_NO_XP = "No XP",
+    TRACKER_ALSO = "Also available: %s",
+    TRACKER_NEXT = "Then: %s",
+    TRACKER_MORE = " and %d more",
+    TRACKER_NONE = "No step is available now. The next ones wait for a level or a step.",
+    TRACKER_ALL_DONE = "Every step of the route is done or skipped.",
+    TRACKER_SKIP = "Skip",
+    TRACKER_SKIP_ALL = "Skip all",
+    TRACKER_DONE = "Done",
+    TRACKER_SHOWN = "Tracker shown.",
+    TRACKER_HIDDEN = "Tracker hidden. /x9 tracker shows it again.",
+    TRACKER_LOCKED = "Tracker locked.",
+    TRACKER_UNLOCKED = "Tracker unlocked: drag it to move it.",
+
+    -- Route tab
+    ROUTE_NO_PACK = "No active pack. Choose one on the Setup tab. Without one, the guard, the XP log "
+        .. "and the turn-in warning still work.",
+    ROUTE_EMPTY = "The active pack has no steps for your setup answers yet.",
+    ROUTE_SUMMARY = "%d steps: %d done, %d skipped.",
+    ROUTE_ROW = "[%s] %s",
+    ROUTE_XP = "+%d",
+    ROUTE_RESTORE = "Restore",
+    ROUTE_PHASE = "Level %d",
+    ROUTE_PHASE_ANY = "Any level",
+    ROUTE_AT_TARGET = "Left for the target level",
+    ROUTE_SHOW_LEDGER = "Ledger",
+    ROUTE_SHOW_STEPS = "Steps",
+    LEDGER_EMPTY = "No open step of the route carries XP.",
+    LEDGER_SUMMARY = "The route ends at level %d with %d XP in the bar.",
+    LEDGER_SUMMARY_UNKNOWN = "Where the route ends is unknown: a value is missing.",
+    LEDGER_FILLER = "Level up to %d",
+    LEDGER_ROW = "%s: %s",
+    LEDGER_QUEST_LEVEL = " [q%d]",
+    LEDGER_GAIN = "+%d (%d%%)",
+    LEDGER_AFTER = " > %d: %d",
+    LEDGER_HEADROOM = ", %d left",
+    LEDGER_LOG = " (log %d)",
 
     -- Data status labels
     STATUS_MEASURED = "measured",

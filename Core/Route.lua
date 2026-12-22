@@ -217,13 +217,21 @@ local function AreAfterStepsDone(step)
     return true
 end
 
--- done, skipped, available or upcoming.
+-- done, skipped, ready (a quest in the log whose objectives are complete),
+-- inProgress (a quest in the log), available or upcoming.
 function Route.GetState(step)
     if Route.IsDone(step) then
         return "done"
     elseif Route.GetRecord(step).skipped then
         return "skipped"
-    elseif AreAfterStepsDone(step) and IsLevelReached(step) then
+    end
+    if step.type == "quest" and step.quest and ns.Detect.IsQuestInLog(step.quest) then
+        if ns.Detect.AreObjectivesComplete(step.quest) then
+            return "ready"
+        end
+        return "inProgress"
+    end
+    if AreAfterStepsDone(step) and IsLevelReached(step) then
         return "available"
     end
     return "upcoming"
@@ -231,7 +239,133 @@ end
 
 -- Whether a state means the step can be worked on now.
 function Route.IsActiveState(state)
-    return state == "available"
+    return state == "available" or state == "inProgress" or state == "ready"
+end
+
+-- The route step of a quest, or nil.
+function Route.FindQuestStep(questID)
+    for _, step in ipairs(route) do
+        if step.type == "quest" and step.quest == questID then
+            return step
+        end
+    end
+    return nil
+end
+
+-- The open steps of the route at the phase of a step: not done, not skipped.
+function Route.CountLeftInPhase(step)
+    local pack = ns.Packs.GetActive()
+    local phase, left = Route.GetPhase(step, pack), 0
+    for _, other in ipairs(route) do
+        if Route.GetPhase(other, pack) == phase and not Route.IsClosed(other) then
+            left = left + 1
+        end
+    end
+    return left, phase
+end
+
+--------------------------------------------------------------------------------
+-- Skip, restore, Done
+--------------------------------------------------------------------------------
+
+local CONFIRM_SECONDS = 10
+local pendingSkip -- { id, at }: the step whose skip waits for a second click
+
+-- The open steps of the route that have this step in their after lists,
+-- directly or through other steps.
+function Route.GetDependents(step)
+    local dependents, seen, queue = {}, { [step.id] = true }, { step.id }
+    while #queue > 0 do
+        local id = table.remove(queue, 1)
+        for _, other in ipairs(route) do
+            if not seen[other.id] then
+                for _, afterID in ipairs(other.after or EMPTY) do
+                    if afterID == id then
+                        seen[other.id] = true
+                        table.insert(queue, other.id)
+                        if not Route.IsClosed(other) then
+                            table.insert(dependents, other)
+                        end
+                        break
+                    end
+                end
+            end
+        end
+    end
+    return dependents
+end
+
+-- Whether a skip of this step waits for its second click.
+function Route.IsSkipPending(step)
+    return pendingSkip ~= nil and pendingSkip.id == step.id and ns.Now() - pendingSkip.at <= CONFIRM_SECONDS
+end
+
+-- Skips a step and the open steps that depend on it. When others depend on
+-- it, the first call prints them and returns false; a second call for the
+-- same step within ten seconds skips them all. Skipping never changes the
+-- guard.
+function Route.Skip(step)
+    local dependents = Route.GetDependents(step)
+    if #dependents > 0 and not Route.IsSkipPending(step) then
+        pendingSkip = { id = step.id, at = ns.Now() }
+        local names = {}
+        for _, other in ipairs(dependents) do
+            table.insert(names, (Route.GetStepText(other)))
+        end
+        print(L.SKIP_CONFIRM:format(Route.GetStepText(step), table.concat(names, L.LIST_SEPARATOR),
+            CONFIRM_SECONDS))
+        Route.NotifyChange()
+        return false
+    end
+    pendingSkip = nil
+
+    local before = ns.Ledger.Build()
+    local record = Route.EditRecord(step)
+    if not record then
+        return false
+    end
+    record.skipped = true
+    local skipped = { [step.id] = true }
+    for _, other in ipairs(dependents) do
+        local otherRecord = Route.EditRecord(other)
+        otherRecord.skipped = true
+        otherRecord.skippedWith = step.id
+        skipped[other.id] = true
+    end
+    Route.NotifyChange()
+    ns.Ledger.ReportSkip(before, skipped)
+    return true
+end
+
+-- Undoes a skip, with every step that was skipped along with it, and undoes
+-- a Done press.
+function Route.Restore(step)
+    local records = GetRecords()
+    if not records then
+        return
+    end
+    local record = records[step.id]
+    if record then
+        record.skipped, record.skippedWith, record.manualDone = nil, nil, nil
+    end
+    for _, other in pairs(records) do
+        if other.skippedWith == step.id then
+            other.skipped, other.skippedWith = nil, nil
+        end
+    end
+    if pendingSkip and pendingSkip.id == step.id then
+        pendingSkip = nil
+    end
+    Route.NotifyChange()
+end
+
+-- The player says the step is done.
+function Route.MarkDone(step)
+    local record = Route.EditRecord(step)
+    if record then
+        record.manualDone = true
+        Route.NotifyChange()
+    end
 end
 
 -- The current step, the other steps also available, and the next upcoming
@@ -273,12 +407,14 @@ local ITEM_STEPS = {
 
 -- A profession's name for a skill line, or its ID in words.
 function Route.GetSkillName(skillLine)
-    return L.SKILL_LINE_ID:format(skillLine)
+    local _, name = ns.Detect.GetSkill(skillLine)
+    return name or L.SKILL_LINE_ID:format(skillLine)
 end
 
 -- A faction's name, or its ID in words.
 function Route.GetFactionName(factionID)
-    return L.FACTION_ID:format(factionID)
+    local _, name = ns.Detect.GetStanding(factionID)
+    return name or L.FACTION_ID:format(factionID)
 end
 
 -- What to do, in words: the name from the client, else the pack's note, else

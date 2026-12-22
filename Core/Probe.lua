@@ -146,6 +146,8 @@ local EVENTS = {
     "PLAYER_ENTERING_WORLD",
     "UPDATE_EXHAUSTION",
     "GROUP_ROSTER_UPDATE",
+    "BANKFRAME_CLOSED",
+    "QUEST_DATA_LOAD_RESULT",
 }
 
 -- parts: child keys and methods the windows use on a frame of that template

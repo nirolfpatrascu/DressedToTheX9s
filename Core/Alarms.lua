@@ -115,9 +115,9 @@ end
 --------------------------------------------------------------------------------
 
 -- Whether a quest gain was planned: a turn-in the player previewed or
--- confirmed a moment ago.
+-- confirmed a moment ago, or the quest of a route step.
 local function IsPlannedQuest(questID)
-    return ns.TurnIn.WasExpected(questID)
+    return ns.TurnIn.WasExpected(questID) or ns.Route.FindQuestStep(questID) ~= nil
 end
 
 -- entry is nil when the log was emptied.

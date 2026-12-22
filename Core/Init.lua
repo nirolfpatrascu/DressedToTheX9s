@@ -144,6 +144,21 @@ local function RunPacks()
     end
 end
 
+local function RunTracker(option)
+    if option == "lock" then
+        ns.Tracker.ToggleLocked()
+        ReportSwitch(ns.Tracker.GetSettings().locked, L.TRACKER_LOCKED, L.TRACKER_UNLOCKED)
+        return
+    elseif option ~= "" then
+        return false
+    end
+    ns.Tracker.ToggleShown()
+    ReportSwitch(ns.Tracker.GetSettings().shown, L.TRACKER_SHOWN, L.TRACKER_HIDDEN)
+    if InCombatLockdown() then
+        print(L.UI_IN_COMBAT)
+    end
+end
+
 -- What each sub-command does. A function that returns false did not understand
 -- its option.
 local COMMANDS = {
@@ -181,6 +196,7 @@ local COMMANDS = {
         ns.ExportWindow.Open()
     end,
     packs = RunPacks,
+    tracker = RunTracker,
 }
 
 local function HandleSlash(message)
