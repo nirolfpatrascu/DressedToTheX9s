@@ -361,6 +361,29 @@ ns.L = {
     TOOLTIP_LINE = "x9s: %s",
     TOOLTIP_SEPARATOR = ", ",
 
+    -- Prep tab
+    PREP_NO_PACK = "No active pack. Choose one on the Setup tab to see its preparation list.",
+    PREP_EMPTY = "The active pack has no preparation list yet.",
+    PREP_PROFESSIONS = "Professions",
+    PREP_LISTS = {
+        consumables = "Consumables",
+        ammo = "Ammunition",
+        petFood = "Pet food",
+        buffs = "Buffs",
+        campBuffs = "Camp buffs",
+    },
+    PREP_SKILL = "%d of %d by level %d",
+    PREP_SKILL_TARGET = "%d by level %d",
+    PREP_COUNT = "%s of %d",
+    PREP_BUFF_ON = "active",
+    PREP_BUFF_OFF = "not active",
+    PREP_BUFF_TIME = "active, %d min left",
+    PREP_MARK_DONE = "[x] %s",
+    PREP_MARK_OPEN = "[ ] %s",
+    PREP_REMINDER_TITLE = "x9s: before you enter",
+    PREP_REMINDER_LINE = "%s: %s",
+    PREP_REMINDER_MORE = "and %d more",
+
     -- Data status labels
     STATUS_MEASURED = "measured",
     STATUS_CONFIRMED = "confirmed",

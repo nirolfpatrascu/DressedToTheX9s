@@ -109,7 +109,7 @@ end
 
 -- UNVERIFIED A20: C_Item.GetItemCount(itemID, includeBank) counts the bags, and
 -- the bank too when includeBank is true and the bank was opened this session.
-local function CountItem(itemID, includeBank)
+function Detect.CountItem(itemID, includeBank)
     local count = Call(C_Item and C_Item.GetItemCount, itemID, includeBank)
     if type(count) == "number" then
         return count
@@ -131,11 +131,11 @@ function Detect.GetItemPlace(itemID, count)
     if equipped then
         return "equipped"
     end
-    local bags = CountItem(itemID, false)
+    local bags = Detect.CountItem(itemID, false)
     if bags and bags >= count then
         return "bags"
     end
-    local all = CountItem(itemID, true)
+    local all = Detect.CountItem(itemID, true)
     local banked = ns.charDB.bank[itemID] or 0
     if (all and all >= count) or (bags or 0) + banked >= count then
         return "bank"
@@ -177,7 +177,7 @@ end
 -- While the bank is open: the bank's share of every pack item.
 local function RecordBank(pack)
     for itemID in pairs(GetPackItems(pack)) do
-        local all, bags = CountItem(itemID, true), CountItem(itemID, false)
+        local all, bags = Detect.CountItem(itemID, true), Detect.CountItem(itemID, false)
         if all and bags then
             local banked = all - bags
             ns.charDB.bank[itemID] = banked > 0 and banked or nil

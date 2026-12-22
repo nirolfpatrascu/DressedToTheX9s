@@ -123,6 +123,9 @@ local GLOBALS = {
     -- Gear (S8)
     { name = "C_Spell.GetSpellName" },
     { name = "Enum.TooltipDataType.Item", sample = true },
+
+    -- Prep (S9)
+    { name = "GetMaxBattlefieldID", sample = true },
 }
 
 local EVENTS = {
@@ -152,6 +155,7 @@ local EVENTS = {
     "GROUP_ROSTER_UPDATE",
     "BANKFRAME_CLOSED",
     "QUEST_DATA_LOAD_RESULT",
+    "UNIT_AURA",
 }
 
 -- parts: child keys and methods the windows use on a frame of that template
