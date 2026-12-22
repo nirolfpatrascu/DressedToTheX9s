@@ -389,6 +389,159 @@ function Widgets.CreateHoldButton(parent, seconds, onConfirmed)
 end
 
 --------------------------------------------------------------------------------
+-- Choice button and number field
+--------------------------------------------------------------------------------
+
+-- A button that steps through its options, one per click.
+--   button:SetOptions(options)   options: list of { value = ..., text = ... }
+--   button:SetValue(value)       shows the option with that value
+--   button:GetValue()
+-- onChange(value) runs after each click.
+function Widgets.CreateChoiceButton(parent, onChange)
+    local button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    button:SetSize(160, 22)
+
+    local options = {}
+    local index = 1
+
+    local function ShowOption()
+        local option = options[index]
+        button:SetText(option and option.text or "")
+    end
+
+    function button:SetOptions(newOptions)
+        options = newOptions
+        index = 1
+        ShowOption()
+    end
+
+    function button:SetValue(value)
+        index = 1
+        for optionIndex, option in ipairs(options) do
+            if option.value == value then
+                index = optionIndex
+            end
+        end
+        ShowOption()
+    end
+
+    function button:GetValue()
+        return options[index] and options[index].value
+    end
+
+    button:SetScript("OnClick", function()
+        if #options == 0 then
+            return
+        end
+        index = index % #options + 1
+        ShowOption()
+        onChange(options[index].value)
+    end)
+    return button
+end
+
+-- UNVERIFIED NEW: an EditBox without a template takes typed numbers with
+-- SetNumeric, fires OnEnterPressed, OnEscapePressed, OnEditFocusGained and
+-- OnEditFocusLost, and the methods of the "edit" group in Core\Probe.lua
+-- behave as their names say.
+-- onCommit(number or nil) runs when the box loses focus, onEscape() on Escape.
+-- box.typing is true while the box has the keyboard.
+local function CreateNumberBox(parent, onCommit, onEscape)
+    local box = CreateFrame("EditBox", nil, parent)
+    box:SetAutoFocus(false)
+    box:SetNumeric(true)
+    box:SetMaxLetters(7)
+    box:SetFontObject(Style.FONTS.body)
+    box:SetJustifyH("CENTER")
+    local background = AddSolidTexture(box, "BACKGROUND", BLACK, 0.5)
+    background:SetPoint("TOPLEFT", box, "TOPLEFT", 0, 0)
+    background:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", 0, 0)
+
+    box.typing = false
+    box:SetScript("OnEnterPressed", function()
+        box:ClearFocus()
+    end)
+    box:SetScript("OnEscapePressed", function()
+        onEscape()
+        box:ClearFocus()
+    end)
+    box:SetScript("OnEditFocusGained", function()
+        box.typing = true
+    end)
+    box:SetScript("OnEditFocusLost", function()
+        box.typing = false
+        onCommit(tonumber(box:GetText()))
+    end)
+    return box
+end
+
+-- A number field: an edit box for numbers between a minus and a plus button.
+--   field:SetValue(number)
+--   field:GetValue()
+-- maximum may be nil for no upper bound. onChange(value) runs when the player
+-- changes the number. When it returns false the value is refused and the
+-- field shows the old one again.
+-- Check Widgets.IsSupported("edit") before building one.
+function Widgets.CreateNumberField(parent, minimum, maximum, step, onChange)
+    local field = CreateFrame("Frame", nil, parent)
+    field:SetSize(120, 22)
+
+    local minus = CreateFrame("Button", nil, field, "UIPanelButtonTemplate")
+    minus:SetSize(22, 22)
+    minus:SetPoint("LEFT", field, "LEFT", 0, 0)
+    minus:SetText(L.FIELD_MINUS)
+
+    local plus = CreateFrame("Button", nil, field, "UIPanelButtonTemplate")
+    plus:SetSize(22, 22)
+    plus:SetPoint("RIGHT", field, "RIGHT", 0, 0)
+    plus:SetText(L.FIELD_PLUS)
+
+    local value = minimum
+    local box
+
+    local function ShowValue()
+        box:SetText(tostring(value))
+    end
+
+    local function Apply(newValue)
+        newValue = math.max(minimum, maximum and math.min(maximum, newValue) or newValue)
+        if newValue ~= value and onChange(newValue) ~= false then
+            value = newValue
+        end
+        ShowValue()
+    end
+
+    box = CreateNumberBox(field, function(number)
+        Apply(number or value)
+    end, ShowValue)
+    box:SetSize(60, 20)
+    box:SetPoint("LEFT", minus, "RIGHT", 4, 0)
+    box:SetPoint("RIGHT", plus, "LEFT", -4, 0)
+
+    minus:SetScript("OnClick", function()
+        Apply(value - step)
+    end)
+    plus:SetScript("OnClick", function()
+        Apply(value + step)
+    end)
+
+    -- While the player types, the new value waits until the box loses focus.
+    function field:SetValue(newValue)
+        value = newValue
+        if not box.typing then
+            ShowValue()
+        end
+    end
+
+    function field:GetValue()
+        return value
+    end
+
+    ShowValue()
+    return field
+end
+
+--------------------------------------------------------------------------------
 -- List
 --------------------------------------------------------------------------------
 

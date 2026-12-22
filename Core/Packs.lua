@@ -458,3 +458,64 @@ function Packs.IsNeverTurnIn(questID)
     end
     return false
 end
+
+--------------------------------------------------------------------------------
+-- Client names for the IDs a pack uses
+--------------------------------------------------------------------------------
+
+local requestedQuests = {}
+local requestedItems = {}
+
+-- UNVERIFIED NEW: C_QuestLog.GetTitleForQuestID(questID) returns the title once
+-- the quest's data is cached, nil before, and C_QuestLog.RequestLoadQuestByID
+-- asks the client to load it.
+function Packs.GetQuestTitle(questID)
+    if not (C_QuestLog and type(C_QuestLog.GetTitleForQuestID) == "function") then
+        return nil
+    end
+    local title = C_QuestLog.GetTitleForQuestID(questID)
+    if not ns.IsSecret(title) and type(title) == "string" and title ~= "" then
+        return title
+    end
+    if not requestedQuests[questID] and type(C_QuestLog.RequestLoadQuestByID) == "function" then
+        requestedQuests[questID] = true
+        pcall(C_QuestLog.RequestLoadQuestByID, questID)
+    end
+    return nil
+end
+
+-- UNVERIFIED A07: C_Map.GetAreaInfo(areaID) returns the area's name, spelled
+-- as the discovery message spells it.
+function Packs.GetAreaName(areaID)
+    if not (C_Map and type(C_Map.GetAreaInfo) == "function") then
+        return nil
+    end
+    local called, name = pcall(C_Map.GetAreaInfo, areaID)
+    if called and not ns.IsSecret(name) and type(name) == "string" and name ~= "" then
+        return name
+    end
+    return nil
+end
+
+-- UNVERIFIED A09: C_Item.GetItemInfo(itemID) returns the name first, the
+-- quality third and the icon tenth once the item's data is cached, nil
+-- before, and C_Item.RequestLoadItemDataByID asks the client to load it.
+-- Returns { name, quality, icon }, or nil until the data is there.
+function Packs.GetItemInfo(itemID)
+    if not (C_Item and type(C_Item.GetItemInfo) == "function") then
+        return nil
+    end
+    local name, _, quality, _, _, _, _, _, _, icon = C_Item.GetItemInfo(itemID)
+    if not ns.IsSecret(name) and type(name) == "string" and name ~= "" then
+        return {
+            name = name,
+            quality = not ns.IsSecret(quality) and type(quality) == "number" and quality or nil,
+            icon = not ns.IsSecret(icon) and icon or nil,
+        }
+    end
+    if not requestedItems[itemID] and type(C_Item.RequestLoadItemDataByID) == "function" then
+        requestedItems[itemID] = true
+        pcall(C_Item.RequestLoadItemDataByID, itemID)
+    end
+    return nil
+end

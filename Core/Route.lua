@@ -1,0 +1,331 @@
+-- The route: the active pack's steps whose conditions hold for the setup
+-- answers, in the order to do them, and where the character stands on it.
+--
+-- Step state is saved per character in ns.charDB.steps[packID][stepID]:
+--   done         the game showed the step as done
+--   skipped      the player skipped it
+--   skippedWith  the step whose skip took this one along
+--   manualDone   the player pressed Done
+-- Every other state is computed.
+
+local addonName, ns = ...
+local L = ns.L
+
+local Route = {}
+ns.Route = Route
+
+local UPCOMING_COUNT = 3
+local EMPTY = {}
+
+local route = {} -- the ordered steps of the active pack
+local inRoute = {} -- step id -> true for the steps in the route
+local stepsByID = {} -- step id -> step, for every step of the active pack
+local routePackID
+local changeHandlers = {}
+
+--------------------------------------------------------------------------------
+-- Saved state
+--------------------------------------------------------------------------------
+
+-- The saved records of the active pack, created on first use.
+local function GetRecords()
+    local pack = ns.Packs.GetActive()
+    if not pack then
+        return nil
+    end
+    ns.charDB.steps = ns.charDB.steps or {}
+    ns.charDB.steps[pack.id] = ns.charDB.steps[pack.id] or {}
+    return ns.charDB.steps[pack.id]
+end
+
+-- A step's saved record, to read. An empty table when there is none.
+function Route.GetRecord(step)
+    local records = GetRecords()
+    return records and records[step.id] or EMPTY
+end
+
+-- A step's saved record, created to be written. nil without an active pack.
+function Route.EditRecord(step)
+    local records = GetRecords()
+    if not records then
+        return nil
+    end
+    records[step.id] = records[step.id] or {}
+    return records[step.id]
+end
+
+--------------------------------------------------------------------------------
+-- Order
+--------------------------------------------------------------------------------
+
+-- A step's phase. A step left for the target level counts from the pack's
+-- target level, wherever its phase says.
+function Route.GetPhase(step, pack)
+    local phase = step.phase or 0
+    if step.atTarget and pack and pack.targetLevel and pack.targetLevel > phase then
+        phase = pack.targetLevel
+    end
+    return phase
+end
+
+-- The steps whose needs hold, by phase, then each after its after steps, then
+-- in pack order.
+local function Order(pack)
+    local candidates = {}
+    for index, step in ipairs(pack.steps or EMPTY) do
+        if ns.Profile.NeedsHold(step.needs) then
+            table.insert(candidates, { step = step, index = index })
+        end
+    end
+    table.sort(candidates, function(a, b)
+        local phaseA, phaseB = Route.GetPhase(a.step, pack), Route.GetPhase(b.step, pack)
+        if phaseA ~= phaseB then
+            return phaseA < phaseB
+        end
+        return a.index < b.index
+    end)
+
+    local wanted = {}
+    for _, candidate in ipairs(candidates) do
+        wanted[candidate.step.id] = true
+    end
+
+    local ordered, placed = {}, {}
+    local function IsReady(step)
+        for _, afterID in ipairs(step.after or EMPTY) do
+            if wanted[afterID] and not placed[afterID] then
+                return false
+            end
+        end
+        return true
+    end
+
+    while #candidates > 0 do
+        local pick = 1 -- when the after lists loop, the first step breaks the loop
+        for index, candidate in ipairs(candidates) do
+            if IsReady(candidate.step) then
+                pick = index
+                break
+            end
+        end
+        local step = table.remove(candidates, pick).step
+        placed[step.id] = true
+        table.insert(ordered, step)
+    end
+    return ordered, wanted
+end
+
+-- Calls handler() when the route or the state of a step changes.
+function Route.OnChange(handler)
+    table.insert(changeHandlers, handler)
+end
+
+function Route.NotifyChange()
+    for _, handler in ipairs(changeHandlers) do
+        handler()
+    end
+end
+
+-- Builds the route again. Returns the number of steps added and removed.
+function Route.Recalculate()
+    local pack = ns.Packs.GetActive()
+    local oldInRoute, oldPackID = inRoute, routePackID
+
+    stepsByID = {}
+    if pack then
+        for _, step in ipairs(pack.steps or EMPTY) do
+            stepsByID[step.id] = step
+        end
+        route, inRoute = Order(pack)
+    else
+        route, inRoute = {}, {}
+    end
+    routePackID = pack and pack.id
+
+    local added, removed = 0, 0
+    for id in pairs(inRoute) do
+        if oldPackID ~= routePackID or not oldInRoute[id] then
+            added = added + 1
+        end
+    end
+    for id in pairs(oldInRoute) do
+        if oldPackID ~= routePackID or not inRoute[id] then
+            removed = removed + 1
+        end
+    end
+    Route.NotifyChange()
+    return added, removed
+end
+
+-- The ordered steps of the route.
+function Route.GetSteps()
+    return route
+end
+
+-- Any step of the active pack by its id, in the route or not.
+function Route.FindStep(stepID)
+    return stepsByID[stepID]
+end
+
+function Route.IsInRoute(stepID)
+    return inRoute[stepID] == true
+end
+
+--------------------------------------------------------------------------------
+-- State
+--------------------------------------------------------------------------------
+
+function Route.IsDone(step)
+    local record = Route.GetRecord(step)
+    return record.done == true or record.manualDone == true
+end
+
+-- Done, or skipped by the player.
+function Route.IsClosed(step)
+    return Route.IsDone(step) or Route.GetRecord(step).skipped == true
+end
+
+-- The level from which a step can be done: its phase, and its quest's
+-- minimum level.
+function Route.GetMinLevel(step)
+    local pack = ns.Packs.GetActive()
+    local level = Route.GetPhase(step, pack)
+    local quest = step.quest and pack and pack.quests and pack.quests[step.quest]
+    if quest and quest.minLevel and quest.minLevel > level then
+        level = quest.minLevel
+    end
+    return level
+end
+
+local function IsLevelReached(step)
+    local level = UnitLevel("player")
+    if ns.IsSecret(level) then
+        return true -- cannot tell: do not hold the step back
+    end
+    return level >= Route.GetMinLevel(step)
+end
+
+-- Whether a step's after steps are out of the way: done, skipped by the
+-- player, or not in the route.
+local function AreAfterStepsDone(step)
+    for _, afterID in ipairs(step.after or EMPTY) do
+        local other = stepsByID[afterID]
+        if other and inRoute[afterID] and not Route.IsClosed(other) then
+            return false
+        end
+    end
+    return true
+end
+
+-- done, skipped, available or upcoming.
+function Route.GetState(step)
+    if Route.IsDone(step) then
+        return "done"
+    elseif Route.GetRecord(step).skipped then
+        return "skipped"
+    elseif AreAfterStepsDone(step) and IsLevelReached(step) then
+        return "available"
+    end
+    return "upcoming"
+end
+
+-- Whether a state means the step can be worked on now.
+function Route.IsActiveState(state)
+    return state == "available"
+end
+
+-- The current step, the other steps also available, and the next upcoming
+-- steps (at most three). The current step is the first available one in
+-- route order.
+function Route.GetCurrent()
+    local current, also, upcoming = nil, {}, {}
+    for _, step in ipairs(route) do
+        local state = Route.GetState(step)
+        if Route.IsActiveState(state) then
+            if current then
+                table.insert(also, step)
+            else
+                current = step
+            end
+        elseif state == "upcoming" and #upcoming < UPCOMING_COUNT then
+            table.insert(upcoming, step)
+        end
+    end
+    return current, also, upcoming
+end
+
+--------------------------------------------------------------------------------
+-- Words
+--------------------------------------------------------------------------------
+
+local QUEST_ACTIONS = {
+    turnin = L.STEP_TURN_IN,
+    accept = L.STEP_ACCEPT,
+    complete = L.STEP_COMPLETE,
+}
+
+local ITEM_STEPS = {
+    item = L.STEP_GET,
+    dungeon = L.STEP_DUNGEON,
+    craft = L.STEP_CRAFT,
+    buy = L.STEP_BUY,
+}
+
+-- A profession's name for a skill line, or its ID in words.
+function Route.GetSkillName(skillLine)
+    return L.SKILL_LINE_ID:format(skillLine)
+end
+
+-- A faction's name, or its ID in words.
+function Route.GetFactionName(factionID)
+    return L.FACTION_ID:format(factionID)
+end
+
+-- What to do, in words: the name from the client, else the pack's note, else
+-- the ID. Returns the text and whether the client had the name.
+function Route.GetStepText(step)
+    if step.type == "quest" and step.quest then
+        local title = ns.Packs.GetQuestTitle(step.quest)
+        local action = QUEST_ACTIONS[step.action or "turnin"] or L.STEP_TURN_IN
+        return action:format(title or step.note or L.QUEST_ID:format(step.quest)), title ~= nil
+    elseif ITEM_STEPS[step.type] and step.item then
+        local info = ns.Packs.GetItemInfo(step.item)
+        return ITEM_STEPS[step.type]:format(info and info.name or step.note or L.ITEM_ID:format(step.item)),
+            info ~= nil
+    elseif step.type == "explore" and step.area then
+        local name = ns.Packs.GetAreaName(step.area)
+        return L.STEP_EXPLORE:format(name or step.note or L.AREA_ID:format(step.area)), name ~= nil
+    elseif step.type == "level" and step.level then
+        return L.STEP_LEVEL:format(step.level), true
+    elseif step.type == "skill" and step.skillLine then
+        return L.STEP_SKILL:format(Route.GetSkillName(step.skillLine), step.skill or 0), true
+    elseif step.type == "reputation" and step.faction then
+        return L.STEP_REPUTATION:format(Route.GetFactionName(step.faction), step.standing or 0), true
+    end
+    return step.note or L.STEP_TYPES[step.type] or step.id, true
+end
+
+--------------------------------------------------------------------------------
+-- When to rebuild
+--------------------------------------------------------------------------------
+
+-- Every change to the answers after setup prints what it did to the route.
+ns.Profile.OnChange(function(key)
+    if key == "done" then
+        Route.NotifyChange()
+        return
+    end
+    local added, removed = Route.Recalculate()
+    if ns.Profile.Get().done then
+        if added + removed > 0 then
+            print(L.ROUTE_CHANGED:format(added, removed))
+        else
+            print(L.ROUTE_UNCHANGED)
+        end
+    end
+end)
+
+-- Profile.lua loads first, so the first pack is chosen before this runs.
+ns.XPGuard.OnEnterWorld(function()
+    Route.Recalculate()
+end)

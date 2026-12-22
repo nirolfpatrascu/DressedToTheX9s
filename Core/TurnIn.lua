@@ -50,9 +50,22 @@ local function IsNeverTurnIn(questID)
     return ns.Packs.IsNeverTurnIn(questID)
 end
 
--- The suggestion hook: a pending route step that also crosses into the target
--- level, with less overflow than this turn-in. ns.Ledger fills it in S6.
+-- The suggestion hook: the pending route step with the smallest overflow into
+-- the target level, when that is less than this turn-in's. Returns
+-- { step, text, overflow } or nil.
 local function FindSuggestion(questID, overflow)
+    for _, option in ipairs(ns.Ledger.GetDingOptions()) do
+        if option.step.quest ~= questID then
+            if option.overflow < overflow then
+                return {
+                    step = option.step,
+                    text = ns.Route.GetStepText(option.step),
+                    overflow = option.overflow,
+                }
+            end
+            return nil -- sorted: every later option has more overflow
+        end
+    end
     return nil
 end
 

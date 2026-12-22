@@ -123,3 +123,16 @@ end
 function ns.MainWindow.Toggle()
     Widgets.ToggleWindow(WINDOW_NAME, GetWindow)
 end
+
+-- Opens the window on one tab, now or after the fight.
+function ns.MainWindow.Show(key)
+    if not Widgets.IsSupported() then
+        return
+    end
+    Widgets.AfterCombat(WINDOW_NAME, function()
+        GetWindow()
+        Widgets.GetSaved(SAVED_NAME).tab = key
+        SelectTab(key)
+        window:Show()
+    end)
+end

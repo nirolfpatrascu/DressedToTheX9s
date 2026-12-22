@@ -116,6 +116,9 @@ local GLOBALS = {
     -- Packs (S5)
     { name = "UnitClass", sample = true, unit = "player" },
     { name = "UnitFactionGroup", sample = true, unit = "player" },
+
+    -- Setup and route (S6)
+    { name = "UnitRace", sample = true, unit = "player" },
 }
 
 local EVENTS = {
@@ -215,7 +218,8 @@ local WIDGET_METHODS = {
         name = "EditBox",
         group = "edit",
         methods = { "SetAutoFocus", "SetMultiLine", "SetMaxLetters", "SetFontObject", "SetWidth",
-            "SetFocus", "ClearFocus", "HighlightText", "SetText" },
+            "SetFocus", "ClearFocus", "HighlightText", "SetText", "GetText", "SetNumeric",
+            "SetJustifyH" },
         create = function(frame) return CreateFrame("EditBox", nil, frame) end,
     },
     {

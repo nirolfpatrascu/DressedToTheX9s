@@ -1,0 +1,270 @@
+-- The ledger: the XP of the route, simulated step by step from the
+-- character's real level and XP. It never guesses: when a value it needs is
+-- missing, the rows from there on are marked unknown.
+
+local addonName, ns = ...
+local L = ns.L
+
+local Ledger = {}
+ns.Ledger = Ledger
+
+local EMPTY = {}
+
+--------------------------------------------------------------------------------
+-- Rules
+--------------------------------------------------------------------------------
+
+-- Percent of a quest's XP by the character's level minus the quest's level:
+-- 5 or less 100, then 80, 60, 40, 20, and 10 from 10 levels on (baseline).
+local FALLOFF = { [6] = 80, [7] = 60, [8] = 40, [9] = 20 }
+
+function Ledger.GetFalloffPercent(charLevel, questLevel)
+    local difference = charLevel - questLevel
+    if difference <= 5 then
+        return 100
+    end
+    return FALLOFF[difference] or 10
+end
+
+-- UNVERIFIED A03: GetQuestLogRewardXP(questID) returns the XP the quest gives
+-- at the character's current level while it is in the quest log, and 0 or
+-- nil when it is not.
+local function GetLogRewardXP(questID)
+    if type(GetQuestLogRewardXP) ~= "function" or not questID then
+        return nil
+    end
+    local called, xp = pcall(GetQuestLogRewardXP, questID)
+    if called and not ns.IsSecret(xp) and type(xp) == "number" and xp > 0 then
+        return xp
+    end
+    return nil
+end
+
+-- Whether a step carries XP. Then also its planned base XP (nil when
+-- unknown), the status of that value, the quest level, and whether it is a
+-- quest turn-in (which the falloff applies to).
+local function GetStepXP(step, pack)
+    if step.type == "quest" then
+        if (step.action or "turnin") ~= "turnin" then
+            return false
+        end
+        local quest = pack.quests and pack.quests[step.quest] or EMPTY
+        local base = ns.Packs.PlannedXP(quest.xp)
+        return true, base, quest.xp and quest.xp.status or "unknown", quest.level, true
+    elseif step.xp then
+        local base = ns.Packs.PlannedXP(step.xp)
+        return true, base, step.xp.status or "unknown", nil, false
+    end
+    return false
+end
+
+-- The percent a step's XP is planned at for a character level, or nil.
+local function GetPercent(isQuest, charLevel, questLevel)
+    if not isQuest then
+        return 100
+    end
+    if charLevel and questLevel then
+        return Ledger.GetFalloffPercent(charLevel, questLevel)
+    end
+    return nil
+end
+
+--------------------------------------------------------------------------------
+-- The simulation
+--------------------------------------------------------------------------------
+
+-- One row per XP-bearing step that is not done and not skipped, in route
+-- order, with filler rows where the route waits for a level:
+--   step, charLevel, questLevel, baseXP, percent, xpGained, levelAfter,
+--   xpInBarAfter, headroomAfter (at the target level only), status,
+--   logXP (from the quest log, when the quest is in it), pastTarget, unknown
+-- A filler row has filler = true, charLevel, levelAfter, xpInBarAfter = 0,
+-- and xpGained when every level it crosses is known.
+function Ledger.Build()
+    local rows = {}
+    local pack = ns.Packs.GetActive()
+    if not pack then
+        return rows
+    end
+
+    local guard = ns.XPGuard.GetState()
+    local target = guard.target
+    local level, xp, xpMax = guard.level, guard.xp, guard.xpMax
+    local known = guard.state ~= "hidden" and type(xpMax) == "number" and xpMax > 0
+
+    -- Adds XP and levels up as often as the bar fills. Returns false when the
+    -- size of a level is not known.
+    local function Gain(amount)
+        xp = xp + amount
+        while xp >= xpMax do
+            xp = xp - xpMax
+            level = level + 1
+            xpMax = ns.XPGuard.GetLevelXP(level)
+            if not xpMax or xpMax <= 0 then
+                return false
+            end
+        end
+        return true
+    end
+
+    for _, step in ipairs(ns.Route.GetSteps()) do
+        local bearing, base, status, questLevel, isQuest = false
+        if not ns.Route.IsClosed(step) then
+            bearing, base, status, questLevel, isQuest = GetStepXP(step, pack)
+        end
+        if bearing then
+            local minLevel = ns.Route.GetMinLevel(step)
+            if known and level < minLevel then
+                local needed = xpMax - xp
+                for crossed = level + 1, minLevel - 1 do
+                    local size = ns.XPGuard.GetLevelXP(crossed)
+                    if not size then
+                        needed = nil
+                        break
+                    end
+                    needed = needed + size
+                end
+                table.insert(rows, {
+                    filler = true, step = step, charLevel = level, levelAfter = minLevel,
+                    xpInBarAfter = 0, xpGained = needed,
+                })
+                -- The start of a level is known even when the way there is not.
+                level, xp = minLevel, 0
+                xpMax = ns.XPGuard.GetLevelXP(level)
+                known = xpMax ~= nil and xpMax > 0
+            end
+
+            local row = { step = step, questLevel = questLevel, baseXP = base, status = status }
+            if isQuest then
+                row.logXP = GetLogRewardXP(step.quest)
+            end
+            row.charLevel = known and level or nil
+            row.percent = GetPercent(isQuest, row.charLevel, questLevel)
+            if base and row.percent then
+                row.xpGained = math.floor(base * row.percent / 100)
+            end
+
+            known = known and row.xpGained ~= nil and Gain(row.xpGained)
+            if known then
+                row.levelAfter, row.xpInBarAfter = level, xp
+                if target and level == target then
+                    row.headroomAfter = xpMax - 1 - xp
+                end
+                row.pastTarget = target ~= nil and level > target
+            end
+            row.unknown = not known
+            table.insert(rows, row)
+        end
+    end
+    return rows
+end
+
+-- Where the route ends: level and xp of the last known row, unknown when a
+-- row is unknown, dingRow (the row that reaches the target level) and past
+-- (a row goes beyond the target level).
+function Ledger.Summarize(rows)
+    local summary = { unknown = false, past = false }
+    local target = ns.XPGuard.GetSettings().target
+    for _, row in ipairs(rows) do
+        if not row.filler then
+            if row.unknown then
+                summary.unknown = true
+            else
+                summary.level, summary.xp = row.levelAfter, row.xpInBarAfter
+                if target and not summary.dingRow and row.levelAfter >= target
+                    and row.charLevel and row.charLevel < target then
+                    summary.dingRow = row
+                end
+                summary.past = summary.past or row.pastTarget
+            end
+        end
+    end
+    return summary
+end
+
+-- In the level before the target: the pending XP steps that would cross into
+-- the target level from the bar as it is, sorted by overflow (smallest
+-- first). Each: { step, xpGained, overflow, status }.
+function Ledger.GetDingOptions()
+    local options = {}
+    local pack = ns.Packs.GetActive()
+    local guard = ns.XPGuard.GetState()
+    if not pack or guard.state == "hidden" or not guard.target or guard.level + 1 ~= guard.target then
+        return options
+    end
+
+    for _, step in ipairs(ns.Route.GetSteps()) do
+        if not ns.Route.IsClosed(step) and not step.atTarget
+            and ns.Route.GetMinLevel(step) <= guard.level then
+            local bearing, base, status, questLevel, isQuest = GetStepXP(step, pack)
+            local percent = GetPercent(isQuest, guard.level, questLevel)
+            if bearing and base and percent then
+                local gained = math.floor(base * percent / 100)
+                if guard.xp + gained >= guard.xpMax then
+                    table.insert(options, {
+                        step = step, xpGained = gained, status = status,
+                        overflow = guard.xp + gained - guard.xpMax,
+                    })
+                end
+            end
+        end
+    end
+    table.sort(options, function(a, b)
+        return a.overflow < b.overflow
+    end)
+    return options
+end
+
+--------------------------------------------------------------------------------
+-- Planned against real
+--------------------------------------------------------------------------------
+
+local expected = {} -- step id -> the row of its last build, kept after the step closes
+local expectedPackID
+
+local function KeepExpected(rows)
+    local pack = ns.Packs.GetActive()
+    if (pack and pack.id) ~= expectedPackID then
+        expected = {}
+        expectedPackID = pack and pack.id
+    end
+    for _, row in ipairs(rows) do
+        if not row.filler then
+            expected[row.step.id] = row
+        end
+    end
+end
+
+-- The step a logged gain belongs to: the quest step of its quest, or the
+-- explore step of its area.
+local function FindStep(entry)
+    local pack = ns.Packs.GetActive()
+    for _, step in ipairs(pack and pack.steps or EMPTY) do
+        if entry.source == "quest" and step.type == "quest" and step.quest == entry.questID then
+            return step
+        end
+        if entry.source == "discovery" and step.type == "explore" and step.area
+            and ns.Packs.GetAreaName(step.area) == entry.area then
+            return step
+        end
+    end
+    return nil
+end
+
+-- After a logged gain: compares the real XP with the row the ledger expected
+-- for it, prints one line when they differ, and rebuilds.
+function Ledger.Compare(entry)
+    if entry and not entry.uncertain then
+        local step = FindStep(entry)
+        local row = step and expected[step.id]
+        if row and row.xpGained and row.xpGained ~= entry.amount then
+            print(L.LEDGER_DIFFERS:format(ns.Route.GetStepText(step), entry.amount, row.xpGained))
+        end
+    end
+    KeepExpected(Ledger.Build())
+end
+
+ns.Log.OnEntry(Ledger.Compare)
+ns.Route.OnChange(function()
+    KeepExpected(Ledger.Build())
+end)

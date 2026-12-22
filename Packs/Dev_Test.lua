@@ -95,8 +95,7 @@ end
 
 local explore, quest, item
 if AREA_ID then
-    explore = AddStep({ id = "dev-explore", type = "explore", area = AREA_ID,
-        xp = { status = "unknown" } })
+    explore = AddStep({ id = "dev-explore", type = "explore", area = AREA_ID })
 end
 if QUEST_ID then
     pack.quests[QUEST_ID] = { level = QUEST_LEVEL, xp = { value = QUEST_XP, status = "unknown" } }
