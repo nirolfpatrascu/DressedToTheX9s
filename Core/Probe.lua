@@ -162,6 +162,8 @@ local VIEW_PARTS = { "SetElementExtent", "SetElementInitializer" }
 --        useful fallback, so ns.Widgets checks this group once and opens no
 --        window when one is missing.
 -- extra: tested where they are used. Without them a window still works.
+-- edit:  the edit boxes and scroll frames without a template. Windows that
+--        use them check this group before they open.
 local WIDGET_METHODS = {
     {
         name = "Frame",
@@ -204,6 +206,20 @@ local WIDGET_METHODS = {
         group = "extra",
         methods = { "Enable", "Disable" },
         create = function() return CreateFrame("Button") end,
+    },
+    {
+        name = "EditBox",
+        group = "edit",
+        methods = { "SetAutoFocus", "SetMultiLine", "SetMaxLetters", "SetFontObject", "SetWidth",
+            "SetFocus", "ClearFocus", "HighlightText", "SetText" },
+        create = function(frame) return CreateFrame("EditBox", nil, frame) end,
+    },
+    {
+        name = "ScrollFrame",
+        group = "edit",
+        methods = { "SetScrollChild", "EnableMouseWheel", "GetVerticalScroll",
+            "GetVerticalScrollRange", "SetVerticalScroll" },
+        create = function(frame) return CreateFrame("ScrollFrame", nil, frame) end,
     },
 }
 
@@ -292,6 +308,9 @@ end
 -- or in every group when group is nil.
 function ns.CheckWidgetMethods(report, group)
     local frame = CreateFrame and CreateFrame("Frame")
+    if frame and frame.Hide then
+        frame:Hide() -- so a test edit box cannot take the keyboard
+    end
     for _, entry in ipairs(WIDGET_METHODS) do
         if group == nil or entry.group == group then
             CheckParts(report, entry.name, frame and entry.create(frame), entry.methods)

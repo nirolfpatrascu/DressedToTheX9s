@@ -158,6 +158,9 @@ local COMMANDS = {
     alarm = RunAlarm,
     hold = RunHold,
     sound = RunSound,
+    export = function()
+        ns.ExportWindow.Open()
+    end,
 }
 
 local function HandleSlash(message)

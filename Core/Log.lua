@@ -25,14 +25,15 @@ function Log.GetEntries()
     return ns.charDB.log
 end
 
--- Calls handler() whenever the log changes.
+-- Calls handler(entry) whenever the log changes: entry is the new entry, or
+-- nil when the log was emptied.
 function Log.OnEntry(handler)
     table.insert(entryHandlers, handler)
 end
 
-local function NotifyEntry()
+local function NotifyEntry(entry)
     for _, handler in ipairs(entryHandlers) do
-        handler()
+        handler(entry)
     end
 end
 
@@ -41,7 +42,12 @@ function Log.Clear()
     for i = #entries, 1, -1 do
         entries[i] = nil
     end
-    NotifyEntry()
+    NotifyEntry(nil)
+end
+
+-- Seconds after a source event by which its gain, if any, is in the log.
+function Log.GetClassifyWindow()
+    return HINT_LIFETIME
 end
 
 -- Returns the value, or nil when it is secret. Secrets cannot be saved.
@@ -115,6 +121,9 @@ end
 
 -- Returns the area name when the text is a discovery message.
 local function MatchDiscovery(text)
+    if ns.IsSecret(text) or type(text) ~= "string" then
+        return nil
+    end
     for _, discovery in ipairs(discoveryPatterns) do
         local captures = { text:match(discovery.pattern) }
         if captures[1] then
@@ -128,10 +137,9 @@ ns.On("QUEST_TURNED_IN", function(_, questID, xp)
     AddHint("quest", { questID = Plain(questID), xp = Plain(xp) })
 end)
 
+Log.MatchDiscovery = MatchDiscovery
+
 ns.On("UI_INFO_MESSAGE", function(_, _, text)
-    if ns.IsSecret(text) or type(text) ~= "string" then
-        return
-    end
     local area = MatchDiscovery(text)
     if area then
         AddHint("discovery", { area = area })
@@ -166,7 +174,7 @@ local function Classify(gain)
     while #entries > MAX_ENTRIES do
         table.remove(entries, 1)
     end
-    NotifyEntry()
+    NotifyEntry(entry)
 end
 
 local timer -- the one running ticker, nil when none is needed

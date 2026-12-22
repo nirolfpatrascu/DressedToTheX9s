@@ -16,9 +16,11 @@ Core\XPGuard.lua
 Core\Log.lua
 Core\TurnIn.lua
 Core\Alarms.lua
+Core\Measure.lua
 UI\Style.lua
 UI\Widgets.lua
 UI\MainWindow.lua
 UI\GuardDisplay.lua
 UI\TurnInWarning.lua
 UI\LogTab.lua
+UI\ExportWindow.lua

@@ -114,21 +114,17 @@ end
 -- Unplanned XP at the target level
 --------------------------------------------------------------------------------
 
-local lastEntry -- the newest log entry already checked
-
 -- Whether a quest gain was planned: a turn-in the player previewed or
 -- confirmed a moment ago.
 local function IsPlannedQuest(questID)
     return ns.TurnIn.WasExpected(questID)
 end
 
-local function CheckEntry()
-    local entries = ns.Log.GetEntries()
-    local entry = entries[#entries]
-    if not entry or entry == lastEntry then
+-- entry is nil when the log was emptied.
+local function CheckEntry(entry)
+    if not entry then
         return
     end
-    lastEntry = entry
 
     local target = ns.XPGuard.GetSettings().target
     local levelBefore = entry.leveledUp and entry.level - 1 or entry.level

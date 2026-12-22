@@ -15,7 +15,8 @@ ns.L = {
     INFO_PROJECT = "WOW_PROJECT_ID: %s",
     USAGE = "Commands: /x9, /x9 target <level>, /x9 target off, /x9 reserve hard <xp>, "
         .. "/x9 reserve target <xp>, /x9 guard, /x9 lock, /x9 log clear, /x9 alarm clear, "
-        .. "/x9 hold <seconds>, /x9 sound on|off, /x9 info, /x9 probe, /x9 probe missing, /x9 ui",
+        .. "/x9 hold <seconds>, /x9 sound on|off, /x9 export, /x9 info, /x9 probe, "
+        .. "/x9 probe missing, /x9 ui",
 
     -- Answers to the guard and log commands
     TARGET_SET = "Target level: %d.",
@@ -131,6 +132,29 @@ ns.L = {
         kill = "kill",
         unknown = "unknown",
     },
+
+    -- Export window
+    EXPORT_TITLE = "Export",
+    EXPORT_BUTTON = "Export",
+    EXPORT_HINT = "Click the text, then press Ctrl+C to copy all of it. Escape closes.",
+    EXPORT_HEADER_TITLE = "# Dressed to the x9s: measured values",
+    EXPORT_HEADER_ADDON = "# addon",
+    EXPORT_HEADER_CLIENT = "# client",
+    EXPORT_HEADER_DATE = "# exported",
+    EXPORT_HEADER_FORMAT = {
+        "# One value per line, fields separated by one tab, empty when not known.",
+        "# client: version, build, build date, interface",
+        "# xpmax: level, xp, build, date",
+        "# quest: questID, level, xp, reportedXP, previewXP, build, date",
+        "# area: zone, area, level, xp, build, date",
+        "# unknown: time, level, amount, zone, subZone, inInstance, groupSize, uncertain",
+        "# The level is the character's level before the gain.",
+    },
+    -- Export format keys: part of the fixed format, do not translate.
+    EXPORT_KIND_XPMAX = "xpmax",
+    EXPORT_KIND_QUEST = "quest",
+    EXPORT_KIND_AREA = "area",
+    EXPORT_KIND_UNKNOWN = "unknown",
 
     -- Data status labels
     STATUS_MEASURED = "measured",
