@@ -16,6 +16,7 @@
 - Tracker: long lines wrap and the panel grows to fit (outside combat); hovering it shows the full text.
 - A step's note no longer disappears once its name loads: it shows in the step's tooltip on the Route tab and under the step in the tracker.
 - Training steps turn done by themselves once the spellbook has every ability they name (new step field `spells`), and the taming step once a pet is out. Done stays as a backup.
+- XP guard: "rested" stands at the right end of the title line, no longer over "... to level 19".
 
 ## 0.1.0
 

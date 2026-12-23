@@ -230,8 +230,11 @@ local function CreateDisplay()
     display.Bar:SetSize(WIDTH - 2 * PADDING, BAR_HEIGHT)
     display.Bar:SetPoint("TOP", display, "TOP", 0, -PADDING - TITLE_SPACE)
 
+    -- "rested" stands at the right end of the title line, centred on it, so
+    -- it never runs into the line under the bar ("... to level 19").
     display.Rested = display:CreateFontString(nil, "OVERLAY", Style.FONTS.small)
-    display.Rested:SetPoint("TOPRIGHT", display.Bar, "BOTTOMRIGHT", 0, -GAP)
+    display.Rested:SetPoint("RIGHT", display, "TOPRIGHT", -PADDING, -PADDING - Widgets.PANEL_TITLE_HEIGHT / 2)
+    display.Rested:SetJustifyH("RIGHT")
 
     display.Second = display:CreateFontString(nil, "OVERLAY", Style.FONTS.small)
     display.Second:SetPoint("TOPLEFT", display.Bar, "BOTTOMLEFT", 0, -GAP)
