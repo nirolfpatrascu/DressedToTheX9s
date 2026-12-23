@@ -43,6 +43,9 @@ local function CelebrationsOn()
     return ui == nil or ui.celebrations ~= false
 end
 
+-- Whether the celebrations setting is on.
+Celebrate.IsOn = CelebrationsOn
+
 -- Every moment that is true now: a list of { key, kind, data }.
 local function GetTrueMoments(pack)
     local moments = {}

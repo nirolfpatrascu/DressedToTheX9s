@@ -15,6 +15,7 @@ local Widgets = ns.Widgets
 local SIZES, SPACE, TIMING = Style.SIZES, Style.SPACE, Style.TIMING
 
 local TOAST_SOUNDS = { "UI_EPICLOOT_TOAST", "UI_LEGENDARY_LOOT_TOAST", "IG_QUEST_LIST_COMPLETE" }
+local ROUTE_SOUNDS = { "TELL_MESSAGE", "MAP_PING", "IG_QUEST_LIST_COMPLETE" }
 local GLOW_ATLASES = { "loottoast-glow", "bags-glow-white", "GarrLanding-CircleGlow" }
 
 local panel -- nil before the first try, false when it could not be built
@@ -31,6 +32,24 @@ local function PlayToastSound()
         return
     end
     for _, key in ipairs(TOAST_SOUNDS) do
+        local id = SOUNDKIT[key]
+        if type(id) == "number" and not ns.IsSecret(id) then
+            pcall(PlaySound, id, "Master")
+            return
+        end
+    end
+end
+
+-- UNVERIFIED UI06: one of SOUNDKIT.TELL_MESSAGE, MAP_PING or
+-- IG_QUEST_LIST_COMPLETE is a sound kit ID that PlaySound plays: one short
+-- alert when a setup answer changes the route. Never the alarm's sound. Played
+-- only while both the alarm sound setting and the celebrations setting are on.
+local function PlayRouteSound()
+    if not (ns.XPGuard.GetSettings().sound and ns.Celebrate.IsOn()
+        and type(PlaySound) == "function" and type(SOUNDKIT) == "table") then
+        return
+    end
+    for _, key in ipairs(ROUTE_SOUNDS) do
         local id = SOUNDKIT[key]
         if type(id) == "number" and not ns.IsSecret(id) then
             pcall(PlaySound, id, "Master")
@@ -222,3 +241,4 @@ ns.Celebrate.OnMoment(function(kind, data)
 end)
 
 ns.On("PLAYER_REGEN_ENABLED", ShowNext)
+ns.Route.OnRouteChanged(PlayRouteSound)

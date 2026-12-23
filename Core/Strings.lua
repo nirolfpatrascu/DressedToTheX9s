@@ -272,8 +272,13 @@ ns.L = {
     FIELD_PLUS = "+",
 
     -- Route and ledger
-    ROUTE_CHANGED = "x9s: route changed: %d steps added, %d removed.",
-    ROUTE_UNCHANGED = "x9s: the route did not change.",
+    ROUTE_CHANGED = "x9s: route changed: %s.",
+    ROUTE_ADDED = "%d added (%s)",
+    ROUTE_REMOVED = "%d removed (%s)",
+    ROUTE_MORE = "%s and %d more",
+    ROUTE_NAME_SEPARATOR = ", ",
+    ROUTE_PLAN = "x9s: plan changed to %s: %d steps in the route.",
+    ROUTE_PLAN_NONE = "x9s: plan changed to guard only: no route.",
     LEDGER_DIFFERS = "x9s: %s gave %d XP, the plan said %d. The ledger is rebuilt.",
     STEP_TURN_IN = "Turn in %s",
     STEP_ACCEPT = "Accept %s",

@@ -67,15 +67,25 @@ local function Notify(key)
 end
 
 -- Sets one answer: spec, carry, helperLevel, gold, materials, extraTalents or
--- everyVariant.
+-- everyVariant. An answer set to the value it already has changes nothing and
+-- tells no one.
 function Profile.Set(key, value)
-    ns.charDB.profile[key] = value
+    local profile = ns.charDB.profile
+    if profile[key] == value then
+        return
+    end
+    profile[key] = value
     Notify(key)
 end
 
 -- Adds a name to, or removes it from, the crafters or sets answer.
 function Profile.SetMember(key, name, on)
-    ns.charDB.profile[key][name] = on or nil
+    local members = ns.charDB.profile[key]
+    local value = on or nil
+    if members[name] == value then
+        return
+    end
+    members[name] = value
     Notify(key)
 end
 

@@ -15,13 +15,23 @@ local Route = {}
 ns.Route = Route
 
 local UPCOMING_COUNT = 3
+local CHANGE_NAMES = 2 -- step names named in the route-changed line, per side
 local EMPTY = {}
+
+-- Setup answers a step's needs can read. The others (the helper's level, every
+-- variant, done) never change which steps are in the route.
+local ROUTE_KEYS = {
+    packID = true, spec = true, carry = true, gold = true, materials = true,
+    crafters = true, extraTalents = true, sets = true,
+}
 
 local route = {} -- the ordered steps of the active pack
 local inRoute = {} -- step id -> true for the steps in the route
 local stepsByID = {} -- step id -> step, for every step of the active pack
 local routePackID
 local changeHandlers = {}
+local routeChangedHandlers = {}
+local inWorld = false -- false until the first login has built the route
 
 --------------------------------------------------------------------------------
 -- Saved state
@@ -126,10 +136,11 @@ function Route.NotifyChange()
     end
 end
 
--- Builds the route again. Returns the number of steps added and removed.
+-- Builds the route again. Returns the numbers of steps added and removed, and
+-- the lists of those steps (removed ones as they were in the old route).
 function Route.Recalculate()
     local pack = ns.Packs.GetActive()
-    local oldInRoute, oldPackID = inRoute, routePackID
+    local oldRoute, oldInRoute, oldPackID = route, inRoute, routePackID
 
     stepsByID = {}
     if pack then
@@ -142,19 +153,25 @@ function Route.Recalculate()
     end
     routePackID = pack and pack.id
 
-    local added, removed = 0, 0
-    for id in pairs(inRoute) do
-        if oldPackID ~= routePackID or not oldInRoute[id] then
-            added = added + 1
+    local addedSteps, removedSteps = {}, {}
+    for _, step in ipairs(route) do
+        if oldPackID ~= routePackID or not oldInRoute[step.id] then
+            table.insert(addedSteps, step)
         end
     end
-    for id in pairs(oldInRoute) do
-        if oldPackID ~= routePackID or not inRoute[id] then
-            removed = removed + 1
+    for _, step in ipairs(oldRoute) do
+        if oldPackID ~= routePackID or not inRoute[step.id] then
+            table.insert(removedSteps, step)
         end
     end
     Route.NotifyChange()
-    return added, removed
+    return #addedSteps, #removedSteps, addedSteps, removedSteps
+end
+
+-- Calls handler(added, removed) once each time a setup answer really changes
+-- the route after login: never for a step completing, never at login.
+function Route.OnRouteChanged(handler)
+    table.insert(routeChangedHandlers, handler)
 end
 
 -- The ordered steps of the route.
@@ -543,23 +560,61 @@ end
 -- When to rebuild
 --------------------------------------------------------------------------------
 
--- Every change to the answers after setup prints what it did to the route.
+-- Up to CHANGE_NAMES step names, then how many more.
+local function NameSteps(steps)
+    local names = {}
+    for index = 1, math.min(#steps, CHANGE_NAMES) do
+        table.insert(names, (Route.GetStepText(steps[index])))
+    end
+    local text = table.concat(names, L.ROUTE_NAME_SEPARATOR)
+    if #steps > CHANGE_NAMES then
+        text = L.ROUTE_MORE:format(text, #steps - CHANGE_NAMES)
+    end
+    return text
+end
+
+-- One line saying what a real change did to the route.
+local function PrintChange(key, addedSteps, removedSteps)
+    if key == "packID" then
+        local pack = ns.Packs.GetActive()
+        if pack then
+            print(L.ROUTE_PLAN:format(pack.title or pack.id, #route))
+        else
+            print(L.ROUTE_PLAN_NONE)
+        end
+        return
+    end
+    local parts = {}
+    if #addedSteps > 0 then
+        table.insert(parts, L.ROUTE_ADDED:format(#addedSteps, NameSteps(addedSteps)))
+    end
+    if #removedSteps > 0 then
+        table.insert(parts, L.ROUTE_REMOVED:format(#removedSteps, NameSteps(removedSteps)))
+    end
+    print(L.ROUTE_CHANGED:format(table.concat(parts, L.LIST_SEPARATOR)))
+end
+
+-- An answer that steps can read builds the route again. Only a real change,
+-- after login and after setup, prints one line and tells the route-changed
+-- handlers (the alert sound). Other answers only refresh the views.
 ns.Profile.OnChange(function(key)
-    if key == "done" then
+    if not ROUTE_KEYS[key] then
         Route.NotifyChange()
         return
     end
-    local added, removed = Route.Recalculate()
-    if ns.Profile.Get().done then
-        if added + removed > 0 then
-            print(L.ROUTE_CHANGED:format(added, removed))
-        else
-            print(L.ROUTE_UNCHANGED)
-        end
+    local added, removed, addedSteps, removedSteps = Route.Recalculate()
+    if added + removed == 0 or not inWorld or not ns.Profile.Get().done then
+        return
+    end
+    PrintChange(key, addedSteps, removedSteps)
+    for _, handler in ipairs(routeChangedHandlers) do
+        handler(added, removed)
     end
 end)
 
--- Profile.lua loads first, so the first pack is chosen before this runs.
+-- Profile.lua loads first, so the first pack is chosen before this runs. The
+-- login build never prints.
 ns.XPGuard.OnEnterWorld(function()
     Route.Recalculate()
+    inWorld = true
 end)
