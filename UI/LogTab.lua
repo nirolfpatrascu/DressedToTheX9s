@@ -8,8 +8,16 @@ local Widgets = ns.Widgets
 local ROW_HEIGHT = 18
 
 local tried = false
-local total, list
+local page, total, list
 local isOpen = false
+
+local function SetShown(region, shown)
+    if shown then
+        region:Show()
+    else
+        region:Hide()
+    end
+end
 
 local function FormatTime(when)
     if date then
@@ -43,6 +51,15 @@ local function Refresh()
     end
 
     local entries = ns.Log.GetEntries()
+    local empty = #entries == 0
+    page.Placeholder:SetText(L.LOG_EMPTY)
+    SetShown(page.Placeholder, empty)
+    SetShown(total, not empty)
+    SetShown(list, not empty)
+    if empty then
+        return
+    end
+
     local newestFirst = {}
     local sums = { quest = 0, discovery = 0, kill = 0, unknown = 0 }
     for i = #entries, 1, -1 do
@@ -64,8 +81,8 @@ local function FillTab()
         return
     end
 
-    local page = ns.MainWindow.GetTabFrame("log")
-    page.Placeholder:Hide()
+    page = ns.MainWindow.GetTabFrame("log")
+    page.Placeholder:SetText(L.LOG_EMPTY)
 
     total = page:CreateFontString(nil, "OVERLAY", Style.FONTS.small)
     total:SetPoint("TOPLEFT", page, "TOPLEFT", 4, -2)

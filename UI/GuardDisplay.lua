@@ -8,12 +8,13 @@ local Widgets = ns.Widgets
 local XPGuard = ns.XPGuard
 
 local WIDTH = 250
-local PADDING = 8
+local PADDING = Widgets.PANEL_PADDING
+local TITLE_SPACE = Widgets.PANEL_TITLE_HEIGHT + 4 -- the panel's title and a gap under it
 local BAR_HEIGHT = 16
 local LINE_HEIGHT = 12
 local GAP = 4
 
-local panel -- nil before the first try, false when the client cannot show it
+local panel -- nil before the first try, false when it could not be built
 
 local function SetTextColor(text, color)
     text:SetTextColor(color.r, color.g, color.b)
@@ -57,7 +58,7 @@ local function Resize(alarmText)
     if InCombatLockdown() then
         return
     end
-    local height = PADDING + BAR_HEIGHT + GAP + LINE_HEIGHT + PADDING
+    local height = PADDING + TITLE_SPACE + BAR_HEIGHT + GAP + LINE_HEIGHT + PADDING
     if alarmText ~= "" then
         local alarmHeight = LINE_HEIGHT
         if panel.Alarm.GetStringHeight then
@@ -94,45 +95,27 @@ local function Update()
     Resize(alarmText)
 end
 
-local function ShowTooltip()
-    if InCombatLockdown() then
-        return
-    end
-    if not (GameTooltip and GameTooltip.SetOwner and GameTooltip.SetText and GameTooltip.AddLine) then
-        return
-    end
-
+-- After the panel's own tooltip lines (what it does, moving, hiding): the
+-- settings and the commands.
+local function AddTooltipLines(_, addLine)
     local settings = XPGuard.GetSettings()
-    local color = Style.COLORS.body
-    local function AddLine(text)
-        GameTooltip:AddLine(text, color.r, color.g, color.b)
-    end
-
-    GameTooltip:SetOwner(panel, "ANCHOR_RIGHT")
-    GameTooltip:SetText(L.ADDON_TITLE)
-    AddLine(settings.target and L.TIP_TARGET:format(settings.target) or L.TIP_NO_TARGET)
-    AddLine(L.TIP_HARD_RESERVE:format(settings.hardReserve))
-    AddLine(L.TIP_TARGET_RESERVE:format(settings.targetReserve))
+    addLine(settings.target and L.TIP_TARGET:format(settings.target) or L.TIP_NO_TARGET)
+    addLine(L.TIP_HARD_RESERVE:format(settings.hardReserve))
+    addLine(L.TIP_TARGET_RESERVE:format(settings.targetReserve))
     for _, command in ipairs(L.TIP_COMMANDS) do
-        AddLine(command)
-    end
-    GameTooltip:Show()
-end
-
-local function HideTooltip()
-    if GameTooltip then
-        GameTooltip:Hide()
+        addLine(command)
     end
 end
 
 local function CreateDisplay()
-    local display = Widgets.CreatePanel("guard")
-    display:SetSize(WIDTH, PADDING + BAR_HEIGHT + GAP + LINE_HEIGHT + PADDING)
+    local display = Widgets.CreatePanel("guard", nil, { title = L.GUARD_PANEL_TITLE, lines = L.GUARD_HELP })
+    display:SetSize(WIDTH, PADDING + TITLE_SPACE + BAR_HEIGHT + GAP + LINE_HEIGHT + PADDING)
     display:SetDefaultPoint("TOP", UIParent, "TOP", 0, -120)
+    display.AddTooltipLines = AddTooltipLines
 
     display.Bar = Widgets.CreateBar(display)
     display.Bar:SetSize(WIDTH - 2 * PADDING, BAR_HEIGHT)
-    display.Bar:SetPoint("TOP", display, "TOP", 0, -PADDING)
+    display.Bar:SetPoint("TOP", display, "TOP", 0, -PADDING - TITLE_SPACE)
 
     display.Rested = display:CreateFontString(nil, "OVERLAY", Style.FONTS.small)
     display.Rested:SetPoint("TOPRIGHT", display.Bar, "BOTTOMRIGHT", 0, -GAP)
@@ -146,9 +129,6 @@ local function CreateDisplay()
     display.Alarm:SetJustifyH("LEFT")
     display.Alarm:SetWordWrap(true)
     SetTextColor(display.Alarm, Style.COLORS.danger)
-
-    display:SetScript("OnEnter", ShowTooltip)
-    display:SetScript("OnLeave", HideTooltip)
     return display
 end
 
@@ -161,7 +141,8 @@ local function ApplySettings()
 
     local settings = XPGuard.GetSettings()
     if settings.shown and panel == nil then
-        panel = Widgets.IsSupported() and CreateDisplay()
+        panel = false -- one try: a failed build is not repeated on every update
+        panel = Widgets.IsSupported() and CreateDisplay() or false
     end
     if not panel then
         return

@@ -129,6 +129,9 @@ local GLOBALS = {
 
     -- Settings and addon compartment (S10)
     { name = "AddonCompartmentFrame" },
+
+    -- Fixes after the first in-game test
+    { name = "geterrorhandler" },
 }
 
 local EVENTS = {

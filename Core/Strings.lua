@@ -6,6 +6,7 @@ ns.L = {
     -- Shared words
     UNKNOWN = "unknown",
     SECRET = "secret",
+    HANDLER_ERROR = "x9s: an error stopped one part of the addon: %s",
 
     -- Commands
     ADDON_TITLE = "Dressed to the x9s",
@@ -68,7 +69,13 @@ ns.L = {
     GUARD_XP_HIDDEN = "XP hidden here",
     GUARD_RESTED = "rested",
 
-    -- Guard display tooltip
+    -- Guard display title and tooltip
+    GUARD_PANEL_TITLE = "x9s: XP guard",
+    GUARD_HELP = {
+        "Shows your level, your XP and how much more XP you can take before you pass your target level.",
+        "Drag it to move it. /x9 lock locks or unlocks it.",
+        "/x9 guard hides or shows it, as does Options, AddOns, Dressed to the x9s.",
+    },
     TIP_TARGET = "Target level: %d",
     TIP_NO_TARGET = "Target level: none",
     TIP_HARD_RESERVE = "Hard reserve: %d XP",
@@ -91,6 +98,13 @@ ns.L = {
     ALARM_AUTO_TURN_IN = "%s is loaded. The guard cannot stop another addon from turning a quest in.",
 
     -- Turn-in warning
+    TURNIN_PANEL_TITLE = "x9s: turn-in check",
+    TURNIN_HELP = {
+        "Shows what the open quest turn-in does to your XP, and locks Complete when it would cut into "
+            .. "your hard reserve or take you past your target level.",
+        "It stays beside the quest window and cannot be moved.",
+        "It closes with the quest window.",
+    },
     TURNIN_TITLE_PREVIEW = "Turn-in preview",
     TURNIN_TITLE_DING = "This turn-in dings level %d",
     TURNIN_TITLE_HOLD = "Careful: this cuts into the hard reserve",
@@ -124,6 +138,8 @@ ns.L = {
 
     -- XP log tab
     LOG_TOTAL = "%d entries. XP from quests %d, discoveries %d, kills %d, unknown %d.",
+    LOG_EMPTY = "No XP gained since the log started: turn in a quest, discover an area or kill a mob, "
+        .. "and it shows here.",
     LOG_ROW = "%s  %s  %s",
     LOG_AMOUNT = "%d XP, level %d",
     LOG_AMOUNT_UNCERTAIN = "%d? XP, level %d",
@@ -207,8 +223,8 @@ ns.L = {
     SETUP_NONE_IN_PLAN = "None in this plan",
     SETUP_FINISH = "Finish setup",
     SETUP_FINISHED = "x9s: setup is finished. Change any answer here later.",
-    SETUP_NO_PACK = "No pack matches this character. The guard, the XP log and the turn-in "
-        .. "warning work without one. Type /x9 target <level> to set your target level.",
+    SETUP_NO_PACK = "No pack matches this character, so there is nothing to set up here: the guard, the XP log "
+        .. "and the turn-in warning work without one, and /x9 target <level> sets your target level.",
     CHOICE_YES = "Yes",
     CHOICE_NO = "No",
     GOLD_NONE = "None",
@@ -273,8 +289,13 @@ ns.L = {
     LEDGER_NO_DING = "x9s: the route no longer reaches level %d. A step for the ding is missing.",
 
     -- Tracker
-    TRACKER_TITLE = "Next step",
-    TRACKER_HEADER = "Next step (%d left in this phase)",
+    TRACKER_TITLE = "x9s: next step",
+    TRACKER_HEADER = "x9s: next step (%d left in this phase)",
+    TRACKER_HELP = {
+        "Shows the next step of your pack's route, what it gives and what it does to your XP.",
+        "Drag it to move it. /x9 tracker lock locks or unlocks it.",
+        "/x9 tracker hides or shows it, as does Options, AddOns, Dressed to the x9s.",
+    },
     TRACKER_STATE = "%s (%s)",
     TRACKER_WHERE = "Where: %s",
     TRACKER_WHY = "Gives: %s",
@@ -285,7 +306,7 @@ ns.L = {
     TRACKER_ALSO = "Also available: %s",
     TRACKER_NEXT = "Then: %s",
     TRACKER_MORE = " and %d more",
-    TRACKER_NONE = "No step is available now. The next ones wait for a level or a step.",
+    TRACKER_NONE = "No step is available now: the next ones wait for a level or another step.",
     TRACKER_ALL_DONE = "Every step of the route is done or skipped.",
     TRACKER_SKIP = "Skip",
     TRACKER_SKIP_ALL = "Skip all",
@@ -296,9 +317,10 @@ ns.L = {
     TRACKER_UNLOCKED = "Tracker unlocked: drag it to move it.",
 
     -- Route tab
-    ROUTE_NO_PACK = "No active pack. Choose one on the Setup tab. Without one, the guard, the XP log "
-        .. "and the turn-in warning still work.",
-    ROUTE_EMPTY = "The active pack has no steps for your setup answers yet.",
+    ROUTE_NO_PACK = "No pack is active, so there is no route: choose one under \"1. Plan\" on the Setup tab "
+        .. "(the guard, the XP log and the turn-in warning work without one).",
+    ROUTE_EMPTY = "The active pack has no steps for your setup answers yet: change the answers, or choose "
+        .. "another pack under \"1. Plan\" on the Setup tab.",
     ROUTE_SUMMARY = "%d steps: %d done, %d skipped.",
     ROUTE_ROW = "[%s] %s",
     ROUTE_XP = "+%d",
@@ -320,8 +342,9 @@ ns.L = {
     LEDGER_LOG = " (log %d)",
 
     -- Gear tab
-    GEAR_NO_PACK = "No active pack. Choose one on the Setup tab to see the gear it collects.",
-    GEAR_EMPTY = "The active pack lists no items yet.",
+    GEAR_NO_PACK = "No pack is active, so there is no gear to collect: choose one under \"1. Plan\" on the Setup tab.",
+    GEAR_EMPTY = "The active pack lists no items yet: choose another pack under \"1. Plan\" on the Setup tab, "
+        .. "or wait for an update of this one.",
     GEAR_YOUR_SETS = "Your sets",
     GEAR_ALL_SETS = "All sets",
     GEAR_BY_SLOT = "By slot",
@@ -363,8 +386,9 @@ ns.L = {
     TOOLTIP_SEPARATOR = ", ",
 
     -- Prep tab
-    PREP_NO_PACK = "No active pack. Choose one on the Setup tab to see its preparation list.",
-    PREP_EMPTY = "The active pack has no preparation list yet.",
+    PREP_NO_PACK = "No pack is active, so there is nothing to prepare: choose one under \"1. Plan\" on the Setup tab.",
+    PREP_EMPTY = "The active pack has no preparation list yet: choose another pack under \"1. Plan\" on the "
+        .. "Setup tab, or wait for an update of this one.",
     PREP_PROFESSIONS = "Professions",
     PREP_LISTS = {
         consumables = "Consumables",
@@ -382,6 +406,11 @@ ns.L = {
     PREP_MARK_DONE = "[x] %s",
     PREP_MARK_OPEN = "[ ] %s",
     PREP_REMINDER_TITLE = "x9s: before you enter",
+    PREP_REMINDER_HELP = {
+        "Lists what your Prep tab still misses when a battleground queue is ready.",
+        "Drag it to move it.",
+        "Close hides it until the next queue is ready.",
+    },
     PREP_REMINDER_LINE = "%s: %s",
     PREP_REMINDER_MORE = "and %d more",
 
@@ -420,11 +449,18 @@ ns.L = {
     TAB_PREP = "Prep",
     TAB_LOG = "XP log",
     TAB_SETUP = "Setup",
-    TAB_EMPTY = "This tab is not built yet.",
+    TAB_EMPTY = "This tab could not be built yet: leave combat or type /reload, and if it stays, "
+        .. "report what /x9 probe missing lists.",
 
     -- Widget page
     PAGE_TITLE = "Widgets",
     PAGE_PANEL = "Panel: drag me",
+    PAGE_PANEL_TITLE = "x9s: sample panel",
+    PAGE_PANEL_HELP = {
+        "A sample of the small panel every display of the addon uses.",
+        "Drag it to move it.",
+        "It closes with this page.",
+    },
     PAGE_ROW = "Row %d",
     PAGE_HOLD = "Hold to confirm",
     PAGE_CONFIRMED = "The hold button was confirmed.",

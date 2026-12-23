@@ -1,6 +1,7 @@
 -- The next-step tracker: a small panel, by default under the guard display,
 -- that shows the current route step, what it gives and what it does to the
--- XP bar, with Skip and Done buttons. Hidden while no pack is active.
+-- XP bar, with Skip and Done buttons. Hidden while no pack is active, and
+-- while the active pack's route has no steps.
 --
 -- Settings per character in ns.charDB.tracker: shown, locked.
 
@@ -13,17 +14,17 @@ local Tracker = {}
 ns.Tracker = Tracker
 
 local WIDTH = 280
-local PADDING = 6
+local PADDING = Widgets.PANEL_PADDING
 local LINE_HEIGHT = 14
 local GAP = 4
 local BUTTON_HEIGHT = 22
-local LINES = { "Header", "What", "Where", "Why", "XP", "Also", "Next" }
+local LINES = { "What", "Where", "Why", "XP", "Also", "Next" } -- under the title
 local MAX_ALSO = 2
 local DEFAULT_Y = -200 -- under the guard display's default place
 
 local DEFAULTS = { shown = true, locked = false }
 
-local panel
+local panel -- nil before the first try, false when it could not be built
 local current -- the step on the panel
 
 ns.On("ADDON_LOADED", function(_, loadedAddon)
@@ -131,25 +132,37 @@ end
 -- Panel
 --------------------------------------------------------------------------------
 
+-- The top edge of line number index of LINES, below the panel's title.
+local function GetLineY(index)
+    return -PADDING - Widgets.PANEL_TITLE_HEIGHT - (index - 1) * LINE_HEIGHT
+end
+
 local function CreateTracker()
-    local frame = Widgets.CreatePanel("tracker")
-    frame:SetSize(WIDTH, PADDING + #LINES * LINE_HEIGHT + GAP + BUTTON_HEIGHT + PADDING)
+    local frame = Widgets.CreatePanel("tracker", nil, { title = L.TRACKER_TITLE, lines = L.TRACKER_HELP })
+    frame:SetSize(WIDTH, PADDING + Widgets.PANEL_TITLE_HEIGHT + #LINES * LINE_HEIGHT + GAP
+        + BUTTON_HEIGHT + PADDING)
     frame:SetDefaultPoint("TOP", UIParent, "TOP", 0, DEFAULT_Y)
 
+    local xpIndex
     for index, key in ipairs(LINES) do
-        local font = key == "Header" and Style.FONTS.title or key == "What" and Style.FONTS.body
-            or Style.FONTS.small
+        local font = key == "What" and Style.FONTS.body or Style.FONTS.small
         local line = frame:CreateFontString(nil, "OVERLAY", font)
-        line:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING, -PADDING - (index - 1) * LINE_HEIGHT)
+        line:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING, GetLineY(index))
         line:SetPoint("RIGHT", frame, "RIGHT", -PADDING, 0)
         line:SetJustifyH("LEFT")
         line:SetWordWrap(false)
         frame[key] = line
+        if key == "XP" then
+            xpIndex = index
+        end
     end
 
+    -- The tag hangs from the panel, level with the XP line, and the XP line
+    -- ends at the tag. Anchoring the tag to the XP line as well would make
+    -- each depend on the other, which SetPoint refuses with an error.
     frame.Tag = Widgets.CreateTag(frame, "unknown")
-    frame.Tag:SetPoint("RIGHT", frame, "RIGHT", -PADDING, 0)
-    frame.Tag:SetPoint("TOP", frame.XP, "TOP", 0, 0)
+    frame.Tag.Text:SetText("")
+    frame.Tag:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PADDING, GetLineY(xpIndex))
     frame.XP:SetPoint("RIGHT", frame.Tag, "LEFT", -GAP, 0)
 
     frame.Skip = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
@@ -191,7 +204,7 @@ local function FillText()
 
     if step then
         local left = ns.Route.CountLeftInPhase(step)
-        panel.Header:SetText(L.TRACKER_HEADER:format(left))
+        panel.Title:SetText(L.TRACKER_HEADER:format(left))
         local state = ns.Route.GetState(step)
         local text = ns.Route.GetStepText(step)
         if state ~= "available" then
@@ -221,7 +234,7 @@ local function FillText()
                 allClosed = false
             end
         end
-        panel.Header:SetText(L.TRACKER_TITLE)
+        panel.Title:SetText(L.TRACKER_TITLE)
         panel.What:SetText(allClosed and L.TRACKER_ALL_DONE or L.TRACKER_NONE)
     end
     if #upcoming > 0 then
@@ -236,9 +249,12 @@ local function ApplySettings()
         return
     end
     local settings = Tracker.GetSettings()
-    local wanted = settings.shown and ns.Packs.GetActive() ~= nil
-    if wanted and not panel then
-        panel = Widgets.IsSupported() and CreateTracker() or nil
+    -- Nothing to track without a pack, or with a route of no steps: the Route
+    -- tab says why.
+    local wanted = settings.shown and ns.Packs.GetActive() ~= nil and #ns.Route.GetSteps() > 0
+    if wanted and panel == nil then
+        panel = false -- one try: a failed build is not repeated on every update
+        panel = Widgets.IsSupported() and CreateTracker() or false
     end
     if not panel then
         return

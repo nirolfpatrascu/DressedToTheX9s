@@ -164,13 +164,10 @@ end
 --------------------------------------------------------------------------------
 
 local function CreateReminder()
-    local frame = Widgets.CreatePanel("prepReminder")
+    local frame = Widgets.CreatePanel("prepReminder", nil,
+        { title = L.PREP_REMINDER_TITLE, lines = L.PREP_REMINDER_HELP })
     frame:SetSize(REMINDER_WIDTH, PADDING * 2 + (REMINDER_MAX_LINES + 2) * REMINDER_LINE + 22)
     frame:SetDefaultPoint("CENTER", UIParent, "CENTER", 0, 0)
-
-    frame.Title = frame:CreateFontString(nil, "OVERLAY", Style.FONTS.title)
-    frame.Title:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING, -PADDING)
-    frame.Title:SetText(L.PREP_REMINDER_TITLE)
 
     frame.Lines = frame:CreateFontString(nil, "OVERLAY", Style.FONTS.small)
     frame.Lines:SetPoint("TOPLEFT", frame.Title, "BOTTOMLEFT", 0, -PADDING)

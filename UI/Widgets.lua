@@ -174,6 +174,50 @@ end
 --   panel:SetDefaultPoint(...)   like SetPoint, used until the player moves it
 local panels = {} -- name -> panel
 
+-- Space a panel keeps around its title. Content starts PANEL_PADDING +
+-- PANEL_TITLE_HEIGHT below the panel's top edge.
+Widgets.PANEL_PADDING = 8
+Widgets.PANEL_TITLE_HEIGHT = 14
+
+-- The global frame name of a panel, so /fstack names it: "guard" gives
+-- DressedToTheX9sGuard.
+local function GetPanelFrameName(name)
+    return "DressedToTheX9s" .. name:sub(1, 1):upper() .. name:sub(2)
+end
+
+-- UNVERIFIED NEW: GameTooltip:AddLine(text, r, g, b, wrap) wraps a long line
+-- when wrap is true. Without it the tooltip is only wider.
+-- The panel's tooltip: its title, what it does, how to move it and how to hide
+-- it, then the lines panel:AddTooltipLines(addLine) adds, if it has that.
+local function ShowPanelTooltip(panel)
+    if InCombatLockdown() or not panel.help then
+        return
+    end
+    if not (GameTooltip and GameTooltip.SetOwner and GameTooltip.SetText and GameTooltip.AddLine) then
+        return
+    end
+    local color = Style.COLORS.body
+    local function AddLine(text)
+        GameTooltip:AddLine(text, color.r, color.g, color.b, true)
+    end
+
+    GameTooltip:SetOwner(panel, "ANCHOR_RIGHT")
+    GameTooltip:SetText(panel.help.title)
+    for _, line in ipairs(panel.help.lines) do
+        AddLine(line)
+    end
+    if panel.AddTooltipLines then
+        panel:AddTooltipLines(AddLine)
+    end
+    GameTooltip:Show()
+end
+
+local function HidePanelTooltip()
+    if GameTooltip then
+        GameTooltip:Hide()
+    end
+end
+
 -- The saved scale of a panel, 1 when none was set.
 function Widgets.GetPanelScale(name)
     return Widgets.GetSaved(name).scale or 1
@@ -190,12 +234,30 @@ function Widgets.SetPanelScale(name, scale)
     end
 end
 
-function Widgets.CreatePanel(name, parent)
-    local panel = CreateFrame("Frame", nil, parent or UIParent, "BackdropTemplate")
+-- The panel starts hidden: show it once it is filled, so a panel that fails
+-- to build never stands empty on the screen.
+-- help = { title = text, lines = { what it does, how to move it, how to hide it } }
+-- puts the title at the top (panel.Title, its text may change later) and
+-- gives the panel a tooltip.
+function Widgets.CreatePanel(name, parent, help)
+    local panel = CreateFrame("Frame", GetPanelFrameName(name), parent or UIParent, "BackdropTemplate")
+    panel:Hide()
     panels[name] = panel
     panel:SetSize(200, 50)
     ApplyBackdrop(panel)
     MakeMovable(panel, name)
+
+    if help then
+        panel.help = help
+        panel.Title = panel:CreateFontString(nil, "OVERLAY", Style.FONTS.title)
+        panel.Title:SetPoint("TOPLEFT", panel, "TOPLEFT", Widgets.PANEL_PADDING, -Widgets.PANEL_PADDING)
+        panel.Title:SetPoint("RIGHT", panel, "RIGHT", -Widgets.PANEL_PADDING, 0)
+        panel.Title:SetJustifyH("LEFT")
+        panel.Title:SetWordWrap(false)
+        panel.Title:SetText(help.title)
+        AddScript(panel, "OnEnter", ShowPanelTooltip)
+        AddScript(panel, "OnLeave", HidePanelTooltip)
+    end
 
     function panel:SetLocked(locked)
         self.locked = locked
@@ -782,12 +844,14 @@ local function CreatePage()
     local page = Widgets.CreateWindow(PAGE_NAME, "widgetPage", L.PAGE_TITLE, 460, 520)
     local content = page.Content
 
-    local panel = Widgets.CreatePanel("widgetPagePanel", content)
-    panel:SetSize(220, 36)
+    local panel = Widgets.CreatePanel("widgetPagePanel", content,
+        { title = L.PAGE_PANEL_TITLE, lines = L.PAGE_PANEL_HELP })
+    panel:SetSize(220, 2 * Widgets.PANEL_PADDING + 2 * Widgets.PANEL_TITLE_HEIGHT)
     panel:SetDefaultPoint("TOP", content, "TOP", 0, 0)
     local panelText = panel:CreateFontString(nil, "OVERLAY", Style.FONTS.body)
-    panelText:SetPoint("CENTER", panel, "CENTER", 0, 0)
+    panelText:SetPoint("TOPLEFT", panel.Title, "BOTTOMLEFT", 0, 0)
     panelText:SetText(L.PAGE_PANEL)
+    panel:Show()
 
     -- Each row has its own tag, and a second tag stands next to it.
     local tags = {

@@ -9,6 +9,7 @@ ns.MainWindow = {}
 
 local WINDOW_NAME = "DressedToTheX9sMainWindow"
 local SAVED_NAME = "mainWindow"
+local PLACEHOLDER_INSET = 24
 
 local TABS = {
     { key = "route", text = L.TAB_ROUTE },
@@ -90,8 +91,13 @@ local function CreateTabPage()
     page:SetPoint("TOPLEFT", window.Content, "TOPLEFT", 0, 0)
     page:SetPoint("BOTTOMRIGHT", window.Content, "BOTTOMRIGHT", 0, 0)
 
+    -- One sentence when the tab is empty: why, and what to do next. The tab's
+    -- own file sets a better one once it is built.
     page.Placeholder = page:CreateFontString(nil, "OVERLAY", Style.FONTS.disabled)
-    page.Placeholder:SetPoint("CENTER", page, "CENTER", 0, 0)
+    page.Placeholder:SetPoint("LEFT", page, "LEFT", PLACEHOLDER_INSET, 0)
+    page.Placeholder:SetPoint("RIGHT", page, "RIGHT", -PLACEHOLDER_INSET, 0)
+    page.Placeholder:SetJustifyH("CENTER")
+    page.Placeholder:SetWordWrap(true)
     page.Placeholder:SetText(L.TAB_EMPTY)
     return page
 end

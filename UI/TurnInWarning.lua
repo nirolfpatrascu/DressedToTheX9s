@@ -8,7 +8,7 @@ local Widgets = ns.Widgets
 
 local WIDTH = 300
 local HEIGHT = 168
-local PADDING = 10
+local PADDING = Widgets.PANEL_PADDING
 local LINE = 16
 
 local warning -- the window: nil before the first try, false when the client cannot show it
@@ -197,15 +197,14 @@ local function AddLine(frame, font, offset)
 end
 
 local function CreateWarning()
-    local frame = Widgets.CreatePanel("turnInWarning")
+    -- The panel's title line shows the headline of each turn-in (see Fill).
+    local frame = Widgets.CreatePanel("turnInWarning", nil, { title = L.TURNIN_PANEL_TITLE, lines = L.TURNIN_HELP })
     frame:SetSize(WIDTH, HEIGHT)
     frame:SetLocked(true) -- it follows the quest window
     if frame.SetFrameStrata then
         frame:SetFrameStrata("DIALOG")
     end
-    frame:Hide()
 
-    frame.Title = AddLine(frame, Style.FONTS.title, -PADDING)
     frame.XP = AddLine(frame, Style.FONTS.body, -PADDING - LINE - 4)
     frame.After = AddLine(frame, Style.FONTS.body, -PADDING - 2 * LINE - 4)
     frame.Headroom = AddLine(frame, Style.FONTS.body, -PADDING - 3 * LINE - 4)
@@ -222,7 +221,8 @@ end
 -- Builds the window outside combat. Returns it, or nil.
 local function EnsureWarning()
     if warning == nil and not InCombatLockdown() then
-        warning = Widgets.IsSupported() and CreateWarning()
+        warning = false -- one try: a failed build is not repeated
+        warning = Widgets.IsSupported() and CreateWarning() or false
     end
     return warning or nil
 end
