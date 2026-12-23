@@ -6,6 +6,12 @@
 --   ns.charDB.bank[itemID]        how many of a pack item were in the bank
 --                                 when it was last open
 --   ns.charDB.discovered[areaID]  true once the discovery message named the area
+--   ns.charDB.seen                what a step's doneWhen needs from the past:
+--     professions[name]           the game listed the profession once
+--     zones[name]                 the character was in the zone (pack zones only)
+--     flightMaps[zone]            the flight map opened in that zone (pack zones only)
+--     tooltips[itemID]            the item's tooltip showed while it was owned
+--                                 (pack tooltip items only)
 
 local addonName, ns = ...
 
@@ -19,6 +25,7 @@ local bankOpen = false
 local runTimer
 local running = false -- true during one run of the checks
 local runBook -- the spellbook's names, read once per run (false: cannot read)
+local runProfessions -- the profession list, read once per run (false: cannot read)
 
 local SPELL_BOOK = "spell" -- the value of BOOKTYPE_SPELL: the player's own spells
 
@@ -28,6 +35,11 @@ ns.On("ADDON_LOADED", function(_, loadedAddon)
     end
     ns.charDB.bank = ns.charDB.bank or {}
     ns.charDB.discovered = ns.charDB.discovered or {}
+    local seen = ns.charDB.seen or {}
+    ns.charDB.seen = seen
+    for _, key in ipairs({ "professions", "zones", "flightMaps", "tooltips" }) do
+        seen[key] = seen[key] or {}
+    end
 end)
 
 local function Plain(value)
@@ -210,10 +222,21 @@ function Detect.IsLevelReached(level)
     return current >= level
 end
 
+-- The zone the character is in, as the game names it, or nil.
+function Detect.GetZoneName()
+    local zone = Call(GetZoneText)
+    if type(zone) == "string" and zone ~= "" then
+        return zone
+    end
+    return nil
+end
+
 -- UNVERIFIED A10: GetProfessions() returns the profession indexes, and
--- GetProfessionInfo(index) returns the name first, the rank third and the
--- skill line seventh. Returns the rank and the name, or nil.
-function Detect.GetSkill(skillLine)
+-- GetProfessionInfo(index) returns the name first, the rank third, the
+-- highest rank the training allows fourth (UNVERIFIED NEW, the fourth value)
+-- and the skill line seventh. Returns a list of { name, rank, maxRank, line },
+-- or nil when the client cannot list the professions.
+local function ReadProfessions()
     if type(GetProfessions) ~= "function" or type(GetProfessionInfo) ~= "function" then
         return nil
     end
@@ -221,15 +244,65 @@ function Detect.GetSkill(skillLine)
     if not called then
         return nil
     end
+    local list = {}
     for _, index in pairs({ first, second, third, fourth, fifth, sixth }) do
         if not ns.IsSecret(index) then
-            local ok, name, _, rank, _, _, _, line = pcall(GetProfessionInfo, index)
-            if ok and Plain(line) == skillLine and type(Plain(rank)) == "number" then
-                return rank, Plain(name)
+            local ok, name, _, rank, maxRank, _, _, line = pcall(GetProfessionInfo, index)
+            name, rank, maxRank, line = Plain(name), Plain(rank), Plain(maxRank), Plain(line)
+            if ok and type(name) == "string" then
+                table.insert(list, {
+                    name = name,
+                    rank = type(rank) == "number" and rank or nil,
+                    maxRank = type(maxRank) == "number" and maxRank or nil,
+                    line = line,
+                })
             end
         end
     end
+    return list
+end
+
+-- The profession list, read once per run of the checks. Every name it lists
+-- is remembered, so a later check can tell that one was dropped.
+local function ListProfessions()
+    if running and runProfessions ~= nil then
+        return runProfessions or nil
+    end
+    local list = ReadProfessions()
+    if list and ns.charDB then
+        for _, entry in ipairs(list) do
+            ns.charDB.seen.professions[entry.name] = true
+        end
+    end
+    if running then
+        runProfessions = list or false
+    end
+    return list
+end
+
+-- Returns the rank and the name of the profession of a skill line, or nil.
+function Detect.GetSkill(skillLine)
+    for _, entry in ipairs(ListProfessions() or EMPTY) do
+        if entry.line == skillLine and entry.rank then
+            return entry.rank, entry.name
+        end
+    end
     return nil
+end
+
+-- The listed profession of that name (as the game names it), false when the
+-- list does not have it, nil when the client cannot list the professions.
+function Detect.FindProfession(name)
+    local list = ListProfessions()
+    if not list then
+        return nil
+    end
+    for _, entry in ipairs(list) do
+        if entry.name == name then
+            return entry
+        end
+    end
+    return false
 end
 
 -- UNVERIFIED A21: C_Reputation.GetFactionDataByID(factionID) returns a table
@@ -354,6 +427,114 @@ function Detect.HasPet()
 end
 
 --------------------------------------------------------------------------------
+-- doneWhen: evidence for steps their type cannot detect
+--------------------------------------------------------------------------------
+
+-- Each rule returns true on evidence, else nil ("not yet, or cannot tell"),
+-- never false: the Done button stays as the backup.
+local DONE_WHEN_RULES = {
+    -- Every profession of the list is listed by the game.
+    learned = function(names)
+        for _, name in ipairs(names) do
+            if not Detect.FindProfession(name) then
+                return nil
+            end
+        end
+        return #names > 0 or nil
+    end,
+    -- The character had the profession (the game listed it once), and now the
+    -- game lists other professions but not this one. An empty list is not
+    -- evidence: it may only not be loaded yet.
+    dropped = function(name)
+        local list = ListProfessions()
+        if not (list and #list > 0 and ns.charDB.seen.professions[name]) then
+            return nil
+        end
+        return Detect.FindProfession(name) == false or nil
+    end,
+    -- The profession's rank, and its highest rank (the training taken), reach
+    -- the values.
+    profession = function(name, rules)
+        local entry = Detect.FindProfession(name)
+        if not entry then
+            return nil
+        end
+        if rules.rank and not (entry.rank and entry.rank >= rules.rank) then
+            return nil
+        end
+        if rules.maxRank and not (entry.maxRank and entry.maxRank >= rules.maxRank) then
+            return nil
+        end
+        return true
+    end,
+    rank = function()
+        return true -- read with profession
+    end,
+    maxRank = function()
+        return true -- read with profession
+    end,
+    -- The character is in the zone now, or was once since the pack named it.
+    -- With flightMap, the flight map must also have opened there.
+    zone = function(name, rules)
+        local seen = ns.charDB.seen
+        if not (seen.zones[name] or Detect.GetZoneName() == name) then
+            return nil
+        end
+        if rules.flightMap and not seen.flightMaps[name] then
+            return nil
+        end
+        return true
+    end,
+    flightMap = function()
+        return true -- read with zone
+    end,
+    level = function(level)
+        return Detect.IsLevelReached(level) or nil
+    end,
+    -- The item's tooltip showed while the character owned it.
+    tooltip = function(itemID)
+        return ns.charDB.seen.tooltips[itemID] or nil
+    end,
+}
+
+-- true when every rule of the step's doneWhen holds, else nil.
+function Detect.IsDoneWhenMet(rules)
+    if type(rules) ~= "table" or next(rules) == nil then
+        return nil
+    end
+    for key, value in pairs(rules) do
+        local rule = DONE_WHEN_RULES[key]
+        if not (rule and rule(value, rules)) then
+            return nil
+        end
+    end
+    return true
+end
+
+-- name -> true for every value of one doneWhen key in the active pack, so
+-- only what the pack asks about is remembered.
+local function GetDoneWhenValues(key)
+    local values = {}
+    local pack = ns.Packs.GetActive()
+    for _, step in ipairs(pack and pack.steps or EMPTY) do
+        local value = type(step.doneWhen) == "table" and step.doneWhen[key]
+        if value ~= nil and value ~= false then
+            values[value] = true
+        end
+    end
+    return values
+end
+
+-- Remembers the zone the character is in, when the pack names it.
+local function RecordZone()
+    local zone = ns.charDB and Detect.GetZoneName()
+    if zone and GetDoneWhenValues("zone")[zone] then
+        ns.charDB.seen.zones[zone] = true
+    end
+    return zone
+end
+
+--------------------------------------------------------------------------------
 -- Steps
 --------------------------------------------------------------------------------
 
@@ -409,16 +590,18 @@ local DONE_BY_TYPE = {
     end,
 }
 
--- true, false, or nil when the step needs the Done button.
+-- true, false, or nil when the step needs the Done button. A step is done
+-- when its type's rule or its doneWhen holds.
 function Detect.IsStepDone(step)
     if step.manual then
         return nil
     end
     local check = DONE_BY_TYPE[step.type]
-    if not check then
-        return nil -- note
+    local result = check and check(step) -- nil for a note
+    if result ~= true and step.doneWhen and Detect.IsDoneWhenMet(step.doneWhen) then
+        return true
     end
-    return check(step)
+    return result
 end
 
 -- Marks every step the game shows as done, skipped or not.
@@ -431,13 +614,15 @@ local function Run()
     if bankOpen then
         RecordBank(pack)
     end
-    running, runBook = true, nil
+    RecordZone()
+    running, runBook, runProfessions = true, nil, nil
+    ListProfessions() -- remembers every listed profession, also when no step asks
     for _, step in ipairs(pack.steps or EMPTY) do
         if not ns.Route.GetRecord(step).done and Detect.IsStepDone(step) == true then
             ns.Route.EditRecord(step).done = true
         end
     end
-    running, runBook = false, nil
+    running, runBook, runProfessions = false, nil, nil
     ns.Route.NotifyChange()
 end
 
@@ -485,6 +670,53 @@ for _, event in ipairs({ "SPELLS_CHANGED", "LEARNED_SPELL_IN_TAB", "UNIT_PET" })
     pcall(ns.On, event, Detect.Schedule)
 end
 
+-- UNVERIFIED NEW: TAXIMAP_OPENED fires when a flight master's map opens;
+-- SKILL_LINES_CHANGED when a profession is learned, dropped or gains a rank.
+-- Without the first, a doneWhen with flightMap is never met (Done stays);
+-- without the second, professions are seen at the next check another event
+-- starts (logging in, levelling, bags).
+pcall(ns.On, "TAXIMAP_OPENED", function()
+    local zone = RecordZone()
+    if zone and GetDoneWhenValues("zone")[zone] then
+        ns.charDB.seen.flightMaps[zone] = true
+    end
+    Detect.Schedule()
+end)
+pcall(ns.On, "SKILL_LINES_CHANGED", Detect.Schedule)
+ns.On("ZONE_CHANGED_NEW_AREA", function()
+    RecordZone()
+    Detect.Schedule()
+end)
+
+-- UNVERIFIED A14 (as the Gear tab's tooltip line): TooltipDataProcessor
+-- .AddTooltipPostCall(Enum.TooltipDataType.Item, callback) calls callback
+-- (tooltip, data) after an item tooltip is built, with the item ID in data.id.
+-- A pack tooltip item seen while owned is remembered. Without it, a doneWhen
+-- with tooltip is never met (Done stays).
+local function WatchItemTooltips()
+    if not (TooltipDataProcessor and type(TooltipDataProcessor.AddTooltipPostCall) == "function"
+        and Enum and Enum.TooltipDataType and Enum.TooltipDataType.Item) then
+        return
+    end
+    pcall(TooltipDataProcessor.AddTooltipPostCall, Enum.TooltipDataType.Item, function(_, data)
+        pcall(function()
+            local itemID = type(data) == "table" and Plain(data.id)
+            if type(itemID) ~= "number" or not ns.charDB or ns.charDB.seen.tooltips[itemID] then
+                return
+            end
+            if GetDoneWhenValues("tooltip")[itemID] and Detect.HasItem(itemID) then
+                ns.charDB.seen.tooltips[itemID] = true
+                Detect.Schedule()
+            end
+        end)
+    end)
+end
+
+ns.On("ADDON_LOADED", function(_, loadedAddon)
+    if loadedAddon == addonName then
+        WatchItemTooltips()
+    end
+end)
 ns.XPGuard.OnEnterWorld(Detect.Schedule)
 ns.On("QUEST_TURNED_IN", function(_, questID)
     questID = Plain(questID)

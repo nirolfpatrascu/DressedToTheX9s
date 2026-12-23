@@ -10,6 +10,11 @@
 -- C25 (added with the training spells): open the spellbook after each training
 -- and check that the training step turned done by itself; if it did not, a
 -- name in its spells differs from the game's (press Done and report it).
+-- C26 (added with doneWhen): the profession names (Leatherworking, Skinning,
+-- Engineering) and zone names (Orgrimmar, Warsong Gulch) are written as the
+-- research files write them; a step whose doneWhen names one differently from
+-- the game never completes by itself (press Done and report it). Journeyman's
+-- highest rank, 150, is REPORTED [IV] (bis-and-profession-order, section 1).
 -- What stayed out, and why, is listed in briefs\P-missing.md.
 --
 -- Route: the Orc start in Durotar for levels 1 to 12 (needs race "Orc"), then
@@ -429,31 +434,38 @@ ns.RegisterPack({
     steps = {
         -- The profession route (order A): Leatherworking, craft the chest,
         -- check it, drop Leatherworking, then Engineering.
-        { id = "prof-learn-lw-skinning", type = "train", manual = true, phase = 5,
+        { id = "prof-learn-lw-skinning", type = "train", phase = 5,
+            doneWhen = { learned = { "Leatherworking", "Skinning" } },
             note = "Learn Leatherworking and Skinning, in Razor Hill or Orgrimmar (not confirmed: "
                 .. "check C21). "
                 .. "Leatherworking is only for the Trapper's chest and is dropped later; Skinning stays. "
                 .. "The route learns First Aid, Fishing and Cooking at the same time." },
         { id = "prof-lw-50", type = "note", phase = 10, after = { "prof-learn-lw-skinning" },
+            doneWhen = { profession = "Leatherworking", rank = 50, maxRank = 150 },
             note = "Leatherworking to 50, then train Journeyman Leatherworking (needs character level 10)." },
         { id = "prof-trapper-pattern", type = "item", item = 252772, after = { "prof-lw-50" },
             note = "Pattern: Trapper's Leather Armor. Sources disagree: Sneed in the Deadmines (Wowhead "
                 .. "Forever) or Gilnid (earlier notes), or the auction house if it can be traded." },
         { id = "prof-lw-80", type = "note", phase = 10, after = { "prof-trapper-pattern" },
+            doneWhen = { profession = "Leatherworking", rank = 80 },
             note = "Leatherworking to 80, the skill Trapper's Leather Armor needs (sources say 75 or 80: "
                 .. "plan the higher)." },
         { id = "craft-trapper-chest", type = "craft", item = 252491, phase = 15, after = { "prof-lw-80" },
             note = "Craft Trapper's Leather Armor, and any other bind-on-pickup Trapper's piece you want "
                 .. "before Leatherworking is dropped." },
         { id = "prof-check-chest", type = "note", phase = 15, after = { "craft-trapper-chest" },
+            doneWhen = { tooltip = 252491 },
             note = "Read the chest's tooltip. If it has a line 'Requires Leatherworking', keep "
                 .. "Leatherworking, skip the next step, and skip Skinning instead." },
         { id = "prof-drop-lw", type = "note", phase = 15, after = { "prof-check-chest",
             "craft-deviate-scale-belt" },
+            doneWhen = { dropped = "Leatherworking" },
             note = "Unlearn Leatherworking. This cannot be undone: every Leatherworking recipe is lost." },
-        { id = "prof-learn-engineering", type = "train", manual = true, phase = 15, after = { "prof-drop-lw" },
+        { id = "prof-learn-engineering", type = "train", phase = 15, after = { "prof-drop-lw" },
+            doneWhen = { learned = { "Engineering" } },
             note = "Learn Engineering, and keep it: the Engineering items need the skill to be used." },
         { id = "prof-engineering-150", type = "note", phase = 15, after = { "prof-learn-engineering" },
+            doneWhen = { profession = "Engineering", rank = 150 },
             note = "Engineering to 150. Journeyman needs level 10; Expert needs level 20, so 150 is the "
                 .. "cap at 19." },
 
@@ -558,9 +570,11 @@ ns.RegisterPack({
             note = "Do the hunter pet quests at the trainer, then tame a pet. The pet quests have no "
                 .. "IDs yet (check C19), so they are not steps. Done once you have a pet out." },
         { id = "orc-orgrimmar", type = "note", phase = 10, needs = { race = "Orc" },
+            doneWhen = { zone = "Orgrimmar", flightMap = true },
             note = "First visit to Orgrimmar: take the flight path." },
         { id = "buy-small-quiver", type = "buy", item = 5439, phase = 10 },
         { id = "orc-warsong-gulch", type = "note", phase = 10, needs = { race = "Orc" },
+            doneWhen = { zone = "Warsong Gulch" },
             note = "First walk through Warsong Gulch. It may give discovery XP, which is free at this "
                 .. "level." },
         { id = "orc-835", type = "quest", quest = 835, phase = 11, needs = { race = "Orc" },
@@ -693,7 +707,7 @@ ns.RegisterPack({
             needs = { carry = true } },
         { id = "buy-lil-timmys-peashooter", type = "buy", item = 13136, phase = 16, needs = { gold = "some" } },
         -- Level 17: only as much as fits before 18 (read the note first).
-        { id = "note-arrive-at-18", type = "note", phase = 17,
+        { id = "note-arrive-at-18", type = "note", phase = 17, doneWhen = { level = 18 },
             note = "Arrive at level 18 with at most 2,699 XP in the bar: the two level 18 quests (8,850 and "
                 .. "7,850 XP planned) then leave you just below level 19. Stop turning in as soon as your "
                 .. "total is within one small quest of level 18, then cross into 18 with the smallest step "

@@ -17,6 +17,7 @@
 - A step's note no longer disappears once its name loads: it shows in the step's tooltip on the Route tab and under the step in the tracker.
 - Training steps turn done by themselves once the spellbook has every ability they name (new step field `spells`), and the taming step once a pet is out. Done stays as a backup.
 - XP guard: "rested" stands at the right end of the title line, no longer over "... to level 19".
+- Steps that needed Done complete on evidence the game shows (new step field `doneWhen`): a profession learned, dropped or at a rank, a zone visited (with its flight map), a level reached, an item's tooltip read. Done stays as a backup.
 
 ## 0.1.0
 

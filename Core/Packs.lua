@@ -33,6 +33,12 @@ local NEEDS = {
     extraTalents = "boolean", set = "set", race = "string", spec = "spec",
 }
 
+-- doneWhen key -> what its value must be (addition of 24 December 2026)
+local DONE_WHEN = {
+    learned = "names", dropped = "string", profession = "string", rank = "number", maxRank = "number",
+    zone = "string", flightMap = "boolean", level = "number", tooltip = "number",
+}
+
 -- prep list -> the ID field of its entries
 local PREP_LISTS = {
     consumables = "item", ammo = "item", petFood = "item", buffs = "spell", campBuffs = "spell",
@@ -278,6 +284,34 @@ local function Validate(pack)
                     end
                 end
                 XPField(Path(path, "xp"), step.xp)
+
+                -- Addition to version 1 (24 December 2026): evidence that
+                -- completes a step its type cannot detect.
+                local doneWhen = step.doneWhen
+                if Optional(Path(path, "doneWhen"), doneWhen, "table") then
+                    local donePath = Path(path, "doneWhen")
+                    for key, value in pairs(doneWhen) do
+                        local keyPath = Path(donePath, key)
+                        local kind = DONE_WHEN[key]
+                        if not kind then
+                            Fault(donePath, L.PACK_FAULT_UNKNOWN_KEY:format(tostring(key)))
+                        elseif kind == "names" then
+                            if IsType(keyPath, value, "table") then
+                                for nameIndex, name in ipairs(value) do
+                                    IsType(Path(keyPath, nameIndex), name, "string")
+                                end
+                            end
+                        else
+                            IsType(keyPath, value, kind)
+                        end
+                    end
+                    if (doneWhen.rank ~= nil or doneWhen.maxRank ~= nil) and doneWhen.profession == nil then
+                        Fault(Path(donePath, "profession"), L.PACK_FAULT_MISSING)
+                    end
+                    if doneWhen.flightMap ~= nil and doneWhen.zone == nil then
+                        Fault(Path(donePath, "zone"), L.PACK_FAULT_MISSING)
+                    end
+                end
 
                 if Optional(Path(path, "needs"), step.needs, "table") then
                     local needsPath = Path(path, "needs")

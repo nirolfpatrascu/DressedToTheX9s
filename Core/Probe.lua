@@ -192,6 +192,8 @@ local EVENTS = {
     "SPELLS_CHANGED", -- UNVERIFIED NEW: training steps (fixes for 9869ed6)
     "LEARNED_SPELL_IN_TAB",
     "UNIT_PET", -- UNVERIFIED NEW: the taming step
+    "TAXIMAP_OPENED", -- UNVERIFIED NEW: doneWhen flightMap
+    "SKILL_LINES_CHANGED", -- UNVERIFIED NEW: doneWhen professions
 }
 
 -- Methods a slider (UI03) and a check box (UI10) would need

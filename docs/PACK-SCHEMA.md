@@ -184,6 +184,7 @@ A list, in the pack's own order. The route orders steps by `phase`, then so that
 | `xp` | XP field | The XP of a step that is not a quest turn-in, such as a discovery |
 | `dungeon` | text | A key of `dungeons`, shown as where the step happens |
 | `spells` | list of text | `train` steps only: the abilities the step teaches, written exactly as the game's spellbook names them |
+| `doneWhen` | table | Evidence the game can check for a step its type cannot detect. See "Additions to version 1" |
 
 Step types and their own fields:
 
@@ -200,7 +201,9 @@ Step types and their own fields:
 | `reputation` | `faction` (faction ID), `standing` (the `reaction` number of `C_Reputation.GetFactionDataByID`) | The standing reaches it |
 | `train` | `spells` | Every name in `spells` is in the spellbook. Until then, or without `spells`: Done. A name that differs from the game's never matches, so Done stays as a backup |
 | `tame` | | The character has a pet out (`UnitExists("pet")`). Until then: Done |
-| `note` | | Done |
+| `note` | | Done, or its `doneWhen` |
+
+A step with `doneWhen` is also done when every rule of its `doneWhen` holds, whatever its type (see "Additions to version 1"). `manual` still wins: a manual step is never detected.
 
 Only a quest step with `action = "turnin"` gives the quest's XP. Any step can carry its own `xp`.
 
@@ -242,6 +245,7 @@ A pack is refused, and the chat names the field, when any of these is found:
 - `schema` above 1
 - an `id` already used by a registered pack
 - a `best` entry that names no set, or a set that is not in the item's own `sets` (addition of 23 December 2026)
+- an unknown key in `doneWhen`, a value of the wrong type in it, `rank` or `maxRank` without `profession`, or `flightMap` without `zone` (addition of 24 December 2026)
 
 Fields the schema does not name are ignored, except in `needs`.
 
@@ -273,3 +277,27 @@ Added on 23 December 2026, with the Gear tab's paper doll. No schema change: an 
 | Bottom row | `MAINHAND`, `OFFHAND`, `RANGED`, `AMMO` |
 
 Any other word still works: the item lands in an "Other" row under the doll, in pack order, with its own word as the label (the hunter pack's `QUIVER`, for example). A slot worn twice (two rings, two trinkets) is one doll position; use `count` on the item, as the schema already allows.
+
+### `steps[].doneWhen`
+
+Added on 24 December 2026. Optional. Evidence the game can check, for steps their type cannot detect (notes, profession training, visits, reminders). Every key given must hold; then the step is done, as if the player pressed Done. Until then the step stays open and the Done button stays as the backup: a rule never says "not done", only "done" or "cannot tell yet".
+
+```lua
+{ id = "prof-lw-50", type = "note", phase = 10,
+  doneWhen = { profession = "Leatherworking", rank = 50, maxRank = 150 }, note = "..." },
+{ id = "first-city", type = "note", phase = 10,
+  doneWhen = { zone = "Orgrimmar", flightMap = true }, note = "..." },
+```
+
+| Key | Value | Holds when |
+|---|---|---|
+| `learned` | list of text | The game lists every one of these professions (names as the game writes them) |
+| `dropped` | text | The game listed this profession on this character before, and now lists other professions but not this one. An empty list is never taken as evidence |
+| `profession` | text | The game lists the profession, and with `rank` its rank is at least `rank`, with `maxRank` its highest rank (the training taken) is at least `maxRank` |
+| `rank`, `maxRank` | number | Only with `profession` |
+| `zone` | text | The character is in the zone (the zone name the game shows), or has been since the pack named it |
+| `flightMap` | `true` | Only with `zone`: the flight master's map was also opened in that zone |
+| `level` | number | The character's level is at least this |
+| `tooltip` | item ID | The item's tooltip was shown while the character owned the item |
+
+Names are compared exactly, as the game writes them: a localised client does not match English names, and those steps keep the Done button. What the checks remember (professions seen, pack zones visited, flight maps opened in pack zones, pack tooltip items seen) is saved per character.
