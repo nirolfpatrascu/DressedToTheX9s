@@ -4,7 +4,8 @@
 -- from the research files hunter-19-pack-data-batch1.md, -batch2.md, -batch3.md,
 -- hunter-19-bis-and-profession-order.md, hunter-19-orc-route-1-to-12.md and
 -- hunter-19-barrens-route-12-to-17.md (23 December 2026), none of it checked
--- in game except quest 97279 (measured 17 December 2026). Run /x9 packcheck
+-- in game except quest 97279 (measured 17 December 2026). The level sizes 14 to
+-- 17 were given by Florin (Classic curve), not by those files. Run /x9 packcheck
 -- and the in-game checks C1 to C24 of those files before trusting any of it.
 -- What stayed out, and why, is listed in briefs\P-missing.md.
 --
@@ -36,8 +37,10 @@ ns.RegisterPack({
     },
 
     xpPerLevel = {
-        -- Levels 1 to 13: the Classic curve (Orc file, section 3). The files give no
-        -- size for 14 to 17: the client tells it on reaching each level.
+        -- Levels 1 to 17: the Classic curve. 1 to 13 from the Orc file, section 3;
+        -- 14 to 17 given by Florin on 24 December 2026 (12 to 17 add up to 82,500,
+        -- the gap between 44,000 and 126,500 in the Barrens file). The client's own
+        -- size replaces each one on reaching that level.
         [1] = { value = 400, status = "baseline" },
         [2] = { value = 900, status = "baseline" },
         [3] = { value = 1400, status = "baseline" },
@@ -51,6 +54,10 @@ ns.RegisterPack({
         [11] = { value = 8800, status = "baseline" },
         [12] = { value = 10100, status = "baseline" },
         [13] = { value = 11400, status = "baseline" },
+        [14] = { value = 12900, status = "baseline" },
+        [15] = { value = 14400, status = "baseline" },
+        [16] = { value = 16000, status = "baseline" },
+        [17] = { value = 17700, status = "baseline" },
         [18] = { value = 19400, status = "reported" },
         [19] = { value = 21300, status = "reported" },
     },
@@ -682,8 +689,8 @@ ns.RegisterPack({
                 .. "7,850 XP planned) then leave you just below level 19. Stop turning in as soon as your "
                 .. "total is within one small quest of level 18, then cross into 18 with the smallest step "
                 .. "on hand. Small quests to keep for that: Sergra Darkthorn (85), The Missing Shipment "
-                .. "(100 each), Nara Wildmane (120), Jorn Skyseer (140), The Hermit Tanner (140), Report "
-                .. "to Kadrak (150). The seven quests marked Complete at this level: finish the objectives "
+                .. "(100 each), Jorn Skyseer (140), The Hermit Tanner (140), Report to Kadrak (150). "
+                .. "The seven quests marked Complete at this level: finish the objectives "
                 .. "and keep them in your log. Turn them in at 18 only if the two dungeon quests gave "
                 .. "about 3,300 XP each." },
         { id = "bar-3924", type = "quest", quest = 3924, phase = 17, note = "Samophlange Manual" },
