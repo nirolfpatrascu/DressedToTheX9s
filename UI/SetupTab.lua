@@ -8,16 +8,22 @@ local Style = ns.Style
 local Widgets = ns.Widgets
 
 local LABEL_WIDTH = 180
-local INPUT_WIDTH = 260
+local LABEL_INSET = 4 -- left of the label, and kept free on its right
+local LABEL_TOP = 5
+local INPUT_WIDTH = 260 -- the room right of the labels while the tab's width is unknown
+local MIN_INPUT_WIDTH = 100
 local ROW_HEIGHT = 26
+local ROW_SPACING = 4 -- under the lowest control of a row
 local GAP = 4
-local TOGGLES_PER_LINE = 3
 local RESERVE_STEP = 500
 
 local page
+local content -- the frame the rows sit in: the scroll area's child, or the page
+local scrollArea -- nil when the client cannot scroll
 local tried = false
 local isOpen = false
 local autoOpened = false
+local Refresh -- defined below, called when the tab gets a new width
 
 local rowOrder = {} -- every row, top to bottom
 local planRow, packRows = nil, {} -- packRows: rows shown only with a pack
@@ -44,12 +50,21 @@ local GOLD_OPTIONS = {
 -- Building
 --------------------------------------------------------------------------------
 
+-- A row: its label on the left, its controls on the right. row.controls lists
+-- the controls in order; LayoutRow sizes and places the shown ones.
 local function CreateRow(labelText, forPack)
-    local row = CreateFrame("Frame", nil, page)
+    local row = CreateFrame("Frame", nil, content)
     row.height = ROW_HEIGHT
+    row.controls = {}
     row:SetSize(LABEL_WIDTH + INPUT_WIDTH, ROW_HEIGHT)
     row.Label = row:CreateFontString(nil, "OVERLAY", Style.FONTS.title)
-    row.Label:SetPoint("TOPLEFT", row, "TOPLEFT", 4, -5)
+    row.Label:SetPoint("TOPLEFT", row, "TOPLEFT", LABEL_INSET, -LABEL_TOP)
+    row.Label:SetJustifyH("LEFT")
+    if row.Label.SetWidth then
+        -- A long label wraps instead of running under the controls.
+        row.Label:SetWidth(LABEL_WIDTH - 2 * LABEL_INSET)
+        row.Label:SetWordWrap(true)
+    end
     row.Label:SetText(labelText)
     table.insert(rowOrder, row)
     if forPack then
@@ -58,16 +73,15 @@ local function CreateRow(labelText, forPack)
     return row
 end
 
-local function AddChoice(row, onChange, width, x)
+local function AddChoice(row, onChange)
     local choice = Widgets.CreateChoiceButton(row, onChange)
-    choice:SetSize(width or INPUT_WIDTH, 22)
-    choice:SetPoint("TOPLEFT", row, "TOPLEFT", LABEL_WIDTH + (x or 0), 0)
+    table.insert(row.controls, choice)
     return choice
 end
 
-local function AddNumberField(row, minimum, maximum, step, onChange, x)
+local function AddNumberField(row, minimum, maximum, step, onChange)
     local field = Widgets.CreateNumberField(row, minimum, maximum, step, onChange)
-    field:SetPoint("TOPLEFT", row, "TOPLEFT", LABEL_WIDTH + (x or 0), 0)
+    table.insert(row.controls, field)
     return field
 end
 
@@ -75,9 +89,16 @@ end
 local function AddYesNo(row, key)
     local choice = AddChoice(row, function(value)
         ns.Profile.Set(key, value)
-    end, 100)
+    end)
     choice:SetOptions(YesNo())
     return choice
+end
+
+-- The line shown in place of the toggles while the pack has none to offer.
+local function AddNoneText(row)
+    row.None = row:CreateFontString(nil, "OVERLAY", Style.FONTS.disabled)
+    row.None:SetPoint("TOPLEFT", row, "TOPLEFT", LABEL_WIDTH, -LABEL_TOP)
+    row.None:SetText(L.SETUP_NONE_IN_PLAN)
 end
 
 -- Prints the reason when a guard setting was refused. Returning false keeps
@@ -102,33 +123,31 @@ local function BuildRows()
     local carryRow = CreateRow(L.SETUP_CARRY, true)
     carryChoice = AddChoice(carryRow, function(value)
         ns.Profile.Set("carry", value)
-    end, 100)
+    end)
     carryChoice:SetOptions(YesNo())
     local editable = Widgets.IsSupported("edit")
     if editable then
         helperField = AddNumberField(carryRow, 0, nil, 1, function(value)
             ns.Profile.Set("helperLevel", value)
-        end, 110)
+        end)
     end
 
     goldChoice = AddChoice(CreateRow(L.SETUP_GOLD, true), function(value)
         ns.Profile.Set("gold", value)
-    end, 100)
+    end)
     goldChoice:SetOptions(GOLD_OPTIONS)
 
     materialsChoice = AddYesNo(CreateRow(L.SETUP_MATERIALS, true), "materials")
 
     crafterRow = CreateRow(L.SETUP_CRAFTERS, true)
-    crafterRow.None = crafterRow:CreateFontString(nil, "OVERLAY", Style.FONTS.disabled)
-    crafterRow.None:SetPoint("TOPLEFT", crafterRow, "TOPLEFT", LABEL_WIDTH, -5)
-    crafterRow.None:SetText(L.SETUP_NONE_IN_PLAN)
+    crafterRow.controls = crafterToggles
+    AddNoneText(crafterRow)
 
     talentsChoice = AddYesNo(CreateRow(L.SETUP_EXTRA_TALENTS, true), "extraTalents")
 
     setRow = CreateRow(L.SETUP_SETS, true)
-    setRow.None = setRow:CreateFontString(nil, "OVERLAY", Style.FONTS.disabled)
-    setRow.None:SetPoint("TOPLEFT", setRow, "TOPLEFT", LABEL_WIDTH, -5)
-    setRow.None:SetText(L.SETUP_NONE_IN_PLAN)
+    setRow.controls = setToggles
+    AddNoneText(setRow)
 
     variantChoice = AddYesNo(CreateRow(L.SETUP_EVERY_VARIANT, true), "everyVariant")
 
@@ -146,7 +165,7 @@ local function BuildRows()
             end)
     end
 
-    finishButton = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
+    finishButton = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
     finishButton:SetSize(160, 24)
     finishButton:SetText(L.SETUP_FINISH)
     finishButton:SetScript("OnClick", function()
@@ -180,10 +199,10 @@ local function GetSetEntries(pack)
     return entries
 end
 
--- One yes/no button per entry, three to a line. The row grows to fit.
+-- One yes/no button per entry, every one of them; the pool is the row's
+-- controls, so LayoutRow places them. Unused buttons are hidden.
 local function FillToggles(row, pool, entries, profileKey)
     local chosen = ns.Profile.Get()[profileKey]
-    local width = math.floor((INPUT_WIDTH - (TOGGLES_PER_LINE - 1) * GAP) / TOGGLES_PER_LINE)
     for index, entry in ipairs(entries) do
         local toggle = pool[index]
         if not toggle then
@@ -198,10 +217,6 @@ local function FillToggles(row, pool, entries, profileKey)
             { value = false, text = L.TOGGLE_OFF:format(entry.text) },
         })
         toggle:SetValue(chosen[entry.key] == true)
-        toggle:SetSize(width, 22)
-        local line, column = math.floor((index - 1) / TOGGLES_PER_LINE), (index - 1) % TOGGLES_PER_LINE
-        toggle:ClearAllPoints()
-        toggle:SetPoint("TOPLEFT", row, "TOPLEFT", LABEL_WIDTH + column * (width + GAP), -line * ROW_HEIGHT)
         toggle:Show()
     end
     for index = #entries + 1, #pool do
@@ -212,8 +227,52 @@ local function FillToggles(row, pool, entries, profileKey)
     else
         row.None:Hide()
     end
-    row.height = math.max(1, math.ceil(#entries / TOGGLES_PER_LINE)) * ROW_HEIGHT
-    row:SetSize(LABEL_WIDTH + INPUT_WIDTH, row.height)
+end
+
+-- Places the row's shown controls left to right after the label, each sized
+-- to its text, and starts a new line when the next one does not fit in
+-- inputWidth. Sets and returns the row's height: enough for its controls and
+-- for its label.
+local function LayoutRow(row, inputWidth)
+    local x, y, lineHeight = 0, 0, 0
+    for _, control in ipairs(row.controls) do
+        if control:IsShown() then
+            local width, height
+            if control.Fit then
+                width, height = control:Fit(inputWidth)
+            else
+                width, height = control:GetWidth(), control:GetHeight()
+            end
+            if x > 0 and x + width > inputWidth then
+                x, y, lineHeight = 0, y + lineHeight + GAP, 0
+            end
+            control:ClearAllPoints()
+            control:SetPoint("TOPLEFT", row, "TOPLEFT", LABEL_WIDTH + x, -y)
+            x = x + width + GAP
+            lineHeight = math.max(lineHeight, height)
+        end
+    end
+
+    local labelHeight = 0
+    if row.Label.GetStringHeight then
+        local measured = row.Label:GetStringHeight()
+        if not ns.IsSecret(measured) and type(measured) == "number" then
+            labelHeight = measured
+        end
+    end
+    row.height = math.ceil(math.max(ROW_HEIGHT, y + lineHeight + ROW_SPACING, LABEL_TOP + labelHeight + ROW_SPACING))
+    row:SetSize(LABEL_WIDTH + inputWidth, row.height)
+    return row.height
+end
+
+-- The room right of the labels: the tab's width less the labels, or the
+-- fixed default while the tab's width is not known yet.
+local function GetInputWidth()
+    local width = scrollArea and scrollArea:GetContentWidth() or page:GetWidth()
+    if ns.IsSecret(width) or type(width) ~= "number" or width < LABEL_WIDTH + MIN_INPUT_WIDTH then
+        return INPUT_WIDTH
+    end
+    return width - LABEL_WIDTH
 end
 
 local function FillPlan(matching)
@@ -262,9 +321,9 @@ local function FillGuardRows()
     reserveField:SetValue(settings.targetReserve)
 end
 
--- Rows are shown, hidden and moved here, so this waits until the fight is
--- over.
-local function Refresh()
+-- Rows are shown, hidden, sized and moved here, so this waits until the fight
+-- is over.
+function Refresh()
     if not (page and isOpen) or InCombatLockdown() then
         return
     end
@@ -277,6 +336,9 @@ local function Refresh()
             row:Hide()
         end
         finishButton:Hide()
+        if scrollArea then
+            scrollArea:SetContentHeight(0)
+        end
         return
     end
     page.Placeholder:Hide()
@@ -293,24 +355,34 @@ local function Refresh()
     end
     FillGuardRows()
 
+    -- Each row takes the height its controls need, and the rows below move
+    -- down to match.
+    local inputWidth = GetInputWidth()
     local y = 0
     for _, row in ipairs(rowOrder) do
         if pack or not withPack[row] then
-            row:ClearAllPoints()
-            row:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -y)
             row:Show()
+            LayoutRow(row, inputWidth)
+            row:ClearAllPoints()
+            row:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -y)
             y = y + row.height
         else
             row:Hide()
         end
     end
 
-    finishButton:ClearAllPoints()
-    finishButton:SetPoint("TOPLEFT", page, "TOPLEFT", LABEL_WIDTH, -y - GAP)
     if ns.Profile.Get().done then
         finishButton:Hide()
     else
+        local _, height = Widgets.FitButton(finishButton, { L.SETUP_FINISH }, inputWidth)
+        finishButton:ClearAllPoints()
+        finishButton:SetPoint("TOPLEFT", content, "TOPLEFT", LABEL_WIDTH, -y - GAP)
         finishButton:Show()
+        y = y + GAP + height
+    end
+
+    if scrollArea then
+        scrollArea:SetContentHeight(y + GAP)
     end
 end
 
@@ -324,6 +396,18 @@ local function FillTab()
     end
 
     page = ns.MainWindow.GetTabFrame("setup")
+    -- Rows taller than the tab scroll. Without a scroll area they sit on the
+    -- page as before.
+    scrollArea = Widgets.CreateScrollArea(page, function()
+        Refresh()
+    end)
+    if scrollArea then
+        scrollArea:SetPoint("TOPLEFT", page, "TOPLEFT", 0, 0)
+        scrollArea:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", 0, 0)
+        content = scrollArea.Child
+    else
+        content = page
+    end
     BuildRows()
     page:SetScript("OnShow", function()
         isOpen = true

@@ -221,13 +221,13 @@ local WIDGET_METHODS = {
     {
         name = "FontString",
         group = "extra",
-        methods = { "GetStringHeight" },
+        methods = { "GetStringHeight", "GetStringWidth", "SetWidth" },
         create = function(frame) return frame:CreateFontString(nil, "OVERLAY", "GameFontNormal") end,
     },
     {
         name = "Button",
         group = "extra",
-        methods = { "Enable", "Disable" },
+        methods = { "Enable", "Disable", "GetFontString" },
         create = function() return CreateFrame("Button") end,
     },
     {

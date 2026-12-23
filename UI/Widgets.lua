@@ -14,6 +14,14 @@ local ICON_SIZE = 16
 local TAG_WIDTH = 64
 local ROW_BUTTON_WIDTH = 64
 local BLACK = { r = 0, g = 0, b = 0 }
+local BUTTON_HEIGHT = 22
+local BUTTON_TEXT_PADDING = 12 -- on each side of a fitted button's label
+local BUTTON_TEXT_PADDING_Y = 5 -- above and below a wrapped label
+local FALLBACK_CHAR_WIDTH = 8 -- a generous guess per character when the client cannot measure text
+local SCROLL_BAR_WIDTH = 4
+local SCROLL_BAR_SPACE = 10 -- kept free on the right of a scroll area's content
+local SCROLL_MIN_THUMB = 16
+local WHEEL_STEP = 40
 
 -- Whether the client has every widget method of a group in Core\Probe.lua.
 -- The group is "basic" when not given: the methods every window calls
@@ -509,6 +517,74 @@ function Widgets.CreateHoldButton(parent, seconds, onConfirmed)
 end
 
 --------------------------------------------------------------------------------
+-- Fitting a button to its text
+--------------------------------------------------------------------------------
+
+-- UNVERIFIED NEW: Button:GetFontString() returns the button's label, the
+-- label's GetStringWidth() returns the width its text needs on one line once
+-- SetWidth(0) has lifted any width limit, and GetStringHeight() returns the
+-- height of the wrapped text after SetWidth(width) and SetWordWrap(true).
+-- Returns the label, or nil when the client cannot measure it.
+local function GetMeasurableLabel(button)
+    local label = button.GetFontString and button:GetFontString()
+    if label and label.GetStringWidth and label.GetStringHeight and label.SetWidth then
+        return label
+    end
+    return nil
+end
+
+-- A number read from the client, or nil when it is secret or not a number.
+local function ReadSize(value)
+    if ns.IsSecret(value) or type(value) ~= "number" then
+        return nil
+    end
+    return value
+end
+
+-- Sizes a button to the widest of texts plus padding, never wider than
+-- maxWidth. A text too wide for that wraps inside the button, which grows
+-- taller, so no label runs past its button. The button keeps showing the text
+-- it showed before. Returns the width and height. Not for use in combat.
+function Widgets.FitButton(button, texts, maxWidth)
+    local shownText = button.GetText and button:GetText() or nil
+    local room = math.max(1, maxWidth - 2 * BUTTON_TEXT_PADDING)
+    local label = GetMeasurableLabel(button)
+
+    local widest = 0
+    if label then
+        label:SetWidth(0)
+        label:SetWordWrap(false)
+        for _, text in ipairs(texts) do
+            button:SetText(text)
+            widest = math.max(widest, ReadSize(label:GetStringWidth()) or #text * FALLBACK_CHAR_WIDTH)
+        end
+    else
+        for _, text in ipairs(texts) do
+            widest = math.max(widest, #text * FALLBACK_CHAR_WIDTH)
+        end
+    end
+
+    local width, height = math.ceil(widest) + 2 * BUTTON_TEXT_PADDING, BUTTON_HEIGHT
+    if widest > room then
+        width = maxWidth
+        if label then
+            label:SetWidth(room)
+            label:SetWordWrap(true)
+            local tallest = 0
+            for _, text in ipairs(texts) do
+                button:SetText(text)
+                tallest = math.max(tallest, ReadSize(label:GetStringHeight()) or 0)
+            end
+            height = math.max(BUTTON_HEIGHT, math.ceil(tallest) + 2 * BUTTON_TEXT_PADDING_Y)
+        end
+    end
+
+    button:SetText(shownText or "")
+    button:SetSize(width, height)
+    return width, height
+end
+
+--------------------------------------------------------------------------------
 -- Choice button and number field
 --------------------------------------------------------------------------------
 
@@ -516,6 +592,8 @@ end
 --   button:SetOptions(options)   options: list of { value = ..., text = ... }
 --   button:SetValue(value)       shows the option with that value
 --   button:GetValue()
+--   button:Fit(maxWidth)         sizes it to its widest option (Widgets.FitButton),
+--                                so a click never needs a new size
 -- onChange(value) runs after each click.
 function Widgets.CreateChoiceButton(parent, onChange)
     local button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
@@ -547,6 +625,14 @@ function Widgets.CreateChoiceButton(parent, onChange)
 
     function button:GetValue()
         return options[index] and options[index].value
+    end
+
+    function button:Fit(maxWidth)
+        local texts = {}
+        for _, option in ipairs(options) do
+            table.insert(texts, option.text)
+        end
+        return Widgets.FitButton(self, texts, maxWidth)
     end
 
     button:SetScript("OnClick", function()
@@ -760,6 +846,98 @@ function Widgets.CreateList(parent, rowHeight, initRow)
     end
 
     return list
+end
+
+--------------------------------------------------------------------------------
+-- Scroll area
+--------------------------------------------------------------------------------
+
+-- UNVERIFIED NEW: a ScrollFrame without a template scrolls a plain Frame set
+-- as its scroll child, clips it to its own edges, and calls OnSizeChanged with
+-- its new width; its methods of the "edit" group in Core\Probe.lua behave as
+-- their names say.
+-- An area for content that may be taller than the space it has. Put the
+-- content in area.Child, as wide as area:GetContentWidth(), and call
+-- area:SetContentHeight(height) after each layout. Out of combat the mouse
+-- wheel scrolls it, and a thin bar on the right shows where you are while the
+-- content is taller than the area. onWidthChanged() runs when the area gets a
+-- new width, to lay the content out again. Returns nil when the client lacks a
+-- part of it.
+function Widgets.CreateScrollArea(parent, onWidthChanged)
+    local area = CreateFrame("ScrollFrame", nil, parent)
+    if not (area.SetScrollChild and area.SetVerticalScroll and area.GetVerticalScroll
+        and area.EnableMouseWheel) then
+        area:Hide()
+        return nil
+    end
+
+    local child = CreateFrame("Frame", nil, area)
+    child:SetSize(1, 1)
+    area:SetScrollChild(child)
+    area.Child = child
+
+    local track = AddSolidTexture(area, "BACKGROUND", BLACK, 0.4)
+    track:SetWidth(SCROLL_BAR_WIDTH)
+    track:SetPoint("TOPRIGHT", area, "TOPRIGHT", 0, 0)
+    track:SetPoint("BOTTOMRIGHT", area, "BOTTOMRIGHT", 0, 0)
+    local thumbColor = Style.COLORS.title
+    local thumb = AddSolidTexture(area, "ARTWORK", thumbColor, 0.8)
+    thumb:SetWidth(SCROLL_BAR_WIDTH)
+
+    local contentHeight = 0
+
+    local function GetRange()
+        return math.max(0, contentHeight - area:GetHeight())
+    end
+
+    local function UpdateBar()
+        local range = GetRange()
+        if range <= 0 then
+            track:Hide()
+            thumb:Hide()
+            return
+        end
+        local height = area:GetHeight()
+        local thumbHeight = math.max(SCROLL_MIN_THUMB, height * height / contentHeight)
+        thumb:ClearAllPoints()
+        thumb:SetHeight(thumbHeight)
+        thumb:SetPoint("TOPRIGHT", area, "TOPRIGHT", 0, -(height - thumbHeight) * area:GetVerticalScroll() / range)
+        track:Show()
+        thumb:Show()
+    end
+
+    local function ScrollTo(offset)
+        area:SetVerticalScroll(math.max(0, math.min(offset, GetRange())))
+        UpdateBar()
+    end
+
+    function area:GetContentWidth()
+        return math.max(0, self:GetWidth() - SCROLL_BAR_SPACE)
+    end
+
+    function area:SetContentHeight(height)
+        contentHeight = height
+        child:SetSize(math.max(1, self:GetContentWidth()), math.max(1, height))
+        ScrollTo(self:GetVerticalScroll())
+    end
+
+    area:EnableMouseWheel(true)
+    area:SetScript("OnMouseWheel", function(_, delta)
+        if InCombatLockdown() then
+            return
+        end
+        ScrollTo(area:GetVerticalScroll() - delta * WHEEL_STEP)
+    end)
+    area:SetScript("OnSizeChanged", function()
+        child:SetWidth(math.max(1, area:GetContentWidth()))
+        ScrollTo(area:GetVerticalScroll())
+        if onWidthChanged then
+            onWidthChanged()
+        end
+    end)
+
+    UpdateBar()
+    return area
 end
 
 --------------------------------------------------------------------------------
