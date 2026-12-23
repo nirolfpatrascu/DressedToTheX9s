@@ -17,6 +17,10 @@ local EMPTY = {}
 local turnedIn = {} -- quest ID -> true, from QUEST_TURNED_IN this session
 local bankOpen = false
 local runTimer
+local running = false -- true during one run of the checks
+local runBook -- the spellbook's names, read once per run (false: cannot read)
+
+local SPELL_BOOK = "spell" -- the value of BOOKTYPE_SPELL: the player's own spells
 
 ns.On("ADDON_LOADED", function(_, loadedAddon)
     if loadedAddon ~= addonName then
@@ -244,6 +248,112 @@ function Detect.GetStanding(factionID)
 end
 
 --------------------------------------------------------------------------------
+-- Spellbook and pet
+--------------------------------------------------------------------------------
+
+-- UNVERIFIED NEW: GetNumSpellTabs() returns the number of spellbook tabs,
+-- GetSpellTabInfo(tab) returns a tab's offset third and its number of spells
+-- fourth, and GetSpellBookItemName(slot, "spell") returns a spell's name.
+local function ReadTabbedSpellbook(names)
+    if type(GetNumSpellTabs) ~= "function" or type(GetSpellTabInfo) ~= "function"
+        or type(GetSpellBookItemName) ~= "function" then
+        return false
+    end
+    local tabs = Call(GetNumSpellTabs)
+    if type(tabs) ~= "number" then
+        return false
+    end
+    for tab = 1, tabs do
+        local called, _, _, offset, count = pcall(GetSpellTabInfo, tab)
+        offset, count = called and Plain(offset), called and Plain(count)
+        if type(offset) == "number" and type(count) == "number" then
+            for slot = offset + 1, offset + count do
+                local name = Call(GetSpellBookItemName, slot, SPELL_BOOK)
+                if type(name) == "string" then
+                    names[name] = true
+                end
+            end
+        end
+    end
+    return true
+end
+
+-- UNVERIFIED NEW: C_SpellBook.GetNumSpellBookSkillLines() returns the number of
+-- spellbook lines, C_SpellBook.GetSpellBookSkillLineInfo(line) returns a table
+-- with itemIndexOffset and numSpellBookItems, and
+-- C_SpellBook.GetSpellBookItemName(slot, Enum.SpellBookSpellBank.Player)
+-- returns a spell's name.
+local function ReadLinedSpellbook(names)
+    local book = C_SpellBook
+    local bank = Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player
+    if not (book and type(book.GetNumSpellBookSkillLines) == "function"
+        and type(book.GetSpellBookSkillLineInfo) == "function"
+        and type(book.GetSpellBookItemName) == "function" and bank ~= nil) then
+        return false
+    end
+    local lines = Call(book.GetNumSpellBookSkillLines)
+    if type(lines) ~= "number" then
+        return false
+    end
+    for line = 1, lines do
+        local info = Call(book.GetSpellBookSkillLineInfo, line)
+        local offset = type(info) == "table" and Plain(info.itemIndexOffset)
+        local count = type(info) == "table" and Plain(info.numSpellBookItems)
+        if type(offset) == "number" and type(count) == "number" then
+            for slot = offset + 1, offset + count do
+                local name = Call(book.GetSpellBookItemName, slot, bank)
+                if type(name) == "string" then
+                    names[name] = true
+                end
+            end
+        end
+    end
+    return true
+end
+
+-- name -> true for every spell in the player's spellbook, as the game names
+-- it, or nil when the client cannot list the spellbook.
+function Detect.GetSpellbookNames()
+    if running and runBook ~= nil then
+        return runBook or nil
+    end
+    local names = {}
+    local read = ReadTabbedSpellbook(names) or ReadLinedSpellbook(names)
+    if running then
+        runBook = read and names or false
+    end
+    return read and names or nil
+end
+
+-- true once the spellbook has every name, else nil: not yet, or the client
+-- cannot tell (a name that differs from the game's never matches, so the
+-- Done button stays as a backup).
+function Detect.KnowsSpells(spellNames)
+    if type(spellNames) ~= "table" or #spellNames == 0 then
+        return nil
+    end
+    local book = Detect.GetSpellbookNames()
+    if not book then
+        return nil
+    end
+    for _, name in ipairs(spellNames) do
+        if not book[name] then
+            return nil
+        end
+    end
+    return true
+end
+
+-- UNVERIFIED NEW: UnitExists("pet") returns true while the character's pet
+-- is out. true then, else nil: no pet out is not proof of no pet.
+function Detect.HasPet()
+    if AsBoolean(Call(UnitExists, "pet")) then
+        return true
+    end
+    return nil
+end
+
+--------------------------------------------------------------------------------
 -- Steps
 --------------------------------------------------------------------------------
 
@@ -289,6 +399,14 @@ local DONE_BY_TYPE = {
         end
         return reaction >= (step.standing or 0)
     end,
+    -- Training and taming are true once the game shows them, else nil, so
+    -- the Done button stays as a backup.
+    train = function(step)
+        return Detect.KnowsSpells(step.spells)
+    end,
+    tame = function()
+        return Detect.HasPet()
+    end,
 }
 
 -- true, false, or nil when the step needs the Done button.
@@ -298,7 +416,7 @@ function Detect.IsStepDone(step)
     end
     local check = DONE_BY_TYPE[step.type]
     if not check then
-        return nil -- train, tame, note
+        return nil -- note
     end
     return check(step)
 end
@@ -313,11 +431,13 @@ local function Run()
     if bankOpen then
         RecordBank(pack)
     end
+    running, runBook = true, nil
     for _, step in ipairs(pack.steps or EMPTY) do
         if not ns.Route.GetRecord(step).done and Detect.IsStepDone(step) == true then
             ns.Route.EditRecord(step).done = true
         end
     end
+    running, runBook = false, nil
     ns.Route.NotifyChange()
 end
 
@@ -356,6 +476,13 @@ end
 -- UNVERIFIED NEW: BANKFRAME_CLOSED fires when the bank window closes.
 local function OnBankClosed(handler)
     pcall(ns.On, "BANKFRAME_CLOSED", handler)
+end
+
+-- UNVERIFIED NEW: SPELLS_CHANGED and LEARNED_SPELL_IN_TAB fire when the
+-- spellbook changes, UNIT_PET when a pet comes or goes. Without them the
+-- training and taming steps are seen at the next check another event starts.
+for _, event in ipairs({ "SPELLS_CHANGED", "LEARNED_SPELL_IN_TAB", "UNIT_PET" }) do
+    pcall(ns.On, event, Detect.Schedule)
 end
 
 ns.XPGuard.OnEnterWorld(Detect.Schedule)

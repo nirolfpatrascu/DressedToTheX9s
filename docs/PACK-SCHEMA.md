@@ -183,6 +183,7 @@ A list, in the pack's own order. The route orders steps by `phase`, then so that
 | `atTarget` | boolean | The step is for the target level itself. It is listed under "Left for the target level" and never counted as a way to ding the target |
 | `xp` | XP field | The XP of a step that is not a quest turn-in, such as a discovery |
 | `dungeon` | text | A key of `dungeons`, shown as where the step happens |
+| `spells` | list of text | `train` steps only: the abilities the step teaches, written exactly as the game's spellbook names them |
 
 Step types and their own fields:
 
@@ -197,8 +198,8 @@ Step types and their own fields:
 | `level` | `level` | The character's level reaches it |
 | `skill` | `skillLine`, `skill` | The profession of that skill line reaches the rank |
 | `reputation` | `faction` (faction ID), `standing` (the `reaction` number of `C_Reputation.GetFactionDataByID`) | The standing reaches it |
-| `train` | | Done |
-| `tame` | | Done |
+| `train` | `spells` | Every name in `spells` is in the spellbook. Until then, or without `spells`: Done. A name that differs from the game's never matches, so Done stays as a backup |
+| `tame` | | The character has a pet out (`UnitExists("pet")`). Until then: Done |
 | `note` | | Done |
 
 Only a quest step with `action = "turnin"` gives the quest's XP. Any step can carry its own `xp`.

@@ -15,6 +15,7 @@
 - Route tab: the road is a trail of level stops, one row each, with a progress bar, "done/total", and a word and pin for done, now, open, locked and target. "Any level" for the steps without a level. The view button names the view it switches to. The selected level's next step is highlighted.
 - Tracker: long lines wrap and the panel grows to fit (outside combat); hovering it shows the full text.
 - A step's note no longer disappears once its name loads: it shows in the step's tooltip on the Route tab and under the step in the tracker.
+- Training steps turn done by themselves once the spellbook has every ability they name (new step field `spells`), and the taming step once a pet is out. Done stays as a backup.
 
 ## 0.1.0
 

@@ -272,6 +272,11 @@ local function Validate(pack)
                 Optional(Path(path, "atTarget"), step.atTarget, "boolean")
                 Optional(Path(path, "note"), step.note, "string")
                 Optional(Path(path, "dungeon"), step.dungeon, "string")
+                if Optional(Path(path, "spells"), step.spells, "table") then
+                    for spellIndex, spellName in ipairs(step.spells) do
+                        IsType(Path(Path(path, "spells"), spellIndex), spellName, "string")
+                    end
+                end
                 XPField(Path(path, "xp"), step.xp)
 
                 if Optional(Path(path, "needs"), step.needs, "table") then

@@ -7,6 +7,9 @@
 -- in game except quest 97279 (measured 17 December 2026). The level sizes 14 to
 -- 17 were given by Florin (Classic curve), not by those files. Run /x9 packcheck
 -- and the in-game checks C1 to C24 of those files before trusting any of it.
+-- C25 (added with the training spells): open the spellbook after each training
+-- and check that the training step turned done by itself; if it did not, a
+-- name in its spells differs from the game's (press Done and report it).
 -- What stayed out, and why, is listed in briefs\P-missing.md.
 --
 -- Route: the Orc start in Durotar for levels 1 to 12 (needs race "Orc"), then
@@ -455,8 +458,12 @@ ns.RegisterPack({
                 .. "cap at 19." },
 
         -- Levels 1 to 12: the Orc start in Durotar (Orc file, section 5). Every quest step
-        -- needs race "Orc". Training steps are for every hunter.
-        { id = "train-1", type = "train", manual = true, phase = 1,
+        -- needs race "Orc". Training steps are for every hunter. Their spells are the
+        -- ability names of the Orc file's "Hunter training levels up to 12" (REPORTED);
+        -- "pet skills" (level 10) is not a name, so it is left out. A training step is
+        -- done once the spellbook has every name (check C25); Done stays as a backup.
+        { id = "train-1", type = "train", phase = 1,
+            spells = { "Auto Shot", "Raptor Strike", "Track Beasts" },
             note = "Train: Auto Shot, Raptor Strike, Track Beasts." },
         { id = "orc-4641", type = "quest", quest = 4641, phase = 1, needs = { race = "Orc" },
             note = "Your Place in the World" },
@@ -476,7 +483,7 @@ ns.RegisterPack({
             note = "Lazy Peons" },
         { id = "orc-6394", type = "quest", quest = 6394, phase = 1, needs = { race = "Orc" },
             note = "Thazz'ril's Pick" },
-        { id = "train-4", type = "train", manual = true, phase = 4,
+        { id = "train-4", type = "train", phase = 4, spells = { "Aspect of the Monkey", "Serpent Sting" },
             note = "Train: Aspect of the Monkey, Serpent Sting." },
         { id = "orc-794", type = "quest", quest = 794, phase = 5, needs = { race = "Orc" },
             note = "Burning Blade Medallion" },
@@ -484,7 +491,7 @@ ns.RegisterPack({
             note = "Report to Sen'jin Village" },
         { id = "orc-2161", type = "quest", quest = 2161, phase = 5, needs = { race = "Orc" },
             note = "A Peon's Burden" },
-        { id = "train-6", type = "train", manual = true, phase = 6,
+        { id = "train-6", type = "train", phase = 6, spells = { "Arcane Shot", "Hunter's Mark" },
             note = "Train: Arcane Shot, Hunter's Mark." },
         { id = "orc-96821", type = "quest", quest = 96821, phase = 6, needs = { race = "Orc" },
             note = "Legging It" },
@@ -504,7 +511,7 @@ ns.RegisterPack({
             note = "A Solvent Spirit" },
         { id = "orc-823", type = "quest", quest = 823, phase = 6, needs = { race = "Orc" },
             note = "Report to Orgnil" },
-        { id = "train-8", type = "train", manual = true, phase = 8,
+        { id = "train-8", type = "train", phase = 8, spells = { "Concussive Shot" },
             note = "Train: Concussive Shot." },
         { id = "orc-786", type = "quest", quest = 786, phase = 8, needs = { race = "Orc" },
             note = "Thwarting Kolkar Aggression" },
@@ -534,7 +541,8 @@ ns.RegisterPack({
             note = "A Missing Hand" },
         { id = "orc-99049", type = "quest", quest = 99049, phase = 9, needs = { race = "Orc" },
             note = "Threat from Below" },
-        { id = "train-10", type = "train", manual = true, phase = 10,
+        { id = "train-10", type = "train", phase = 10,
+            spells = { "Tame Beast", "Aspect of the Hawk", "Track Humanoids" },
             note = "Train: Tame Beast, Aspect of the Hawk, pet skills, Track Humanoids." },
         { id = "orc-826", type = "quest", quest = 826, phase = 10, needs = { race = "Orc" },
             note = "Zalazane" },
@@ -546,9 +554,9 @@ ns.RegisterPack({
             note = "Beasts of Thunder Ridge" },
         { id = "orc-97282", type = "quest", quest = 97282, phase = 10, needs = { race = "Orc" },
             note = "Stormy Potential" },
-        { id = "orc-tame", type = "tame", manual = true, phase = 10, needs = { race = "Orc" },
+        { id = "orc-tame", type = "tame", phase = 10, needs = { race = "Orc" },
             note = "Do the hunter pet quests at the trainer, then tame a pet. The pet quests have no "
-                .. "IDs yet (check C19), so they are not steps." },
+                .. "IDs yet (check C19), so they are not steps. Done once you have a pet out." },
         { id = "orc-orgrimmar", type = "note", phase = 10, needs = { race = "Orc" },
             note = "First visit to Orgrimmar: take the flight path." },
         { id = "buy-small-quiver", type = "buy", item = 5439, phase = 10 },
@@ -565,7 +573,8 @@ ns.RegisterPack({
             note = "Threat from Below" },
         { id = "orc-99052", type = "quest", quest = 99052, phase = 11, needs = { race = "Orc" },
             note = "Threat from Below" },
-        { id = "train-12", type = "train", manual = true, phase = 12,
+        { id = "train-12", type = "train", phase = 12,
+            spells = { "Mend Pet", "Distracting Shot", "Wing Clip" },
             note = "Train: Mend Pet, Distracting Shot, Wing Clip." },
         { id = "orc-806", type = "quest", quest = 806, phase = 12, needs = { race = "Orc" },
             note = "Dark Storms" },

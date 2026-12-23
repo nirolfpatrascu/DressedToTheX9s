@@ -148,6 +148,16 @@ local GLOBALS = {
     { name = "SOUNDKIT.MAP_PING", sample = true },
     { name = "GameTooltip.SetItemByID" },                 -- NEW (U4): the game's item tooltip
     { name = "C_Spell.GetSpellTexture" },                 -- NEW (U5): a buff's icon on the ready check
+
+    -- Training and taming steps done by themselves (fixes for 9869ed6)
+    { name = "GetNumSpellTabs", sample = true },
+    { name = "GetSpellTabInfo" },
+    { name = "GetSpellBookItemName" },
+    { name = "C_SpellBook.GetNumSpellBookSkillLines" },
+    { name = "C_SpellBook.GetSpellBookSkillLineInfo" },
+    { name = "C_SpellBook.GetSpellBookItemName" },
+    { name = "Enum.SpellBookSpellBank.Player", sample = true },
+    { name = "UnitExists", sample = true, unit = "pet" },
 }
 
 local EVENTS = {
@@ -179,6 +189,9 @@ local EVENTS = {
     "QUEST_DATA_LOAD_RESULT",
     "UNIT_AURA",
     "PLAYER_REGEN_DISABLED", -- UNVERIFIED UI09: candidate, not confirmed in Forever
+    "SPELLS_CHANGED", -- UNVERIFIED NEW: training steps (fixes for 9869ed6)
+    "LEARNED_SPELL_IN_TAB",
+    "UNIT_PET", -- UNVERIFIED NEW: the taming step
 }
 
 -- Methods a slider (UI03) and a check box (UI10) would need
