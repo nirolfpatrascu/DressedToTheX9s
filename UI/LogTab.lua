@@ -89,7 +89,7 @@ local function FillTab()
     total:SetPoint("TOPLEFT", page, "TOPLEFT", SPACE.xs, -SPACE.xxs)
 
     local export = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
-    export:SetSize(SIZES.exportButtonWidth, SIZES.smallButtonHeight)
+    export:SetSize(SIZES.exportButtonWidth, SIZES.buttonHeight)
     export:SetPoint("TOPRIGHT", page, "TOPRIGHT", 0, 0)
     export:SetText(L.EXPORT_BUTTON)
     export:SetScript("OnClick", function()
@@ -97,7 +97,7 @@ local function FillTab()
     end)
 
     list = Widgets.CreateList(page, ROW_HEIGHT, InitRow)
-    list:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -SIZES.tabSummaryOffset)
+    list:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -SIZES.tabTopHeight)
     list:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", 0, 0)
 
     page:SetScript("OnShow", function()

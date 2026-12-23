@@ -100,6 +100,10 @@ function ns.WhatIfView.Create(parent)
 
     local list
     local hold = Widgets.CreateHoldButton(confirm, Style.TIMING.applyHold, function()
+        if InCombatLockdown() then
+            diffLine:SetText(L.WHATIF_COMBAT) -- applying would hide and move frames
+            return
+        end
         ns.WhatIf.Apply()
         confirm:Hide()
         ns.WhatIf.Start()

@@ -46,6 +46,7 @@ UI\DollView.lua
 UI\PrepTab.lua
 UI\ReadyView.lua
 UI\Toast.lua
+UI\TwinkCard.lua
 UI\Settings.lua
 Packs\Horde_Hunter_19.lua
 #@do-not-package@

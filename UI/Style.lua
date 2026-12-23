@@ -56,6 +56,7 @@ local ALPHA = {
     ghost = 0.35,
     dim = 0.4, -- a missing or skipped item's icon
     dimOverlay = 0.6, -- the grey veil over an icon when the client cannot desaturate
+    cardBackground = 0.92, -- the twink card's screen-wide background
 }
 
 local THEME_ROLES = { "title", "accent", "panelBackground", "panelBorder", "headerBackground", "rowStripe",
@@ -137,7 +138,6 @@ local Style = {
         borderWidth = 1,
         rowHeight = 18,
         buttonHeight = 22,
-        smallButtonHeight = 20,
         barHeight = 16,
         markWidth = 2,
         lineHeight = 14,
@@ -208,9 +208,7 @@ local Style = {
         tabGap = 3,
         tabTopHeight = 26,
         routeRowHeight = 20,
-        routeTopHeight = 24,
         labelTop = 5,
-        tabSummaryOffset = 22,
 
         setupLabelWidth = 180,
         setupInputWidth = 260,
@@ -262,6 +260,12 @@ local Style = {
         toastHeight = 52,
         toastIcon = 32,
         toastDefaultY = -60, -- above the guard display's default place
+        cardWidth = 680,
+        cardHeight = 460,
+        cardModelWidth = 220,
+        cardModelHeight = 330,
+        cardMaxPicks = 12,
+        cardSetButtonWidth = 140,
     },
 
     -- Every animation duration and the pulse period, in seconds. None above 1,
@@ -282,6 +286,7 @@ local Style = {
         prepRefresh = 30,
         packcheckWait = 3, -- /x9 packcheck's one wait for the requested names
         toastRetry = 1, -- how often a waiting toast looks again
+        cardFade = 0.3,
         toastAfterWarning = 1, -- a toast never follows a turn-in warning within this
     },
 }

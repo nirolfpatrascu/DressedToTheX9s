@@ -97,11 +97,21 @@ local function InitItem(row, entry)
     row:SetTag(item.status or "unknown")
 end
 
+-- Where an item comes from, in words; "source not known yet" when the pack
+-- does not say.
+local function GetSourceWords(item)
+    if not (item.source and item.source.type) then
+        return L.SOURCE_NOT_KNOWN
+    end
+    return ns.Gear.GetSourceText(item)
+end
+ns.GearTab.GetSourceWords = GetSourceWords
+
 local function InitDetail(row, entry)
     local item = entry.item
     row:SetIcon(nil)
     row:SetLeftColor(Style.COLORS.quiet)
-    local text = L.GEAR_DETAIL:format(ns.Gear.GetSourceText(item))
+    local text = L.GEAR_DETAIL:format(GetSourceWords(item))
     local cost, status = ns.Gear.GetXPCost(item)
     if cost then
         text = text .. L.GEAR_XP_COST:format(cost, L["STATUS_" .. string.upper(status or "unknown")] or L.UNKNOWN)
@@ -289,9 +299,18 @@ local function FillTab()
     end
     viewChoice:SetOptions(options)
 
+    -- The twink card opens from here, as from /x9 card.
+    local cardButton = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
+    cardButton:SetText(L.CARD_BUTTON)
+    Widgets.FitButton(cardButton, { L.CARD_BUTTON }, SIZES.viewButtonWidth)
+    cardButton:SetPoint("RIGHT", viewChoice, "LEFT", -SPACE.xs, 0)
+    cardButton:SetScript("OnClick", function()
+        ns.TwinkCard.Open()
+    end)
+
     summary = page:CreateFontString(nil, "OVERLAY", Style.FONTS.small)
     summary:SetPoint("LEFT", setChoice, "RIGHT", SPACE.s, 0)
-    summary:SetPoint("RIGHT", viewChoice, "LEFT", -SPACE.s, 0)
+    summary:SetPoint("RIGHT", cardButton, "LEFT", -SPACE.s, 0)
     summary:SetJustifyH("LEFT")
 
     list = Widgets.CreateList(page, ROW_HEIGHT, InitRow)

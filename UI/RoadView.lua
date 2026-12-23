@@ -127,7 +127,9 @@ function ns.RoadView.Create(parent)
     -- The road itself, scrolling when its lines do not fit.
     local road
     local area = Widgets.CreateScrollArea(frame, function()
-        frame:Refresh()
+        if frame:IsShown() then
+            frame:Refresh()
+        end
     end)
     if area then
         road = area.Child

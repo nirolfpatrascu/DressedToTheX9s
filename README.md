@@ -8,7 +8,12 @@ A WoW Forever addon for anyone levelling a twink: it shows how much XP you can s
 - **Turn-in warning.** When a quest's reward window opens, it previews the XP and what it does to your bar. If the turn-in would eat into your reserves or level you past your target, the Complete button is disabled until you hold a confirm button. Quests a pack lists as never to turn in get the strongest wording.
 - **Alarms.** XP gained at the target level that you did not plan, rested XP at the target level, a dungeon without a helper high enough to stop kill XP, and an addon loaded that may turn quests in by itself.
 - **XP log and export.** Every gain with its source (quest, discovery, kill, unknown), level and zone. `/x9 export` gives tab-separated text of the measured values to copy out.
-- **Packs.** A pack describes one twink plan: target level, sets, items, quests, dungeons, route steps and preparation. With a pack for your class and faction you get the Setup, Route, Gear and Prep tabs, a next-step tracker and a ledger that simulates the route's XP. Without one, the guard, the log, the turn-in warning and the alarms still work.
+- **Living XP bar.** At the target level the bar shows where your reserves begin, and a translucent "ghost" shows what a turn-in or a hovered step would add before you commit. The guard's border turns amber in the target reserve and red, with a slow pulse, in the hard reserve.
+- **Packs.** A pack describes one twink plan: target level, sets, items (with the best pick of each slot), quests, dungeons, route steps and preparation. With a pack for your class and faction you get the Setup, Route, Gear and Prep tabs, a next-step tracker and a ledger that simulates the route's XP. Without one, the guard, the log, the turn-in warning and the alarms still work.
+- **Route tab.** A road of level milestones up to your target, the step list, the ledger, and What if: tick steps off and on and see the final headroom change, with nothing saved until you hold Apply.
+- **Gear tab.** A paper doll with your character and the plan's slots around it, one button per set with a completion ring, and each slot's variants on a click. The list views by slot and by source stay.
+- **Prep tab.** A ready check with large icons that light up when ready, ending in a "Battleground ready" seal. Enchants are ticked by hand. Unknown is never shown as ready.
+- **Looks.** Three themes (Classic, Horde, Midnight), scale sliders, one switch for all animations, a compact strip in place of the guard display and the tracker, short toasts for a new piece, a finished phase or a complete set, and a twink card to screenshot.
 
 ## Commands
 
@@ -25,6 +30,12 @@ A WoW Forever addon for anyone levelling a twink: it shows how much XP you can s
 | `/x9 log clear` | Empty the XP log (type it twice within ten seconds) |
 | `/x9 export` | Open the export window |
 | `/x9 packs` | List the registered packs, the matching ones and the active one |
+| `/x9 packcheck` | Ask the game for the name of every ID in the active pack and list the ones it does not know |
+| `/x9 theme <classic\|horde\|midnight>` | Change the theme |
+| `/x9 animations on`, `/x9 animations off` | All fades, pulses and cross-fades |
+| `/x9 compact` | Switch between the compact strip and the guard display with the tracker |
+| `/x9 celebrations on`, `/x9 celebrations off` | The toasts |
+| `/x9 card` | Open the twink card (Escape closes it) |
 | `/x9 info`, `/x9 probe`, `/x9 probe missing` | Version, client build, and which parts of the game's API exist |
 | `/x9 ui` | A test page with every widget |
 
@@ -40,7 +51,7 @@ The same settings are on the addon's page under Options, AddOns.
 
 ## Packs
 
-The pack schema is in `docs/PACK-SCHEMA.md`. A pack is one Lua file under `Packs\` that calls `ns.RegisterPack`. A faulty pack is refused at load with one chat line per fault, and the guard keeps working.
+The pack schema is in `docs/PACK-SCHEMA.md`. A pack is one Lua file under `Packs\` that calls `ns.RegisterPack`. A faulty pack is refused at load with one chat line per fault, and the guard keeps working. The Hunter 19 (Horde) pack is research data that has not been checked in game yet: run `/x9 packcheck` before trusting it.
 
 ## Licence
 

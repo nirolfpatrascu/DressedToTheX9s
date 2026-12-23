@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- Themes (Classic, Horde, Midnight), scale sliders, an animations switch and a compact strip in place of the guard display and the tracker.
+- Reserve marks and an XP ghost on the guard's bar, and a border that turns amber and red near the level after the target.
+- Route tab: a road of level milestones and What if (trial skips and restores, applied with a hold).
+- Gear tab: a paper doll with set buttons and completion rings, and each slot's variants.
+- Prep tab: a ready check with a "Battleground ready" seal; enchants ticked by hand.
+- Toasts for a new piece, a finished phase and a complete set, once each, never in combat or over a warning.
+- A twink card to screenshot (`/x9 card`).
+- Pack items can name the sets they are the best pick for (`best`). The Hunter 19 (Horde) pack filled from research, with a profession route. `/x9 packcheck`.
+- `/x9 theme`, `/x9 animations`, `/x9 compact`, `/x9 celebrations`, `/x9 card`, `/x9 packcheck`.
+
 ## 0.1.0
 
 First version.

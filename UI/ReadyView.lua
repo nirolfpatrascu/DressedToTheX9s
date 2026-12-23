@@ -120,7 +120,9 @@ function ns.ReadyView.Create(parent)
 
     -- The groups scroll between the counter and the bottom.
     local area = Widgets.CreateScrollArea(frame, function()
-        frame:Refresh()
+        if frame:IsShown() then
+            frame:Refresh()
+        end
     end)
     local content
     if area then

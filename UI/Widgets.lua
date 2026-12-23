@@ -531,6 +531,8 @@ local function AddPanelLook(panel)
     end
 end
 
+Widgets.AddPanelLook = AddPanelLook -- the twink card draws its layout with it
+
 -- The panel starts hidden: show it once it is filled, so a panel that fails
 -- to build never stands empty on the screen.
 -- help = { title = text, lines = { what it does, how to move it, how to hide it } }

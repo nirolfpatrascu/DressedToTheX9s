@@ -287,6 +287,12 @@ local COMMANDS = {
     animations = RunAnimations,
     compact = RunCompact,
     celebrations = RunCelebrations,
+    card = function(option)
+        if option ~= "" then
+            return false
+        end
+        ns.TwinkCard.Open()
+    end,
     tracker = RunTracker,
 }
 

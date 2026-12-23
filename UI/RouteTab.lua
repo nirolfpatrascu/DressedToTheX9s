@@ -12,7 +12,7 @@ local Widgets = ns.Widgets
 
 local SIZES, SPACE = Style.SIZES, Style.SPACE
 local ROW_HEIGHT = SIZES.routeRowHeight
-local TOP_HEIGHT = SIZES.routeTopHeight
+local TOP_HEIGHT = SIZES.tabTopHeight
 
 local VIEWS = { "road", "steps", "ledger", "whatif" }
 
@@ -288,7 +288,7 @@ local function FillTab()
         end
         Refresh()
     end)
-    viewChoice:SetSize(SIZES.viewButtonWidth, SIZES.smallButtonHeight)
+    viewChoice:SetSize(SIZES.viewButtonWidth, SIZES.buttonHeight)
     viewChoice:SetPoint("TOPRIGHT", page, "TOPRIGHT", 0, 0)
     local options = {}
     for _, id in ipairs(VIEWS) do

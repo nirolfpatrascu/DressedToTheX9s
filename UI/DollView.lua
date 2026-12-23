@@ -12,7 +12,7 @@ local addonName, ns = ...
 local L = ns.L
 local Style = ns.Style
 local Widgets = ns.Widgets
-local SIZES, SPACE, COLORS = Style.SIZES, Style.SPACE, Style.COLORS
+local SIZES, SPACE = Style.SIZES, Style.SPACE
 
 ns.DollView = {}
 
@@ -191,7 +191,7 @@ function ns.DollView.Create(parent)
             if L.GEAR_TIERS[item.tier] then
                 table.insert(lines, L.GEAR_TIERS[item.tier])
             end
-            table.insert(lines, ns.Gear.GetSourceText(item))
+            table.insert(lines, ns.GearTab.GetSourceWords(item))
             button:SetTooltipLines(lines)
         else
             button:SetEmpty(emptyWord, emptyTexture)

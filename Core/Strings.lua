@@ -18,6 +18,7 @@ ns.L = {
         .. "/x9 reserve target <xp>, /x9 guard, /x9 lock, /x9 log clear, /x9 alarm clear, "
         .. "/x9 hold <seconds>, /x9 sound on|off, /x9 export, /x9 packs, /x9 packcheck, /x9 tracker, /x9 tracker lock, "
         .. "/x9 theme <classic|horde|midnight>, /x9 animations on|off, /x9 compact, /x9 celebrations on|off, "
+        .. "/x9 card, "
         .. "/x9 info, /x9 probe, "
         .. "/x9 probe missing, /x9 ui",
 
@@ -438,6 +439,7 @@ ns.L = {
     GEAR_NO_SLOT = "No slot",
     GEAR_STATE_TIER = "%s, %s",
     GEAR_BEST = "best",
+    SOURCE_NOT_KNOWN = "source not known yet",
     GEAR_PARTS_SEPARATOR = ", ",
     GEAR_DETAIL = "    %s",
     GEAR_XP_COST = ", costs %d XP (%s)",
@@ -548,6 +550,30 @@ ns.L = {
     SETTINGS_ANIMATIONS = "Animations",
     SETTINGS_COMPACT = "Compact mode (strip in place of guard and tracker)",
     SETTINGS_CELEBRATIONS = "Celebrations (toasts)",
+
+    -- Twink card
+    CARD_TITLE = "Twink card",
+    CARD_BUTTON = "Card",
+    CARD_LEVEL = "level %d",
+    CARD_NAME_LEVEL = "%s, %s",
+    CARD_PLAN = "Plan: %s, target level %d",
+    CARD_NO_PLAN = "No plan is active. Choose one under \"1. Plan\" on the Setup tab.",
+    CARD_NO_PLAN_TARGET = "No plan is active (target level %d). Choose one under \"1. Plan\" on the Setup tab.",
+    CARD_SET = "%s: %d/%d",
+    CARD_HEADROOM = "Headroom",
+    CARD_HEADROOM_VALUE = "%d XP: %s",
+    CARD_BAR = "%d / %d",
+    CARD_HIDDEN = "hidden",
+    CARD_TO_TARGET = "Level %d: %d XP to level %d",
+    CARD_COMPLETION = "Completion",
+    CARD_STEPS = "Steps %d of %d done",
+    CARD_GEAR = "Gear %d of %d collected",
+    CARD_READY = "Ready check %d of %d",
+    CARD_HELP = "Press your screenshot key (Print Screen unless you changed it) to save this card. Escape or a "
+        .. "click outside it closes it; it stays open during a fight until you press Escape.",
+    CARD_FOOTER = "%s %s",
+    CARD_FOOTER_DATE = ", pack data %s",
+    CARD_BLOCKED = "x9s: the card does not open while the turn-in warning shows.",
 
     -- Toasts
     TOAST_TITLE = "x9s: celebration",
