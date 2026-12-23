@@ -126,6 +126,7 @@ A list. Each item:
 | `id` | number | Required. The item ID |
 | `slot` | text | Groups the Gear tab, shown as written. Items of one slot and set are variants of each other: the first one that is not skipped is the pick |
 | `sets` | list of set IDs | Each must exist in `sets` |
+| `best` | list of set IDs | Optional, see "Additions to version 1": the sets in which this item is the best pick for its slot |
 | `tier` | text | `must`, `want` or `optional` |
 | `source` | table | Where the item comes from, see below |
 | `enchant` | table | The target enchant: `kind` (`spell` or `item`), `id` (number), `status` |
@@ -239,5 +240,23 @@ A pack is refused, and the chat names the field, when any of these is found:
 - a quest step without `quest`, or whose `quest` is not in `quests`
 - `schema` above 1
 - an `id` already used by a registered pack
+- a `best` entry that names no set, or a set that is not in the item's own `sets` (addition of 23 December 2026)
 
 Fields the schema does not name are ignored, except in `needs`.
+
+## Additions to version 1
+
+Added on 23 December 2026. The schema number stays 1: packs without these fields work exactly as before, and older versions of the addon ignore fields they do not know (see above), so a pack that uses them still loads there.
+
+### `items[].best`
+
+```lua
+{ id = 0, slot = "CHEST", sets = { "damage", "utility" }, best = { "damage" }, ... }
+```
+
+A list of set IDs: the sets in which this item is the best pick for its slot. Optional. Each entry must be a set of the pack and must also be in the item's `sets`; otherwise the pack is refused with a fault naming the entry.
+
+- The pick for a slot and set is the first item of that slot and set that is best for the set and not skipped. If there is none, it is the first item that is not skipped, as before. Skipping the best item's step therefore moves the pick to the next variant.
+- The Gear tab writes the word "best" before the state and tier of an item that is best for a set being shown, and lists best items first within a slot.
+- The item tooltip line reads "x9s: best for <set titles>, <slot>".
+- Two items may be best for the same slot and set where a slot is worn twice (two rings, two trinkets). The first one in pack order is the pick.

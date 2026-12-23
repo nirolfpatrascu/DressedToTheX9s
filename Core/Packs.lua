@@ -166,9 +166,22 @@ local function Validate(pack)
             if IsType(path, item, "table") then
                 Required(Path(path, "id"), item.id, "number")
                 Optional(Path(path, "slot"), item.slot, "string")
+                local itemSets = {}
                 if Optional(Path(path, "sets"), item.sets, "table") then
                     for setIndex, setID in ipairs(item.sets) do
                         SetID(Path(Path(path, "sets"), setIndex), setID)
+                        itemSets[setID] = true
+                    end
+                end
+                -- Addition to version 1 (23 December 2026): the sets in which
+                -- this item is the best pick for its slot.
+                if Optional(Path(path, "best"), item.best, "table") then
+                    for bestIndex, setID in ipairs(item.best) do
+                        local bestPath = Path(Path(path, "best"), bestIndex)
+                        SetID(bestPath, setID)
+                        if type(setID) == "string" and sets[setID] and not itemSets[setID] then
+                            Fault(bestPath, L.PACK_FAULT_BEST_NOT_IN_SETS:format(setID))
+                        end
                     end
                 end
                 OneOf(Path(path, "tier"), item.tier, TIERS)
@@ -532,6 +545,91 @@ function Packs.GetSpellName(spellID)
         return name
     end
     return nil
+end
+
+--------------------------------------------------------------------------------
+-- Name check (/x9 packcheck)
+--------------------------------------------------------------------------------
+
+-- Whether the client has the function that names each kind of ID. The same
+-- tests as GetItemInfo, GetQuestTitle and GetSpellName above.
+local function CanName(kind)
+    if kind == "item" then
+        return C_Item ~= nil and type(C_Item.GetItemInfo) == "function"
+    elseif kind == "quest" then
+        return C_QuestLog ~= nil and type(C_QuestLog.GetTitleForQuestID) == "function"
+    end
+    return C_Spell ~= nil and type(C_Spell.GetSpellName) == "function"
+end
+
+-- Every item, quest and spell ID of a pack, each once, in the order found:
+-- items, item enchants, prep items, item steps; quests; spell enchants, prep
+-- buffs.
+local function CollectIDs(pack)
+    local found, seen = {}, { item = {}, quest = {}, spell = {} }
+    local function Add(kind, id)
+        if type(id) == "number" and not seen[kind][id] then
+            seen[kind][id] = true
+            table.insert(found, { kind = kind, id = id })
+        end
+    end
+    for _, item in ipairs(pack.items or {}) do
+        Add("item", item.id)
+        local enchant = item.enchant
+        if enchant then
+            Add(enchant.kind == "item" and "item" or "spell", enchant.id)
+        end
+    end
+    local prep = pack.prep or {}
+    for _, listName in ipairs({ "consumables", "ammo", "petFood" }) do
+        for _, entry in ipairs(prep[listName] or {}) do
+            Add("item", entry.item)
+        end
+    end
+    for _, step in ipairs(pack.steps or {}) do
+        Add("item", step.item)
+    end
+    for questID in pairs(pack.quests or {}) do
+        Add("quest", questID)
+    end
+    for _, listName in ipairs({ "buffs", "campBuffs" }) do
+        for _, entry in ipairs(prep[listName] or {}) do
+            Add("spell", entry.spell)
+        end
+    end
+    return found
+end
+
+-- Asks the client for the name of every ID of the active pack, which also
+-- requests the data. Calls report(kind, id) for each ID it does not name.
+-- Returns the number found, the total, and a set of the kinds the client
+-- cannot name at all; or nil when no pack is active. Reads only.
+function Packs.CheckNames(report)
+    local pack = Packs.GetActive()
+    if not pack then
+        return nil
+    end
+    local named, total, unchecked = 0, 0, {}
+    for _, entry in ipairs(CollectIDs(pack)) do
+        total = total + 1
+        local name
+        if not CanName(entry.kind) then
+            unchecked[entry.kind] = true
+        elseif entry.kind == "item" then
+            local info = Packs.GetItemInfo(entry.id)
+            name = info and info.name
+        elseif entry.kind == "quest" then
+            name = Packs.GetQuestTitle(entry.id)
+        else
+            name = Packs.GetSpellName(entry.id)
+        end
+        if name then
+            named = named + 1
+        elseif report and CanName(entry.kind) then
+            report(entry.kind, entry.id)
+        end
+    end
+    return named, total, unchecked
 end
 
 -- Names arrive after a request. Calls handler() once per frame in which data

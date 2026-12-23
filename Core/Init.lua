@@ -144,6 +144,55 @@ local function RunPacks()
     end
 end
 
+-- /x9 packcheck: asks the game for the name of every ID in the active pack,
+-- waits once for the data to arrive, then prints the IDs still without a name.
+-- A second run in the session answers at once. Reads only; not in combat.
+local PACKCHECK_WAIT = 3 -- seconds: one wait for the requested names
+local packcheckTicker -- the pending wait, kept so it is never started twice
+local packcheckAsked = false -- the names were requested once this session
+
+local function ReportPackcheck()
+    packcheckTicker = nil
+    local found, total, unchecked = ns.Packs.CheckNames(function(kind, id)
+        print(L.PACKCHECK_MISSING:format(L.PACKCHECK_KINDS[kind], id))
+    end)
+    if not found then
+        print(L.PACKCHECK_NO_PACK)
+        return
+    end
+    print(L.PACKCHECK_SUMMARY:format(found, total))
+    for kind in pairs(unchecked) do
+        print(L.PACKCHECK_UNCHECKED:format(L.PACKCHECK_KINDS[kind]))
+    end
+    if found < total then
+        print(L.PACKCHECK_HINT)
+    end
+end
+
+local function RunPackcheck(option)
+    if option ~= "" then
+        return false
+    end
+    if InCombatLockdown() then
+        print(L.PACKCHECK_IN_COMBAT)
+        return
+    elseif packcheckTicker then
+        print(L.PACKCHECK_BUSY)
+        return
+    elseif not ns.Packs.GetActive() then
+        print(L.PACKCHECK_NO_PACK)
+        return
+    end
+    if packcheckAsked or not (C_Timer and C_Timer.NewTicker) then
+        ReportPackcheck()
+        return
+    end
+    packcheckAsked = true
+    local _, total = ns.Packs.CheckNames(nil) -- requests every name
+    print(L.PACKCHECK_WAITING:format(total, PACKCHECK_WAIT))
+    packcheckTicker = C_Timer.NewTicker(PACKCHECK_WAIT, ReportPackcheck, 1)
+end
+
 local function RunTracker(option)
     if option == "lock" then
         ns.Tracker.ToggleLocked()
@@ -196,6 +245,7 @@ local COMMANDS = {
         ns.ExportWindow.Open()
     end,
     packs = RunPacks,
+    packcheck = RunPackcheck,
     tracker = RunTracker,
 }
 

@@ -71,16 +71,33 @@ local function IsInSet(item, setID)
     return false
 end
 
--- The pick for a slot in a set: the first item of that slot and set, in pack
--- order, that is not skipped.
-function Gear.GetPick(slot, setID)
-    local pack = ns.Packs.GetActive()
-    for _, item in ipairs(pack and pack.items or EMPTY) do
-        if item.slot == slot and IsInSet(item, setID) and not Gear.IsSkipped(item) then
-            return item
+-- Whether the item is the best pick of its slot for the set (the item's
+-- optional `best` list). Without setID: for any set.
+function Gear.IsBest(item, setID)
+    for _, id in ipairs(item.best or EMPTY) do
+        if setID == nil or id == setID then
+            return true
         end
     end
-    return nil
+    return false
+end
+
+-- The pick for a slot in a set: the first item of that slot and set, in pack
+-- order, that is best for the set and not skipped; if there is none, the
+-- first that is not skipped. So skipping the best item's step moves the pick
+-- to the next variant.
+function Gear.GetPick(slot, setID)
+    local pack = ns.Packs.GetActive()
+    local first
+    for _, item in ipairs(pack and pack.items or EMPTY) do
+        if item.slot == slot and IsInSet(item, setID) and not Gear.IsSkipped(item) then
+            if Gear.IsBest(item, setID) then
+                return item
+            end
+            first = first or item
+        end
+    end
+    return first
 end
 
 -- The items to list for a set of set IDs (nil: every set). Without "every
@@ -107,11 +124,12 @@ function Gear.GetItems(setFilter)
     return items
 end
 
--- The titles of an item's sets, joined.
-function Gear.GetSetTitles(item)
+-- The titles of an item's sets, joined. setIDs: another list of set IDs to
+-- name instead, such as item.best.
+function Gear.GetSetTitles(item, setIDs)
     local pack = ns.Packs.GetActive()
     local titles = {}
-    for _, setID in ipairs(item.sets or EMPTY) do
+    for _, setID in ipairs(setIDs or item.sets or EMPTY) do
         for _, set in ipairs(pack and pack.sets or EMPTY) do
             if set.id == setID then
                 table.insert(titles, set.title)

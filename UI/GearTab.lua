@@ -46,14 +46,40 @@ local function InitHeader(row, entry)
     row:SetTag(nil)
 end
 
+-- Whether the item is the best pick of its slot for one of the sets shown:
+-- the sets chosen in setup, or every set.
+local function IsBestShown(item)
+    if setMode ~= "chosen" then
+        return ns.Gear.IsBest(item)
+    end
+    for setID in pairs(ns.Profile.Get().sets or {}) do
+        if ns.Gear.IsBest(item, setID) then
+            return true
+        end
+    end
+    return false
+end
+
+-- "best, missing, must": the word best when it applies, the state, the tier.
+local function GetRightText(item)
+    local parts = {}
+    if IsBestShown(item) then
+        table.insert(parts, L.GEAR_BEST)
+    end
+    table.insert(parts, L.GEAR_STATES[ns.Gear.GetItemState(item.id)])
+    if L.GEAR_TIERS[item.tier] then
+        table.insert(parts, L.GEAR_TIERS[item.tier])
+    end
+    return table.concat(parts, L.GEAR_PARTS_SEPARATOR)
+end
+
 local function InitItem(row, entry)
     local item = entry.item
     local info = ns.Packs.GetItemInfo(item.id)
     row:SetIcon(info and info.icon or nil)
     row:SetLeftColor(info and GetQualityColor(info.quality) or nil)
     row:SetLeft(info and info.name or L.ITEM_ID:format(item.id))
-    local state = ns.Gear.GetItemState(item.id)
-    row:SetRight(L.GEAR_STATE_TIER:format(L.GEAR_STATES[state], L.GEAR_TIERS[item.tier] or ""))
+    row:SetRight(GetRightText(item))
     row:SetTag(item.status or "unknown")
 end
 
@@ -86,7 +112,8 @@ local function AddItem(entries, item)
     table.insert(entries, { kind = "detail", item = item })
 end
 
--- One group per slot, in the order slots first appear in the pack.
+-- One group per slot, in the order slots first appear in the pack. Within a
+-- slot, items that are best for a shown set come first, then pack order.
 local function BuildBySlot(pack, items)
     local listed = {}
     for _, item in ipairs(items) do
@@ -98,9 +125,11 @@ local function BuildBySlot(pack, items)
         if not seenSlots[slot] then
             seenSlots[slot] = true
             local group = {}
-            for _, item in ipairs(pack.items) do
-                if (item.slot or "") == slot and listed[item] then
-                    table.insert(group, item)
+            for _, wantBest in ipairs({ true, false }) do
+                for _, item in ipairs(pack.items) do
+                    if (item.slot or "") == slot and listed[item] and IsBestShown(item) == wantBest then
+                        table.insert(group, item)
+                    end
                 end
             end
             if #group > 0 then
@@ -234,16 +263,21 @@ end
 -- Tooltip
 --------------------------------------------------------------------------------
 
--- "x9s: <sets>, <slot>" for a pack item, else nil.
+-- "x9s: <sets>, <slot>" for a pack item, "x9s: best for <sets>, <slot>" when
+-- it is the best pick of a set, else nil.
 local function GetTooltipText(itemID)
     local item = ns.Gear.FindItem(itemID)
     if not item then
         return nil
     end
     local parts = {}
-    local sets = ns.Gear.GetSetTitles(item)
-    if sets ~= "" then
-        table.insert(parts, sets)
+    if ns.Gear.IsBest(item) then
+        table.insert(parts, L.TOOLTIP_BEST:format(ns.Gear.GetSetTitles(item, item.best)))
+    else
+        local sets = ns.Gear.GetSetTitles(item)
+        if sets ~= "" then
+            table.insert(parts, sets)
+        end
     end
     if item.slot then
         table.insert(parts, item.slot)

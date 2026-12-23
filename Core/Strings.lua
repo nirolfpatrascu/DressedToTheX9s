@@ -16,7 +16,7 @@ ns.L = {
     INFO_PROJECT = "WOW_PROJECT_ID: %s",
     USAGE = "Commands: /x9, /x9 target <level>, /x9 target off, /x9 reserve hard <xp>, "
         .. "/x9 reserve target <xp>, /x9 guard, /x9 lock, /x9 log clear, /x9 alarm clear, "
-        .. "/x9 hold <seconds>, /x9 sound on|off, /x9 export, /x9 packs, /x9 tracker, /x9 tracker lock, "
+        .. "/x9 hold <seconds>, /x9 sound on|off, /x9 export, /x9 packs, /x9 packcheck, /x9 tracker, /x9 tracker lock, "
         .. "/x9 info, /x9 probe, "
         .. "/x9 probe missing, /x9 ui",
 
@@ -185,6 +185,15 @@ ns.L = {
     PACKS_ACTIVE_LINE = "Active pack: %s.",
     PACKS_NO_ACTIVE = "No active pack. The guard works on its own.",
     PACKS_REFUSED = "Packs refused at load: %d. Their faults were printed after login.",
+    PACKCHECK_IN_COMBAT = "x9s: /x9 packcheck does not run in combat. Try again after the fight.",
+    PACKCHECK_NO_PACK = "x9s: no pack is active, so there is nothing to check.",
+    PACKCHECK_WAITING = "x9s: asking the game for %d names. The result follows in %d seconds.",
+    PACKCHECK_BUSY = "x9s: the pack check is already waiting for the game.",
+    PACKCHECK_MISSING = "x9s: %s %d has no name in this client.",
+    PACKCHECK_SUMMARY = "x9s: %d of %d names found.",
+    PACKCHECK_UNCHECKED = "x9s: this client cannot name any %s, so those IDs were not checked.",
+    PACKCHECK_HINT = "x9s: a missing name can also mean the data has not loaded yet. Run /x9 packcheck again to be sure.",
+    PACKCHECK_KINDS = { item = "item", quest = "quest", spell = "spell" },
     PACK_REFUSED = "x9s: pack %s refused: %s",
     PACK_NO_ID = "without an id",
     PACK_FAULT = "%s %s",
@@ -196,6 +205,7 @@ ns.L = {
     PACK_FAULT_DUPLICATE = "repeats the step ID '%s'",
     PACK_FAULT_NO_STEP = "names the step '%s', which does not exist",
     PACK_FAULT_NO_SET = "names the set '%s', which does not exist",
+    PACK_FAULT_BEST_NOT_IN_SETS = "names the set '%s', which is not in the item's sets",
     PACK_FAULT_NO_QUEST = "names quest %d, which is not in quests",
     PACK_FAULT_NO_SPEC = "names the spec '%s', which is not in specs",
     PACK_FAULT_SCHEMA = "is %d, newer than this version of the addon reads (%d)",
@@ -353,6 +363,8 @@ ns.L = {
     GEAR_SUMMARY = "%d of %d collected",
     GEAR_NO_SLOT = "No slot",
     GEAR_STATE_TIER = "%s, %s",
+    GEAR_BEST = "best",
+    GEAR_PARTS_SEPARATOR = ", ",
     GEAR_DETAIL = "    %s",
     GEAR_XP_COST = ", costs %d XP (%s)",
     GEAR_ENCHANT = "Enchant: %s (%s)",
@@ -384,6 +396,7 @@ ns.L = {
     },
     SPELL_ID = "spell %d",
     TOOLTIP_LINE = "x9s: %s",
+    TOOLTIP_BEST = "best for %s",
     TOOLTIP_SEPARATOR = ", ",
 
     -- Prep tab

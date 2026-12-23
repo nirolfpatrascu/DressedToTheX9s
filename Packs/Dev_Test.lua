@@ -36,6 +36,9 @@ local NEVER_QUEST_ID = nil
 -- An item you can buy or loot. Put one in the first slot of your backpack:
 -- /dump C_Container.GetContainerItemID(0, 1)
 local ITEM_ID = nil
+-- true marks that item as the best pick of its slot for the dev set (the
+-- item's `best` field). Leave nil for a plain item.
+local ITEM_BEST = nil
 
 -- An area you have not discovered yet. Before you walk in, with its name in
 -- place of NAME: /run for id = 1, 20000 do if C_Map.GetAreaInfo(id) == "NAME" then print(id) end end
@@ -103,7 +106,7 @@ if QUEST_ID then
 end
 if ITEM_ID then
     table.insert(pack.items, { id = ITEM_ID, slot = "TEST", sets = { "dev" }, tier = "must",
-        source = { type = "vendor" }, status = "unknown" })
+        best = ITEM_BEST and { "dev" } or nil, source = { type = "vendor" }, status = "unknown" })
     item = AddStep({ id = "dev-item", type = "item", item = ITEM_ID })
 end
 AddStep({ id = "dev-note", type = "note", note = "Dev test: press Done.", after = { quest or item } })
