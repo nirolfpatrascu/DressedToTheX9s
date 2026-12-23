@@ -17,7 +17,7 @@ ns.L = {
     USAGE = "Commands: /x9, /x9 target <level>, /x9 target off, /x9 reserve hard <xp>, "
         .. "/x9 reserve target <xp>, /x9 guard, /x9 lock, /x9 log clear, /x9 alarm clear, "
         .. "/x9 hold <seconds>, /x9 sound on|off, /x9 export, /x9 packs, /x9 packcheck, /x9 tracker, /x9 tracker lock, "
-        .. "/x9 theme <classic|horde|midnight>, /x9 animations on|off, /x9 compact, "
+        .. "/x9 theme <classic|horde|midnight>, /x9 animations on|off, /x9 compact, /x9 celebrations on|off, "
         .. "/x9 info, /x9 probe, "
         .. "/x9 probe missing, /x9 ui",
 
@@ -50,6 +50,8 @@ ns.L = {
     ANIMATIONS_OFF = "Animations are off: everything shows in its final state at once.",
     COMPACT_ON = "Compact mode is on: the strip replaces the guard display and the tracker.",
     COMPACT_OFF = "Compact mode is off: the guard display and the tracker are back.",
+    CELEBRATIONS_ON = "Celebrations are on: small toasts for new pieces, finished phases and complete sets.",
+    CELEBRATIONS_OFF = "Celebrations are off. Moments are still recorded, so none is replayed later.",
 
     -- /x9 probe
     PROBE_IN_COMBAT = "The probe does not run in combat. Try again after the fight.",
@@ -506,6 +508,23 @@ ns.L = {
     PREP_BUFF_TIME = "active, %d min left",
     PREP_MARK_DONE = "[x] %s",
     PREP_MARK_OPEN = "[ ] %s",
+    PREP_VIEWS = { ready = "Ready check", list = "List" },
+    READY_COUNTER = "%d of %d ready",
+    READY_UNKNOWN_COUNT = ", %d unknown",
+    READY_COUNT = "%d/%d",
+    READY_MINUTES = "%d min",
+    READY_UNKNOWN_MARK = "?",
+    READY_ENCHANTS = "Enchants (ticked by you)",
+    READY_PROFESSIONS = "Professions (not required)",
+    READY_PROFESSION = "%s: %s",
+    READY_TICKED = "ticked by you",
+    READY_ITEM_MISSING = "item missing",
+    READY_ENCHANT_NAME = "%s: enchant",
+    READY_MISSING = "Missing: %s",
+    READY_MISSING_ROW = "%s %s",
+    READY_MORE = "+%d",
+    READY_SEAL = "Battleground ready",
+    READY_SEAL_MARKED = "[x] Battleground ready",
     PREP_REMINDER_TITLE = "x9s: before you enter",
     PREP_REMINDER_HELP = {
         "Lists what your Prep tab still misses when a battleground queue is ready.",
@@ -528,6 +547,20 @@ ns.L = {
     SETTINGS_THEME = "Theme",
     SETTINGS_ANIMATIONS = "Animations",
     SETTINGS_COMPACT = "Compact mode (strip in place of guard and tracker)",
+    SETTINGS_CELEBRATIONS = "Celebrations (toasts)",
+
+    -- Toasts
+    TOAST_TITLE = "x9s: celebration",
+    TOAST_HELP = {
+        "Announces a new piece of your plan's gear, a finished level phase or a complete set, once.",
+        "Drag it to move it.",
+        "Click it to close it. /x9 celebrations off stops them.",
+    },
+    TOAST_PIECE = "New piece",
+    TOAST_PIECES = "%d new pieces",
+    TOAST_PHASE = "Level %d phase finished",
+    TOAST_PHASE_DETAIL = "%d of %d steps closed",
+    TOAST_SET = "Set complete",
     SETTINGS_NO_EDIT = "Number fields cannot be built in this client. Use the /x9 commands for numbers.",
     SETTINGS_RESTORE_SKIPPED = "Restore all skipped steps",
     SETTINGS_RESTORED = "x9s: %d skipped steps restored.",

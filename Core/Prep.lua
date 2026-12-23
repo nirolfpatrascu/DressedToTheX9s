@@ -191,6 +191,91 @@ function Prep.HasPrep()
 end
 
 --------------------------------------------------------------------------------
+-- Enchants and readiness
+--------------------------------------------------------------------------------
+
+-- Nothing verified in Forever tells which enchant a worn item carries, so
+-- enchant rows are ticked by the player. The ticks are saved per character
+-- and pack in ns.charDB.prepManual[packID].enchants[itemID].
+local function GetManualEnchants(create)
+    local pack = ns.Packs.GetActive()
+    if not (pack and ns.charDB) then
+        return EMPTY
+    end
+    if not create then
+        local manual = ns.charDB.prepManual and ns.charDB.prepManual[pack.id]
+        return manual and manual.enchants or EMPTY
+    end
+    ns.charDB.prepManual = ns.charDB.prepManual or {}
+    ns.charDB.prepManual[pack.id] = ns.charDB.prepManual[pack.id] or {}
+    ns.charDB.prepManual[pack.id].enchants = ns.charDB.prepManual[pack.id].enchants or {}
+    return ns.charDB.prepManual[pack.id].enchants
+end
+
+local HAVE = { equipped = true, owned = true, bank = true }
+
+-- One row per pack item that has an enchant and is the pick of its slot in a
+-- set the player wants: { list = "enchants", item, enchant, collected (the
+-- item is equipped, in the bags or in the bank), ticked, done }. A row is
+-- done only when the item is collected and the player ticked it.
+function Prep.GetEnchants()
+    local pack = ns.Packs.GetActive()
+    local wanted = ns.Profile.Get().sets or EMPTY
+    local ticks = GetManualEnchants(false)
+    local rows, seen = {}, {}
+    for _, item in ipairs(pack and pack.items or EMPTY) do
+        if item.enchant and not seen[item.id] then
+            for setID in pairs(wanted) do
+                if not seen[item.id] and ns.Gear.GetPick(item.slot, setID) == item then
+                    seen[item.id] = true
+                    local collected = HAVE[ns.Gear.GetItemState(item.id)] == true
+                    local ticked = ticks[item.id] == true
+                    table.insert(rows, { list = "enchants", item = item.id, enchant = item.enchant,
+                        collected = collected, ticked = ticked, done = collected and ticked })
+                end
+            end
+        end
+    end
+    return rows
+end
+
+-- Ticks or unticks an enchant row. The tick stays until the player removes it.
+function Prep.SetEnchantDone(itemID, on)
+    GetManualEnchants(true)[itemID] = on and true or nil
+    Notify(changeHandlers)
+end
+
+-- How ready the checklist is: required (rows), ready (rows done), unknown
+-- (rows the client could not read), open (the rows not ready) and allReady.
+-- Required: every row of the item and buff lists, and the enchant rows.
+-- Profession targets are shown but not required. A row is ready only when
+-- the client said so or the player ticked it; unknown is never ready.
+function Prep.GetReadiness()
+    local result = { required = 0, ready = 0, unknown = 0, open = {} }
+    local function Count(row)
+        result.required = result.required + 1
+        if row.done then
+            result.ready = result.ready + 1
+        else
+            table.insert(result.open, row)
+            if (row.item and row.have == nil and row.list ~= "enchants") or (row.spell and row.active == nil) then
+                result.unknown = result.unknown + 1
+            end
+        end
+    end
+    for _, listName in ipairs(Prep.LISTS) do
+        for _, row in ipairs(Prep.GetList(listName)) do
+            Count(row)
+        end
+    end
+    for _, row in ipairs(Prep.GetEnchants()) do
+        Count(row)
+    end
+    result.allReady = result.required > 0 and result.ready == result.required
+    return result
+end
+
+--------------------------------------------------------------------------------
 -- Queue
 --------------------------------------------------------------------------------
 

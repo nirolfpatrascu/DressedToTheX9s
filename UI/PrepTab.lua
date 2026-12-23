@@ -1,5 +1,7 @@
--- Fills the Prep tab: profession targets and the checklist of consumables,
--- ammunition, pet food, buffs and camp buffs. Shows a small reminder when a
+-- Fills the Prep tab and owns its page. A view choice switches between the
+-- Ready check (UI\ReadyView.lua, the default) and the List: profession
+-- targets and the checklist of consumables, ammunition, pet food, buffs and
+-- camp buffs. The chosen view is saved. Shows a small reminder when a
 -- battleground queue is ready while checklist rows are open.
 
 local addonName, ns = ...
@@ -16,11 +18,17 @@ local REMINDER_MAX_LINES = SIZES.reminderMaxLines
 local PADDING = SPACE.s
 local SECONDS_PER_MINUTE = 60
 
-local page, list
+local VIEWS = { "ready", "list" }
+local TOP_HEIGHT = SIZES.tabTopHeight
+
+local page, list, viewChoice, readyView
 local tried = false
 local isOpen = false
 local ticker
 local reminder
+local view = "ready"
+
+ns.PrepTab = {}
 
 --------------------------------------------------------------------------------
 -- Rows
@@ -47,6 +55,9 @@ local function Describe(row)
     end
     return name, L.PREP_BUFF_ON
 end
+
+-- The ready check names its open rows with the same words.
+ns.PrepTab.Describe = Describe
 
 local function InitHeader(row, entry)
     row:SetHeader(true)
@@ -114,16 +125,42 @@ local function Refresh()
         return
     end
     local pack = ns.Packs.GetActive()
-    local empty = not pack or not ns.Prep.HasPrep()
+    local empty = not pack or (not ns.Prep.HasPrep() and #ns.Prep.GetEnchants() == 0)
     page.Placeholder:SetText(pack and L.PREP_EMPTY or L.PREP_NO_PACK)
     if empty then
         page.Placeholder:Show()
         list:Hide()
+        viewChoice:Hide()
+        if readyView then
+            readyView:Hide()
+        end
         return
     end
     page.Placeholder:Hide()
+    viewChoice:Show()
+    viewChoice:SetValue(view)
+    if view == "ready" and readyView then
+        list:Hide()
+        readyView:Show()
+        readyView:Refresh()
+        return
+    end
+    if readyView then
+        readyView:Hide()
+    end
     list:Show()
     list:SetData(BuildEntries())
+end
+
+-- The saved view, or the ready check.
+local function GetSavedView()
+    local saved = Widgets.GetSaved("mainWindow").prepView
+    for _, id in ipairs(VIEWS) do
+        if id == saved then
+            return id
+        end
+    end
+    return "ready"
 end
 
 local function StopTicker()
@@ -143,9 +180,36 @@ local function FillTab()
     end
 
     page = ns.MainWindow.GetTabFrame("prep")
+
+    viewChoice = Widgets.CreateChoiceButton(page, function(value)
+        view = value
+        Widgets.GetSaved("mainWindow").prepView = value
+        Refresh()
+    end)
+    viewChoice:SetSize(SIZES.viewButtonWidth, SIZES.buttonHeight)
+    viewChoice:SetPoint("TOPRIGHT", page, "TOPRIGHT", 0, 0)
+    local options = {}
+    for _, id in ipairs(VIEWS) do
+        table.insert(options, { value = id, text = L.PREP_VIEWS[id] })
+    end
+    viewChoice:SetOptions(options)
+    Widgets.FitButton(viewChoice, { L.PREP_VIEWS.ready, L.PREP_VIEWS.list }, SIZES.holdButtonWidth)
+
     list = Widgets.CreateList(page, ROW_HEIGHT, InitRow)
-    list:SetPoint("TOPLEFT", page, "TOPLEFT", 0, 0)
+    list:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -TOP_HEIGHT)
     list:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", 0, 0)
+
+    -- The ready check, of its own file, built now that every file is loaded.
+    readyView = ns.ReadyView and ns.ReadyView.Create(page)
+    if readyView then
+        readyView:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -TOP_HEIGHT)
+        readyView:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", 0, 0)
+        readyView:Hide()
+    end
+    view = GetSavedView()
+    if view == "ready" and not readyView then
+        view = "list"
+    end
 
     page:SetScript("OnShow", function()
         isOpen = true

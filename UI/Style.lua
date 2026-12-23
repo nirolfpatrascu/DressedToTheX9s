@@ -252,6 +252,16 @@ local Style = {
         dollModelHeight = 200,
         dollColumnRows = 6,
         dollRightWidth = 252,
+        readyCellWidth = 64,
+        readyCellHeight = 58,
+        readyHeaderHeight = 18,
+        readyBottomHeight = 40,
+        sealWidth = 240,
+        sealHeight = 36,
+        toastWidth = 280,
+        toastHeight = 52,
+        toastIcon = 32,
+        toastDefaultY = -60, -- above the guard display's default place
     },
 
     -- Every animation duration and the pulse period, in seconds. None above 1,
@@ -271,6 +281,8 @@ local Style = {
         widgetPageHold = 1.5,
         prepRefresh = 30,
         packcheckWait = 3, -- /x9 packcheck's one wait for the requested names
+        toastRetry = 1, -- how often a waiting toast looks again
+        toastAfterWarning = 1, -- a toast never follows a turn-in warning within this
     },
 }
 ns.Style = Style
@@ -375,6 +387,9 @@ ns.On("ADDON_LOADED", function(_, loadedAddon)
     ns.db.ui = ns.db.ui or {}
     if ns.db.ui.animations == nil then
         ns.db.ui.animations = true
+    end
+    if ns.db.ui.celebrations == nil then
+        ns.db.ui.celebrations = true
     end
     if not THEMES[ns.db.ui.theme or ""] then
         ns.db.ui.theme = "classic"

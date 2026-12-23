@@ -116,6 +116,11 @@ local function BuildCanvas()
     AddChoice(L.SETTINGS_COMPACT, Widgets.IsCompact, function(value)
         Widgets.SetCompact(value)
     end)
+    AddChoice(L.SETTINGS_CELEBRATIONS, function()
+        return ns.db.ui.celebrations ~= false
+    end, function(value)
+        ns.db.ui.celebrations = value
+    end)
     AddScale(L.SETTINGS_WINDOW_SCALE, "mainWindow")
 
     local guard = ns.XPGuard.GetSettings

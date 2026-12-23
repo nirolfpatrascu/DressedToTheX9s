@@ -27,6 +27,7 @@ Core\WhatIf.lua
 Core\Detect.lua
 Core\Gear.lua
 Core\Prep.lua
+Core\Celebrate.lua
 UI\Style.lua
 UI\Widgets.lua
 UI\MainWindow.lua
@@ -43,6 +44,8 @@ UI\WhatIfView.lua
 UI\GearTab.lua
 UI\DollView.lua
 UI\PrepTab.lua
+UI\ReadyView.lua
+UI\Toast.lua
 UI\Settings.lua
 Packs\Horde_Hunter_19.lua
 #@do-not-package@

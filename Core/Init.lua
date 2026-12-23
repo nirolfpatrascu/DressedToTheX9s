@@ -221,6 +221,15 @@ local function RunCompact(option)
     ns.Widgets.SetCompact(on)
 end
 
+local function RunCelebrations(option)
+    if option ~= "on" and option ~= "off" then
+        return false
+    end
+    ns.db.ui = ns.db.ui or {}
+    ns.db.ui.celebrations = option == "on"
+    ReportSwitch(option == "on", L.CELEBRATIONS_ON, L.CELEBRATIONS_OFF)
+end
+
 local function RunTracker(option)
     if option == "lock" then
         ns.Tracker.ToggleLocked()
@@ -277,6 +286,7 @@ local COMMANDS = {
     theme = RunTheme,
     animations = RunAnimations,
     compact = RunCompact,
+    celebrations = RunCelebrations,
     tracker = RunTracker,
 }
 
