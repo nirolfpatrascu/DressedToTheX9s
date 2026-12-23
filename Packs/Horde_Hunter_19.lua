@@ -20,6 +20,7 @@ ns.RegisterPack({
     sets = {
         { id = "damage", title = "Max damage" },
         { id = "flag", title = "Flag carrying" },
+        { id = "utility", title = "Utility and sustain" },
     },
 
     xpPerLevel = {},
