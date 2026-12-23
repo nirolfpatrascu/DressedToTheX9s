@@ -48,6 +48,7 @@ ns.L = {
     PROBE_LINE_SAMPLE = "%s: %s [%s]",
     PROBE_CALL_FAILED = "call failed: %s",
     PROBE_TEMPLATE = "%s (%s)",
+    PROBE_ATLAS = "atlas %s",
     PROBE_PART = "%s.%s",
     PROBE_SUMMARY = "Probe: %d checked, %d exist, %d missing.",
 

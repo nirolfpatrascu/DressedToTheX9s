@@ -132,6 +132,18 @@ local GLOBALS = {
 
     -- Fixes after the first in-game test
     { name = "geterrorhandler" },
+
+    -- UNVERIFIED UI04, UI06, UI08, UI11: candidates, not confirmed in Forever
+    { name = "GetInventorySlotInfo" },                    -- UI08 doll slots
+    { name = "UnitName", sample = true, unit = "player" }, -- UI11 card name
+    { name = "GameFontNormalLarge" },                     -- UI04 larger fonts
+    { name = "GameFontHighlightLarge" },
+    { name = "GameFontNormalHuge" },
+    { name = "SOUNDKIT.UI_EPICLOOT_TOAST", sample = true }, -- UI06 toast sound
+    { name = "SOUNDKIT.UI_LEGENDARY_LOOT_TOAST", sample = true },
+    { name = "SOUNDKIT.IG_QUEST_LIST_COMPLETE", sample = true },
+    { name = "SOUNDKIT.READY_CHECK", sample = true },     -- UI06 seal sound
+    { name = "SOUNDKIT.ACHIEVEMENT_MENU_OPEN", sample = true },
 }
 
 local EVENTS = {
@@ -162,7 +174,12 @@ local EVENTS = {
     "BANKFRAME_CLOSED",
     "QUEST_DATA_LOAD_RESULT",
     "UNIT_AURA",
+    "PLAYER_REGEN_DISABLED", -- UNVERIFIED UI09: candidate, not confirmed in Forever
 }
+
+-- Methods a slider (UI03) and a check box (UI10) would need
+local SLIDER_PARTS = { "SetMinMaxValues", "SetValueStep", "SetObeyStepOnDrag", "SetValue", "GetValue" }
+local CHECK_PARTS = { "SetChecked", "GetChecked" }
 
 -- parts: child keys and methods the windows use on a frame of that template
 local TEMPLATES = {
@@ -175,6 +192,24 @@ local TEMPLATES = {
     { type = "Frame", name = "WowScrollBoxList", parts = { "SetDataProvider" } },
     { type = "Frame", name = "BackdropTemplate", parts = { "SetBackdrop" } },
     { type = "EventFrame", name = "MinimalScrollBar" },
+
+    -- UNVERIFIED UI03: candidates, not confirmed in Forever (sliders)
+    { type = "Slider", name = "OptionsSliderTemplate", parts = SLIDER_PARTS },
+    { type = "Slider", name = "UISliderTemplate", parts = SLIDER_PARTS },
+    { type = "Slider", name = "HorizontalSliderTemplate", parts = SLIDER_PARTS },
+    -- UNVERIFIED UI10: candidates, not confirmed in Forever (check boxes)
+    { type = "CheckButton", name = "UICheckButtonTemplate", parts = CHECK_PARTS },
+    { type = "CheckButton", name = "InterfaceOptionsCheckButtonTemplate", parts = CHECK_PARTS },
+    { type = "CheckButton", name = "ChatConfigCheckButtonTemplate", parts = CHECK_PARTS },
+}
+
+-- UNVERIFIED UI05: candidates, not confirmed in Forever. Each is checked with
+-- C_Texture.GetAtlasInfo(name) ~= nil.
+local ATLASES = {
+    "common-icon-checkmark", "UI-LFG-ReadyMark", "checkmark-minimal", -- check mark
+    "loottoast-glow", "bags-glow-white", "GarrLanding-CircleGlow",    -- glow
+    "UI-Achievement-Shield", "AchievementTitle", "honorsystem-icon-prestige-9", -- seal
+    "Garr_Lock", "Forge-Lock", "AdventureMapIcon-Lock",                -- lock
 }
 
 -- Methods of the object that CreateScrollBoxListLinearView returns
@@ -187,6 +222,18 @@ local VIEW_PARTS = { "SetElementExtent", "SetElementInitializer" }
 -- extra: tested where they are used. Without them a window still works.
 -- edit:  the edit boxes and scroll frames without a template. Windows that
 --        use them check this group before they open.
+-- motion, art, model: animation, texture and model methods of the U sprints,
+--        each tested where it is used, with a fallback.
+
+-- An animation group on the test frame, or nil when the client has none.
+local function CreateTestAnimationGroup(frame)
+    if not (frame and frame.CreateAnimationGroup) then
+        return nil
+    end
+    local created, group = pcall(frame.CreateAnimationGroup, frame)
+    return created and group or nil
+end
+
 local WIDGET_METHODS = {
     {
         name = "Frame",
@@ -244,6 +291,58 @@ local WIDGET_METHODS = {
         methods = { "SetScrollChild", "EnableMouseWheel", "GetVerticalScroll",
             "GetVerticalScrollRange", "SetVerticalScroll" },
         create = function(frame) return CreateFrame("ScrollFrame", nil, frame) end,
+    },
+
+    -- UNVERIFIED UI01, UI02, UI07, UI13: candidates, not confirmed in Forever.
+    -- Every creation goes through pcall and returns nil when it fails.
+    {
+        name = "Frame",
+        group = "motion",
+        methods = { "CreateAnimationGroup" },
+        create = function(frame) return frame end,
+    },
+    {
+        name = "AnimationGroup",
+        group = "motion",
+        methods = { "CreateAnimation", "SetLooping", "Play", "Stop", "IsPlaying", "SetScript" },
+        create = function(frame) return CreateTestAnimationGroup(frame) end,
+    },
+    {
+        name = "Alpha",
+        group = "motion",
+        methods = { "SetFromAlpha", "SetToAlpha", "SetDuration" },
+        create = function(frame)
+            local group = CreateTestAnimationGroup(frame)
+            if not (group and group.CreateAnimation) then
+                return nil
+            end
+            local created, animation = pcall(group.CreateAnimation, group, "Alpha")
+            return created and animation or nil
+        end,
+    },
+    {
+        name = "Frame",
+        group = "art",
+        methods = { "SetAlpha", "SetAllPoints" },
+        create = function(frame) return frame end,
+    },
+    {
+        name = "Texture",
+        group = "art",
+        methods = { "SetAlpha", "SetVertexColor", "SetDesaturated", "SetBlendMode", "SetTexCoord", "SetAtlas" },
+        create = function(frame) return frame:CreateTexture(nil, "ARTWORK") end,
+    },
+    {
+        name = "PlayerModel",
+        group = "model",
+        methods = { "SetUnit", "SetPortraitZoom", "SetCamDistanceScale", "SetFacing" },
+        create = function(frame)
+            local created, model = pcall(CreateFrame, "PlayerModel", nil, frame)
+            if created and model and model.Hide then
+                model:Hide()
+            end
+            return created and model or nil
+        end,
     },
 }
 
@@ -321,6 +420,16 @@ local function CheckTemplate(entry)
     return true, created
 end
 
+-- Whether the client knows an atlas name. GetAtlasInfo exists in build 71427;
+-- pcall in case a name makes it raise an error.
+local function CheckAtlas(name)
+    if not (C_Texture and C_Texture.GetAtlasInfo) then
+        return false
+    end
+    local called, info = pcall(C_Texture.GetAtlasInfo, name)
+    return called and info ~= nil
+end
+
 -- Calls report(name, exists) for each child key or method.
 local function CheckParts(report, name, object, parts)
     for _, part in ipairs(parts) do
@@ -392,6 +501,10 @@ function ns.RunProbe(onlyMissing)
     CheckParts(Report, "CreateScrollBoxListLinearView", view, VIEW_PARTS)
 
     ns.CheckWidgetMethods(Report)
+
+    for _, atlas in ipairs(ATLASES) do
+        Report(L.PROBE_ATLAS:format(atlas), CheckAtlas(atlas))
+    end
 
     local summary = L.PROBE_SUMMARY:format(existing + missing, existing, missing)
     print(summary)
