@@ -1,6 +1,6 @@
 -- The next-step tracker: a small panel, by default under the guard display,
--- that shows the current route step, what it gives and what it does to the
--- XP bar, with Skip and Done buttons. Hidden while no pack is active, while
+-- that shows the current route step, its note, what it gives and what it does
+-- to the XP bar, with Skip and Done buttons. Hidden while no pack is active, while
 -- the active pack's route has no steps, and while compact mode is on.
 -- Long lines wrap (up to trackerMaxLines each, empty ones left out) and the
 -- panel grows to fit, outside combat; hovering the panel shows the full text.
@@ -25,7 +25,7 @@ local GAP = Style.SPACE.xs
 local LINE_GAP = Style.SPACE.xxs
 local BUTTON_HEIGHT = Style.SIZES.buttonHeight
 local BUTTON_WIDTH = Style.SIZES.viewButtonWidth
-local LINES = { "What", "Where", "Why", "XP", "Also", "Next" } -- under the title
+local LINES = { "What", "Note", "Where", "Why", "XP", "Also", "Next" } -- under the title
 local MAX_ALSO = 2
 local DEFAULT_Y = Style.SIZES.trackerDefaultY
 
@@ -152,7 +152,9 @@ local function CreateTracker()
     for _, key in ipairs(LINES) do
         local font = key == "What" and Style.FONTS.body or Style.FONTS.small
         local line = frame:CreateFontString(nil, "OVERLAY", font)
-        if key ~= "What" then
+        if key == "Note" then
+            Widgets.PaintText(line, "quiet")
+        elseif key ~= "What" then
             Widgets.PaintText(line, "title")
         end
         line:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING, FIRST_LINE_Y)
@@ -243,6 +245,10 @@ local function FillText()
             text = L.TRACKER_STATE:format(text, L.STEP_STATES[state])
         end
         panel.What:SetText(text)
+        local note = ns.Route.GetStepNote(step)
+        if note then
+            panel.Note:SetText(L.STEP_NOTE:format(note))
+        end
         local where = Tracker.GetWhere(step, pack)
         if where then
             panel.Where:SetText(L.TRACKER_WHERE:format(where))

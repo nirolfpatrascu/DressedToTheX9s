@@ -382,6 +382,8 @@ ns.L = {
     -- The view button names the view a click switches to.
     ROUTE_VIEWS = { road = "Show road", steps = "Show steps", ledger = "Show ledger", whatif = "Show what if" },
     STEP_NEXT = "next",
+    STEP_NOTE = "Note: %s",
+    ROUTE_TIP_STATE = "State: %s",
     LEDGER_EMPTY = "No open step of the route carries XP.",
     LEDGER_SUMMARY = "The route ends at level %d with %d XP in the bar.",
     LEDGER_SUMMARY_UNKNOWN = "Where the route ends is unknown: a value is missing.",

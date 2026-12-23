@@ -114,6 +114,26 @@ local function ShowStepGhost(item)
     end
 end
 
+-- A step row's tooltip: the whole step text, its state and its note. A
+-- header or a filler row has none. Not in combat. AddLine's wrap is
+-- UNVERIFIED NEW (see UI\Widgets.lua); without it the tooltip is wider.
+local function ShowStepTooltip(row)
+    local item = row.x9Item
+    local step = item and (item.step or (item.row and not item.row.filler and item.row.step))
+    if not step or InCombatLockdown() or not (GameTooltip and GameTooltip.SetOwner and GameTooltip.AddLine) then
+        return
+    end
+    local body, quiet = Style.COLORS.body, Style.COLORS.quiet
+    GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+    GameTooltip:SetText((ns.Route.GetStepText(step)))
+    GameTooltip:AddLine(L.ROUTE_TIP_STATE:format(L.STEP_STATES[ns.Route.GetState(step)]), body.r, body.g, body.b)
+    local note = ns.Route.GetStepNote(step)
+    if note then
+        GameTooltip:AddLine(L.STEP_NOTE:format(note), quiet.r, quiet.g, quiet.b, true)
+    end
+    GameTooltip:Show()
+end
+
 -- UNVERIFIED UI12: OnEnter and OnLeave fire on a list row once EnableMouse(true)
 -- is set. Rows are reused by the list, so the scripts are set once per row and
 -- read the row's current item. Without them, only the tracker previews.
@@ -128,9 +148,13 @@ local function EnableRowHover(row)
     row:EnableMouse(true)
     row:SetScript("OnEnter", function(self)
         ShowStepGhost(self.x9Item)
+        ShowStepTooltip(self)
     end)
     row:SetScript("OnLeave", function()
         ns.Ghost.Clear("route")
+        if GameTooltip then
+            GameTooltip:Hide()
+        end
     end)
 end
 

@@ -559,6 +559,20 @@ function Route.GetStepText(step)
     return step.note or L.STEP_TYPES[step.type] or step.id, true
 end
 
+-- The step's note, when its text does not already show it: a note stands in
+-- for a name only until the client has the name, and some step types show a
+-- text of their own. nil when there is nothing more to show.
+function Route.GetStepNote(step)
+    local note = step.note
+    if type(note) ~= "string" or note == "" then
+        return nil
+    end
+    if Route.GetStepText(step):find(note, 1, true) then
+        return nil
+    end
+    return note
+end
+
 --------------------------------------------------------------------------------
 -- When to rebuild
 --------------------------------------------------------------------------------
