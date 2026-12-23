@@ -147,7 +147,6 @@ end
 -- /x9 packcheck: asks the game for the name of every ID in the active pack,
 -- waits once for the data to arrive, then prints the IDs still without a name.
 -- A second run in the session answers at once. Reads only; not in combat.
-local PACKCHECK_WAIT = 3 -- seconds: one wait for the requested names
 local packcheckTicker -- the pending wait, kept so it is never started twice
 local packcheckAsked = false -- the names were requested once this session
 
@@ -189,8 +188,37 @@ local function RunPackcheck(option)
     end
     packcheckAsked = true
     local _, total = ns.Packs.CheckNames(nil) -- requests every name
-    print(L.PACKCHECK_WAITING:format(total, PACKCHECK_WAIT))
-    packcheckTicker = C_Timer.NewTicker(PACKCHECK_WAIT, ReportPackcheck, 1)
+    local wait = ns.Style.TIMING.packcheckWait -- UI\Style.lua is loaded by the time a command runs
+    print(L.PACKCHECK_WAITING:format(total, wait))
+    packcheckTicker = C_Timer.NewTicker(wait, ReportPackcheck, 1)
+end
+
+-- /x9 theme <name>, /x9 animations on|off, /x9 compact. The Style and Widgets
+-- functions are looked up when the command runs: UI\ loads after Core\.
+local function RunTheme(option)
+    if option == "" then
+        print(L.THEME_USAGE)
+        return
+    end
+    local accepted, reason = ns.Style.SetTheme(option)
+    print(accepted and L.THEME_SET:format(ns.Style.THEME_NAMES[option]) or reason)
+end
+
+local function RunAnimations(option)
+    if option ~= "on" and option ~= "off" then
+        return false
+    end
+    ns.Style.SetAnimations(option == "on")
+    ReportSwitch(option == "on", L.ANIMATIONS_ON, L.ANIMATIONS_OFF)
+end
+
+local function RunCompact(option)
+    if option ~= "" then
+        return false
+    end
+    local on = not ns.Widgets.IsCompact()
+    ReportSwitch(on, L.COMPACT_ON, L.COMPACT_OFF)
+    ns.Widgets.SetCompact(on)
 end
 
 local function RunTracker(option)
@@ -246,6 +274,9 @@ local COMMANDS = {
     end,
     packs = RunPacks,
     packcheck = RunPackcheck,
+    theme = RunTheme,
+    animations = RunAnimations,
+    compact = RunCompact,
     tracker = RunTracker,
 }
 

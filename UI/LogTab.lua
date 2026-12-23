@@ -5,7 +5,8 @@ local L = ns.L
 local Style = ns.Style
 local Widgets = ns.Widgets
 
-local ROW_HEIGHT = 18
+local SIZES, SPACE = Style.SIZES, Style.SPACE
+local ROW_HEIGHT = SIZES.rowHeight
 
 local tried = false
 local page, total, list
@@ -85,10 +86,10 @@ local function FillTab()
     page.Placeholder:SetText(L.LOG_EMPTY)
 
     total = page:CreateFontString(nil, "OVERLAY", Style.FONTS.small)
-    total:SetPoint("TOPLEFT", page, "TOPLEFT", 4, -2)
+    total:SetPoint("TOPLEFT", page, "TOPLEFT", SPACE.xs, -SPACE.xxs)
 
     local export = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
-    export:SetSize(80, 20)
+    export:SetSize(SIZES.exportButtonWidth, SIZES.smallButtonHeight)
     export:SetPoint("TOPRIGHT", page, "TOPRIGHT", 0, 0)
     export:SetText(L.EXPORT_BUTTON)
     export:SetScript("OnClick", function()
@@ -96,7 +97,7 @@ local function FillTab()
     end)
 
     list = Widgets.CreateList(page, ROW_HEIGHT, InitRow)
-    list:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -22)
+    list:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -SIZES.tabSummaryOffset)
     list:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", 0, 0)
 
     page:SetScript("OnShow", function()

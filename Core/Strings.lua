@@ -17,6 +17,7 @@ ns.L = {
     USAGE = "Commands: /x9, /x9 target <level>, /x9 target off, /x9 reserve hard <xp>, "
         .. "/x9 reserve target <xp>, /x9 guard, /x9 lock, /x9 log clear, /x9 alarm clear, "
         .. "/x9 hold <seconds>, /x9 sound on|off, /x9 export, /x9 packs, /x9 packcheck, /x9 tracker, /x9 tracker lock, "
+        .. "/x9 theme <classic|horde|midnight>, /x9 animations on|off, /x9 compact, "
         .. "/x9 info, /x9 probe, "
         .. "/x9 probe missing, /x9 ui",
 
@@ -39,6 +40,16 @@ ns.L = {
     SOUND_ON = "The alarm sound is on.",
     SOUND_OFF = "The alarm sound is off.",
     ALARMS_CLEARED = "The alarms are cleared.",
+    THEME_USAGE = "Themes: classic, horde, midnight. Type /x9 theme <name>.",
+    THEME_SET = "Theme: %s.",
+    THEME_UNKNOWN = "There is no theme called '%s'. Themes: classic, horde, midnight.",
+    -- The display names of the three themes: the one exception allowed to the
+    -- ground-rules text search (a theme is named after a faction's colours).
+    THEME_NAMES = { classic = "Classic", horde = "Horde", midnight = "Midnight" },
+    ANIMATIONS_ON = "Animations are on.",
+    ANIMATIONS_OFF = "Animations are off: everything shows in its final state at once.",
+    COMPACT_ON = "Compact mode is on: the strip replaces the guard display and the tracker.",
+    COMPACT_OFF = "Compact mode is off: the guard display and the tracker are back.",
 
     -- /x9 probe
     PROBE_IN_COMBAT = "The probe does not run in combat. Try again after the fight.",
@@ -299,6 +310,16 @@ ns.L = {
     LEDGER_SKIP_XP_UNKNOWN = "x9s: the plan has %d XP less. Where it ends is unknown.",
     LEDGER_NO_DING = "x9s: the route no longer reaches level %d. A step for the ding is missing.",
 
+    -- Compact strip
+    COMPACT_TITLE = "x9s: compact strip",
+    COMPACT_HELP = {
+        "Shows your level, your XP, your headroom and the next step of your pack in one line.",
+        "Drag it to move it. /x9 lock locks or unlocks it.",
+        "/x9 compact brings back the guard display and the tracker. /x9 opens the main window.",
+    },
+    COMPACT_LEVEL = "Lv %d",
+    COMPACT_LEVEL_TARGET = "Lv %d / %d",
+
     -- Tracker
     TRACKER_TITLE = "x9s: next step",
     TRACKER_HEADER = "x9s: next step (%d left in this phase)",
@@ -437,6 +458,10 @@ ns.L = {
     SETTINGS_TRACKER_SHOWN = "Show the tracker",
     SETTINGS_TRACKER_LOCKED = "Lock the tracker",
     SETTINGS_TRACKER_SCALE = "Tracker scale (%)",
+    SETTINGS_WINDOW_SCALE = "Main window scale (%)",
+    SETTINGS_THEME = "Theme",
+    SETTINGS_ANIMATIONS = "Animations",
+    SETTINGS_COMPACT = "Compact mode (strip in place of guard and tracker)",
     SETTINGS_NO_EDIT = "Number fields cannot be built in this client. Use the /x9 commands for numbers.",
     SETTINGS_RESTORE_SKIPPED = "Restore all skipped steps",
     SETTINGS_RESTORED = "x9s: %d skipped steps restored.",
@@ -478,4 +503,7 @@ ns.L = {
     PAGE_ROW = "Row %d",
     PAGE_HOLD = "Hold to confirm",
     PAGE_CONFIRMED = "The hold button was confirmed.",
+    PAGE_SLIDER = "Slider: %d.",
+    PAGE_FADE = "Fade out and in",
+    PAGE_PULSE = "pulse",
 }

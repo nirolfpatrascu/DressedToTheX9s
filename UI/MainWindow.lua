@@ -7,9 +7,11 @@ local Widgets = ns.Widgets
 
 ns.MainWindow = {}
 
+local SIZES, SPACE = Style.SIZES, Style.SPACE
+
 local WINDOW_NAME = "DressedToTheX9sMainWindow"
 local SAVED_NAME = "mainWindow"
-local PLACEHOLDER_INSET = 24
+local PLACEHOLDER_INSET = SPACE.xxl
 
 local TABS = {
     { key = "route", text = L.TAB_ROUTE },
@@ -59,22 +61,21 @@ local function CreateTabButton(index, tab, previous)
     if PanelTemplates_TabResize then
         PanelTemplates_TabResize(button)
     else
-        button:SetSize(80, 32)
+        button:SetSize(SIZES.tabFallbackWidth, SIZES.tabFallbackHeight)
     end
 
     if previous then
-        button:SetPoint("TOPLEFT", previous, "TOPRIGHT", 3, 0)
+        button:SetPoint("TOPLEFT", previous, "TOPRIGHT", SIZES.tabGap, 0)
     else
-        button:SetPoint("TOPLEFT", window, "BOTTOMLEFT", 11, 2)
+        button:SetPoint("TOPLEFT", window, "BOTTOMLEFT", SIZES.tabFirstX, SIZES.tabFirstY)
     end
 
     -- Without Blizzard's selected look: a line under the selected tab.
     if not PanelTemplates_SetTab then
-        local color = Style.COLORS.title
         button.Marker = button:CreateTexture(nil, "OVERLAY")
-        button.Marker:SetColorTexture(color.r, color.g, color.b, 1)
-        button.Marker:SetSize(40, 2)
-        button.Marker:SetPoint("BOTTOM", button, "BOTTOM", 0, 4)
+        Widgets.PaintTexture(button.Marker, "accent")
+        button.Marker:SetSize(SIZES.tabMarkerWidth, SIZES.tabMarkerHeight)
+        button.Marker:SetPoint("BOTTOM", button, "BOTTOM", 0, SPACE.xs)
     end
 
     button:SetScript("OnClick", function()
@@ -107,7 +108,8 @@ local function GetWindow()
         return window
     end
 
-    window = Widgets.CreateWindow(WINDOW_NAME, SAVED_NAME, L.ADDON_TITLE, 480, 440)
+    window = Widgets.CreateWindow(WINDOW_NAME, SAVED_NAME, L.ADDON_TITLE, SIZES.mainWindowWidth,
+        SIZES.mainWindowHeight)
     local previous
     for index, tab in ipairs(TABS) do
         pages[tab.key] = CreateTabPage()

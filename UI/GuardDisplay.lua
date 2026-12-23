@@ -1,5 +1,6 @@
 -- The small guard display: level, XP and headroom, always visible, and the
--- newest alarm under them.
+-- newest alarm under them. Hidden while compact mode is on: the strip
+-- (UI\CompactStrip.lua) shows the same texts through ns.GuardDisplay.
 
 local addonName, ns = ...
 local L = ns.L
@@ -7,12 +8,14 @@ local Style = ns.Style
 local Widgets = ns.Widgets
 local XPGuard = ns.XPGuard
 
-local WIDTH = 250
+local WIDTH = Style.SIZES.guardWidth
 local PADDING = Widgets.PANEL_PADDING
-local TITLE_SPACE = Widgets.PANEL_TITLE_HEIGHT + 4 -- the panel's title and a gap under it
-local BAR_HEIGHT = 16
-local LINE_HEIGHT = 12
-local GAP = 4
+local GAP = Style.SPACE.xs
+local TITLE_SPACE = Widgets.PANEL_TITLE_HEIGHT + GAP -- the panel's title and a gap under it
+local BAR_HEIGHT = Style.SIZES.barHeight
+local LINE_HEIGHT = Style.SIZES.smallLineHeight
+
+ns.GuardDisplay = {}
 
 local panel -- nil before the first try, false when it could not be built
 
@@ -20,7 +23,7 @@ local function SetTextColor(text, color)
     text:SetTextColor(color.r, color.g, color.b)
 end
 
--- Returns the text of both lines for a guard state.
+-- Returns the text of both lines for a guard state. Shared with the strip.
 local function GetLines(guard)
     if guard.state == "hidden" then
         return guard.level and L.GUARD_LEVEL:format(guard.level) or "", L.GUARD_XP_HIDDEN
@@ -42,7 +45,8 @@ local function GetLines(guard)
     return first, L.GUARD_HEADROOM:format(guard.headroom, Style.GUARD_STATES[guard.state].word)
 end
 
--- The newest raised alarm, with the number of others.
+-- The newest raised alarm, with the number of others ("" without one).
+-- Shared with the strip.
 local function GetAlarmText()
     local alarms = ns.Alarms.GetActive()
     if #alarms == 0 then
@@ -52,6 +56,9 @@ local function GetAlarmText()
     end
     return L.GUARD_ALARM_MORE:format(alarms[1].text, #alarms - 1)
 end
+
+ns.GuardDisplay.GetLines = GetLines
+ns.GuardDisplay.GetAlarmText = GetAlarmText
 
 -- Fits the height to the alarm line. Waits until the fight is over.
 local function Resize(alarmText)
@@ -110,7 +117,7 @@ end
 local function CreateDisplay()
     local display = Widgets.CreatePanel("guard", nil, { title = L.GUARD_PANEL_TITLE, lines = L.GUARD_HELP })
     display:SetSize(WIDTH, PADDING + TITLE_SPACE + BAR_HEIGHT + GAP + LINE_HEIGHT + PADDING)
-    display:SetDefaultPoint("TOP", UIParent, "TOP", 0, -120)
+    display:SetDefaultPoint("TOP", UIParent, "TOP", 0, Style.SIZES.guardDefaultY)
     display.AddTooltipLines = AddTooltipLines
 
     display.Bar = Widgets.CreateBar(display)
@@ -140,7 +147,8 @@ local function ApplySettings()
     end
 
     local settings = XPGuard.GetSettings()
-    if settings.shown and panel == nil then
+    local shown = settings.shown and not Widgets.IsCompact()
+    if shown and panel == nil then
         panel = false -- one try: a failed build is not repeated on every update
         panel = Widgets.IsSupported() and CreateDisplay() or false
     end
@@ -150,7 +158,7 @@ local function ApplySettings()
 
     panel:SetLocked(settings.locked)
     Update()
-    if settings.shown then
+    if shown then
         panel:Show()
     else
         panel:Hide()
@@ -159,6 +167,7 @@ end
 
 XPGuard.OnEnterWorld(ApplySettings)
 ns.On("PLAYER_REGEN_ENABLED", ApplySettings)
+Widgets.OnCompactChange(ApplySettings)
 XPGuard.OnChange(function()
     Update()
     ApplySettings()

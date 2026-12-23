@@ -7,15 +7,16 @@ local L = ns.L
 local Style = ns.Style
 local Widgets = ns.Widgets
 
-local LABEL_WIDTH = 180
-local LABEL_INSET = 4 -- left of the label, and kept free on its right
-local LABEL_TOP = 5
-local INPUT_WIDTH = 260 -- the room right of the labels while the tab's width is unknown
-local MIN_INPUT_WIDTH = 100
-local ROW_HEIGHT = 26
-local ROW_SPACING = 4 -- under the lowest control of a row
-local GAP = 4
-local RESERVE_STEP = 500
+local SIZES, SPACE = Style.SIZES, Style.SPACE
+local LABEL_WIDTH = SIZES.setupLabelWidth
+local LABEL_INSET = SPACE.xs -- left of the label, and kept free on its right
+local LABEL_TOP = SIZES.labelTop
+local INPUT_WIDTH = SIZES.setupInputWidth -- the room right of the labels while the tab's width is unknown
+local MIN_INPUT_WIDTH = SIZES.setupMinInputWidth
+local ROW_HEIGHT = SIZES.setupRowHeight
+local ROW_SPACING = SPACE.xs -- under the lowest control of a row
+local GAP = SPACE.xs
+local RESERVE_STEP = 500 -- XP per click of the reserve fields
 
 local page
 local content -- the frame the rows sit in: the scroll area's child, or the page
@@ -58,6 +59,7 @@ local function CreateRow(labelText, forPack)
     row.controls = {}
     row:SetSize(LABEL_WIDTH + INPUT_WIDTH, ROW_HEIGHT)
     row.Label = row:CreateFontString(nil, "OVERLAY", Style.FONTS.title)
+    Widgets.PaintText(row.Label, "title")
     row.Label:SetPoint("TOPLEFT", row, "TOPLEFT", LABEL_INSET, -LABEL_TOP)
     row.Label:SetJustifyH("LEFT")
     if row.Label.SetWidth then
@@ -166,7 +168,7 @@ local function BuildRows()
     end
 
     finishButton = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
-    finishButton:SetSize(160, 24)
+    finishButton:SetSize(SIZES.holdButtonWidth, SIZES.buttonHeight)
     finishButton:SetText(L.SETUP_FINISH)
     finishButton:SetScript("OnClick", function()
         ns.Profile.Finish()

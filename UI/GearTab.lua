@@ -7,8 +7,9 @@ local L = ns.L
 local Style = ns.Style
 local Widgets = ns.Widgets
 
-local ROW_HEIGHT = 18
-local TOP_HEIGHT = 26
+local SIZES, SPACE = Style.SIZES, Style.SPACE
+local ROW_HEIGHT = SIZES.rowHeight
+local TOP_HEIGHT = SIZES.tabTopHeight
 
 local page, setChoice, viewToggle, summary, list
 local tried = false
@@ -39,6 +40,7 @@ end
 --------------------------------------------------------------------------------
 
 local function InitHeader(row, entry)
+    row:SetHeader(true)
     row:SetIcon(nil)
     row:SetLeftColor(Style.COLORS.title)
     row:SetLeft(entry.text)
@@ -226,7 +228,7 @@ local function FillTab()
         setMode = value
         Refresh()
     end)
-    setChoice:SetSize(120, 22)
+    setChoice:SetSize(SIZES.tabChoiceWidth, SIZES.buttonHeight)
     setChoice:SetPoint("TOPLEFT", page, "TOPLEFT", 0, 0)
     setChoice:SetOptions({
         { value = "chosen", text = L.GEAR_YOUR_SETS },
@@ -234,7 +236,7 @@ local function FillTab()
     })
 
     viewToggle = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
-    viewToggle:SetSize(90, 22)
+    viewToggle:SetSize(SIZES.viewButtonWidth, SIZES.buttonHeight)
     viewToggle:SetPoint("TOPRIGHT", page, "TOPRIGHT", 0, 0)
     viewToggle:SetScript("OnClick", function()
         bySource = not bySource
@@ -242,8 +244,8 @@ local function FillTab()
     end)
 
     summary = page:CreateFontString(nil, "OVERLAY", Style.FONTS.small)
-    summary:SetPoint("LEFT", setChoice, "RIGHT", 6, 0)
-    summary:SetPoint("RIGHT", viewToggle, "LEFT", -6, 0)
+    summary:SetPoint("LEFT", setChoice, "RIGHT", SPACE.s, 0)
+    summary:SetPoint("RIGHT", viewToggle, "LEFT", -SPACE.s, 0)
     summary:SetJustifyH("LEFT")
 
     list = Widgets.CreateList(page, ROW_HEIGHT, InitRow)

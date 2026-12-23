@@ -1,7 +1,7 @@
 -- The next-step tracker: a small panel, by default under the guard display,
 -- that shows the current route step, what it gives and what it does to the
--- XP bar, with Skip and Done buttons. Hidden while no pack is active, and
--- while the active pack's route has no steps.
+-- XP bar, with Skip and Done buttons. Hidden while no pack is active, while
+-- the active pack's route has no steps, and while compact mode is on.
 --
 -- Settings per character in ns.charDB.tracker: shown, locked.
 
@@ -13,14 +13,15 @@ local Widgets = ns.Widgets
 local Tracker = {}
 ns.Tracker = Tracker
 
-local WIDTH = 280
+local WIDTH = Style.SIZES.trackerWidth
 local PADDING = Widgets.PANEL_PADDING
-local LINE_HEIGHT = 14
-local GAP = 4
-local BUTTON_HEIGHT = 22
+local LINE_HEIGHT = Style.SIZES.lineHeight
+local GAP = Style.SPACE.xs
+local BUTTON_HEIGHT = Style.SIZES.buttonHeight
+local BUTTON_WIDTH = Style.SIZES.viewButtonWidth
 local LINES = { "What", "Where", "Why", "XP", "Also", "Next" } -- under the title
 local MAX_ALSO = 2
-local DEFAULT_Y = -200 -- under the guard display's default place
+local DEFAULT_Y = Style.SIZES.trackerDefaultY
 
 local DEFAULTS = { shown = true, locked = false }
 
@@ -147,6 +148,9 @@ local function CreateTracker()
     for index, key in ipairs(LINES) do
         local font = key == "What" and Style.FONTS.body or Style.FONTS.small
         local line = frame:CreateFontString(nil, "OVERLAY", font)
+        if key ~= "What" then
+            Widgets.PaintText(line, "title")
+        end
         line:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING, GetLineY(index))
         line:SetPoint("RIGHT", frame, "RIGHT", -PADDING, 0)
         line:SetJustifyH("LEFT")
@@ -166,7 +170,7 @@ local function CreateTracker()
     frame.XP:SetPoint("RIGHT", frame.Tag, "LEFT", -GAP, 0)
 
     frame.Skip = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-    frame.Skip:SetSize(90, BUTTON_HEIGHT)
+    frame.Skip:SetSize(BUTTON_WIDTH, BUTTON_HEIGHT)
     frame.Skip:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", PADDING, PADDING)
     frame.Skip:SetText(L.TRACKER_SKIP)
     frame.Skip:SetScript("OnClick", function()
@@ -176,7 +180,7 @@ local function CreateTracker()
     end)
 
     frame.Done = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-    frame.Done:SetSize(90, BUTTON_HEIGHT)
+    frame.Done:SetSize(BUTTON_WIDTH, BUTTON_HEIGHT)
     frame.Done:SetPoint("LEFT", frame.Skip, "RIGHT", GAP, 0)
     frame.Done:SetText(L.TRACKER_DONE)
     frame.Done:SetScript("OnClick", function()
@@ -251,7 +255,8 @@ local function ApplySettings()
     local settings = Tracker.GetSettings()
     -- Nothing to track without a pack, or with a route of no steps: the Route
     -- tab says why.
-    local wanted = settings.shown and ns.Packs.GetActive() ~= nil and #ns.Route.GetSteps() > 0
+    local wanted = settings.shown and not Widgets.IsCompact() and ns.Packs.GetActive() ~= nil
+        and #ns.Route.GetSteps() > 0
     if wanted and panel == nil then
         panel = false -- one try: a failed build is not repeated on every update
         panel = Widgets.IsSupported() and CreateTracker() or false
@@ -303,6 +308,7 @@ end
 
 ns.XPGuard.OnEnterWorld(ApplySettings)
 ns.On("PLAYER_REGEN_ENABLED", ApplySettings)
+Widgets.OnCompactChange(ApplySettings)
 ns.Route.OnChange(Update)
 ns.XPGuard.OnChange(Update)
 ns.Packs.OnNameLoaded(Update)

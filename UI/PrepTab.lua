@@ -7,12 +7,13 @@ local L = ns.L
 local Style = ns.Style
 local Widgets = ns.Widgets
 
-local ROW_HEIGHT = 18
-local REFRESH_SECONDS = 30 -- time left on buffs, while the tab is open
-local REMINDER_WIDTH = 260
-local REMINDER_LINE = 14
-local REMINDER_MAX_LINES = 8
-local PADDING = 6
+local SIZES, SPACE = Style.SIZES, Style.SPACE
+local ROW_HEIGHT = SIZES.rowHeight
+local REFRESH_SECONDS = Style.TIMING.prepRefresh -- time left on buffs, while the tab is open
+local REMINDER_WIDTH = SIZES.reminderWidth
+local REMINDER_LINE = SIZES.lineHeight
+local REMINDER_MAX_LINES = SIZES.reminderMaxLines
+local PADDING = SPACE.s
 local SECONDS_PER_MINUTE = 60
 
 local page, list
@@ -48,6 +49,7 @@ local function Describe(row)
 end
 
 local function InitHeader(row, entry)
+    row:SetHeader(true)
     row:SetIcon(nil)
     row:SetLeftColor(Style.COLORS.title)
     row:SetLeft(entry.text)
@@ -166,7 +168,7 @@ end
 local function CreateReminder()
     local frame = Widgets.CreatePanel("prepReminder", nil,
         { title = L.PREP_REMINDER_TITLE, lines = L.PREP_REMINDER_HELP })
-    frame:SetSize(REMINDER_WIDTH, PADDING * 2 + (REMINDER_MAX_LINES + 2) * REMINDER_LINE + 22)
+    frame:SetSize(REMINDER_WIDTH, PADDING * 2 + (REMINDER_MAX_LINES + 2) * REMINDER_LINE + SIZES.buttonHeight)
     frame:SetDefaultPoint("CENTER", UIParent, "CENTER", 0, 0)
 
     frame.Lines = frame:CreateFontString(nil, "OVERLAY", Style.FONTS.small)
@@ -175,7 +177,7 @@ local function CreateReminder()
     frame.Lines:SetJustifyH("LEFT")
 
     local close = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-    close:SetSize(70, 22)
+    close:SetSize(SIZES.closeButtonWidth, SIZES.buttonHeight)
     close:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -PADDING, PADDING)
     close:SetText(L.UI_CLOSE)
     close:SetScript("OnClick", function()

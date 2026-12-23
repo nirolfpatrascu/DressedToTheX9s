@@ -7,13 +7,12 @@ local L = ns.L
 local Style = ns.Style
 local Widgets = ns.Widgets
 
-local LABEL_WIDTH = 200
-local ROW_HEIGHT = 28
-local PADDING = 16
-local RESERVE_STEP = 500
-local SCALE_MIN, SCALE_MAX, SCALE_STEP = 50, 200, 10 -- percent
-local PERCENT = 100
-local CLEAR_HOLD_SECONDS = 2
+local SIZES, SPACE = Style.SIZES, Style.SPACE
+local LABEL_WIDTH = SIZES.settingsLabelWidth
+local ROW_HEIGHT = SIZES.settingsRowHeight
+local PADDING = SPACE.xl
+local RESERVE_STEP = 500 -- XP per click of the reserve fields
+local SCALE = Style.SCALE_PERCENT -- min, max, step and full (100) percent
 
 local canvas
 local built = false
@@ -45,11 +44,12 @@ local function BuildCanvas()
     local title = frame:CreateFontString(nil, "OVERLAY", Style.FONTS.title)
     title:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING, y)
     title:SetText(L.ADDON_TITLE)
+    Widgets.PaintText(title, "title")
     y = y - ROW_HEIGHT
 
     local function AddLabel(text)
         local label = frame:CreateFontString(nil, "OVERLAY", Style.FONTS.body)
-        label:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING, y - 5)
+        label:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING, y - SIZES.labelTop)
         label:SetText(text)
     end
 
@@ -67,17 +67,56 @@ local function BuildCanvas()
         y = y - ROW_HEIGHT
     end
 
-    local function AddChoice(text, read, write)
+    -- options: the choices, yes and no when not given
+    local function AddChoice(text, read, write, options)
         AddLabel(text)
         local choice = Widgets.CreateChoiceButton(frame, write)
-        choice:SetSize(100, 22)
+        choice:SetSize(SIZES.smallChoiceWidth, SIZES.buttonHeight)
         choice:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING + LABEL_WIDTH, y)
-        choice:SetOptions(OnOff())
+        choice:SetOptions(options or OnOff())
         table.insert(refreshers, function()
-            choice:SetValue(read() == true)
+            if options then
+                choice:SetValue(read())
+            else
+                choice:SetValue(read() == true)
+            end
         end)
         y = y - ROW_HEIGHT
     end
+
+    -- A scale in percent for a panel or window saved under name: a slider,
+    -- or the number field it falls back to.
+    local function AddScale(text, name)
+        local slider = Widgets.CreateSlider(frame, SCALE.min, SCALE.max, SCALE.step, function(value)
+            Widgets.SetPanelScale(name, value / SCALE.full)
+        end)
+        if not slider then
+            return
+        end
+        AddLabel(text)
+        slider:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING + LABEL_WIDTH, y)
+        table.insert(refreshers, function()
+            slider:SetValue(math.floor(Widgets.GetPanelScale(name) * SCALE.full + 0.5))
+        end)
+        y = y - ROW_HEIGHT
+    end
+
+    local themes = {}
+    for _, id in ipairs(Style.THEME_ORDER) do
+        table.insert(themes, { value = id, text = Style.THEME_NAMES[id] })
+    end
+    AddChoice(L.SETTINGS_THEME, Style.GetTheme, function(value)
+        Style.SetTheme(value)
+    end, themes)
+    AddChoice(L.SETTINGS_ANIMATIONS, function()
+        return ns.db.ui.animations ~= false
+    end, function(value)
+        Style.SetAnimations(value)
+    end)
+    AddChoice(L.SETTINGS_COMPACT, Widgets.IsCompact, function(value)
+        Widgets.SetCompact(value)
+    end)
+    AddScale(L.SETTINGS_WINDOW_SCALE, "mainWindow")
 
     local guard = ns.XPGuard.GetSettings
     local tracker = ns.Tracker.GetSettings
@@ -123,11 +162,7 @@ local function BuildCanvas()
             ns.XPGuard.ToggleLocked()
         end
     end)
-    AddNumber(L.SETTINGS_GUARD_SCALE, SCALE_MIN, SCALE_MAX, SCALE_STEP, function()
-        return math.floor(Widgets.GetPanelScale("guard") * PERCENT + 0.5)
-    end, function(value)
-        Widgets.SetPanelScale("guard", value / PERCENT)
-    end)
+    AddScale(L.SETTINGS_GUARD_SCALE, "guard")
 
     AddChoice(L.SETTINGS_TRACKER_SHOWN, function()
         return tracker().shown
@@ -143,22 +178,18 @@ local function BuildCanvas()
             ns.Tracker.ToggleLocked()
         end
     end)
-    AddNumber(L.SETTINGS_TRACKER_SCALE, SCALE_MIN, SCALE_MAX, SCALE_STEP, function()
-        return math.floor(Widgets.GetPanelScale("tracker") * PERCENT + 0.5)
-    end, function(value)
-        Widgets.SetPanelScale("tracker", value / PERCENT)
-    end)
+    AddScale(L.SETTINGS_TRACKER_SCALE, "tracker")
 
     if not editable then
         local note = frame:CreateFontString(nil, "OVERLAY", Style.FONTS.disabled)
-        note:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING, y - 5)
+        note:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING, y - SIZES.labelTop)
         note:SetText(L.SETTINGS_NO_EDIT)
         y = y - ROW_HEIGHT
     end
 
     y = y - ROW_HEIGHT / 2
     local restore = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-    restore:SetSize(LABEL_WIDTH, 22)
+    restore:SetSize(LABEL_WIDTH, SIZES.buttonHeight)
     restore:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING, y)
     restore:SetText(L.SETTINGS_RESTORE_SKIPPED)
     restore:SetScript("OnClick", function()
@@ -166,7 +197,7 @@ local function BuildCanvas()
     end)
 
     local setup = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-    setup:SetSize(LABEL_WIDTH, 22)
+    setup:SetSize(LABEL_WIDTH, SIZES.buttonHeight)
     setup:SetPoint("LEFT", restore, "RIGHT", PADDING, 0)
     setup:SetText(L.SETTINGS_OPEN_SETUP)
     setup:SetScript("OnClick", function()
@@ -174,11 +205,11 @@ local function BuildCanvas()
     end)
     y = y - ROW_HEIGHT
 
-    local clear = Widgets.CreateHoldButton(frame, CLEAR_HOLD_SECONDS, function()
+    local clear = Widgets.CreateHoldButton(frame, Style.TIMING.clearLogHold, function()
         ns.Log.Clear()
         print(L.LOG_CLEARED)
     end)
-    clear:SetSize(LABEL_WIDTH, 22)
+    clear:SetSize(LABEL_WIDTH, SIZES.buttonHeight)
     clear:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING, y)
     clear:SetText(L.SETTINGS_CLEAR_LOG)
 
@@ -239,3 +270,6 @@ end
 ns.XPGuard.OnEnterWorld(Build)
 ns.On("PLAYER_REGEN_ENABLED", Build)
 ns.XPGuard.OnChange(RefreshOpen)
+Style.OnThemeChange(RefreshOpen)
+Style.OnAnimationsChange(RefreshOpen)
+Widgets.OnCompactChange(RefreshOpen)

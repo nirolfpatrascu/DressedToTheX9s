@@ -7,8 +7,9 @@ local L = ns.L
 local Style = ns.Style
 local Widgets = ns.Widgets
 
-local ROW_HEIGHT = 20
-local TOP_HEIGHT = 24
+local SIZES, SPACE = Style.SIZES, Style.SPACE
+local ROW_HEIGHT = SIZES.routeRowHeight
+local TOP_HEIGHT = SIZES.routeTopHeight
 
 local page, summary, toggle, list
 local tried = false
@@ -20,6 +21,8 @@ local showLedger = false
 --------------------------------------------------------------------------------
 
 local function InitHeader(row, item)
+    row:SetHeader(true)
+    row:SetLeftColor(Style.COLORS.title)
     row:SetLeft(item.text)
     row:SetRight("")
     row:SetTag(nil)
@@ -92,6 +95,7 @@ local INIT_BY_KIND = { header = InitHeader, step = InitStep, ledger = InitLedger
 
 local function InitRow(row, item)
     row:SetIcon(nil)
+    row:SetLeftColor(nil)
     INIT_BY_KIND[item.kind](row, item)
 end
 
@@ -205,17 +209,17 @@ local function FillTab()
     page = ns.MainWindow.GetTabFrame("route")
 
     summary = page:CreateFontString(nil, "OVERLAY", Style.FONTS.small)
-    summary:SetPoint("TOPLEFT", page, "TOPLEFT", 4, -4)
+    summary:SetPoint("TOPLEFT", page, "TOPLEFT", SPACE.xs, -SPACE.xs)
     summary:SetJustifyH("LEFT")
 
     toggle = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
-    toggle:SetSize(90, 20)
+    toggle:SetSize(SIZES.viewButtonWidth, SIZES.smallButtonHeight)
     toggle:SetPoint("TOPRIGHT", page, "TOPRIGHT", 0, 0)
     toggle:SetScript("OnClick", function()
         showLedger = not showLedger
         Refresh()
     end)
-    summary:SetPoint("RIGHT", toggle, "LEFT", -4, 0)
+    summary:SetPoint("RIGHT", toggle, "LEFT", -SPACE.xs, 0)
 
     list = Widgets.CreateList(page, ROW_HEIGHT, InitRow)
     list:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -TOP_HEIGHT)

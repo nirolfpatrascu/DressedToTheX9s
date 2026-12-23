@@ -1,27 +1,18 @@
 -- Shared building blocks for every window of the addon, and the widget page
 -- (/x9 ui) that shows them all.
 -- Build widgets only after ADDON_LOADED, because saved positions are read then.
+-- Every size, gap, colour and time comes from UI\Style.lua.
 
 local addonName, ns = ...
 local L = ns.L
 local Style = ns.Style
+local SIZES, SPACE, ALPHA, COLORS = Style.SIZES, Style.SPACE, Style.ALPHA, Style.COLORS
 
 local Widgets = {}
 ns.Widgets = Widgets
 
-local PADDING = 4
-local ICON_SIZE = 16
-local TAG_WIDTH = 64
-local ROW_BUTTON_WIDTH = 64
-local BLACK = { r = 0, g = 0, b = 0 }
-local BUTTON_HEIGHT = 22
-local BUTTON_TEXT_PADDING = 12 -- on each side of a fitted button's label
-local BUTTON_TEXT_PADDING_Y = 5 -- above and below a wrapped label
-local FALLBACK_CHAR_WIDTH = 8 -- a generous guess per character when the client cannot measure text
-local SCROLL_BAR_WIDTH = 4
-local SCROLL_BAR_SPACE = 10 -- kept free on the right of a scroll area's content
-local SCROLL_MIN_THUMB = 16
-local WHEEL_STEP = 40
+local PADDING = SPACE.xs
+local ICON_SIZE = SIZES.iconSmall
 
 -- Whether the client has every widget method of a group in Core\Probe.lua.
 -- The group is "basic" when not given: the methods every window calls
@@ -97,6 +88,246 @@ function Widgets.ToggleWindow(globalName, getWindow)
 end
 
 --------------------------------------------------------------------------------
+-- Colours that follow the theme
+--------------------------------------------------------------------------------
+
+-- region -> { role, alpha, text }: everything painted with a colour role, so
+-- a theme change paints it again. Colour changes are allowed in combat.
+local painted = setmetatable({}, { __mode = "k" })
+
+local function ApplyPaint(region, entry)
+    local color = COLORS[entry.role]
+    if entry.text then
+        region:SetTextColor(color.r, color.g, color.b)
+    else
+        region:SetColorTexture(color.r, color.g, color.b, entry.alpha or color.a or 1)
+    end
+end
+
+-- Colours a texture with a role of Style.COLORS (and an optional alpha).
+function Widgets.PaintTexture(texture, role, alpha)
+    painted[texture] = { role = role, alpha = alpha }
+    ApplyPaint(texture, painted[texture])
+end
+
+-- Colours a font string with a role of Style.COLORS.
+function Widgets.PaintText(text, role)
+    painted[text] = { role = role, text = true }
+    ApplyPaint(text, painted[text])
+end
+
+local redrawLists = setmetatable({}, { __mode = "k" }) -- lists to fill again on a theme change
+
+Style.OnThemeChange(function()
+    for region, entry in pairs(painted) do
+        ApplyPaint(region, entry)
+    end
+    -- List rows take their colours when they are filled.
+    Widgets.AfterCombat("themeLists", function()
+        for list in pairs(redrawLists) do
+            list:Redraw()
+        end
+    end)
+end)
+
+--------------------------------------------------------------------------------
+-- Animations
+--------------------------------------------------------------------------------
+
+-- UNVERIFIED UI02: SetAlpha on frames and textures changes how opaque they
+-- are. Without it the region stays fully visible.
+local function SetAlpha(region, alpha)
+    if region.SetAlpha then
+        region:SetAlpha(alpha)
+    end
+end
+
+-- UNVERIFIED UI01: region:CreateAnimationGroup(), group:CreateAnimation
+-- ("Alpha"), SetFromAlpha, SetToAlpha, SetDuration, SetLooping("BOUNCE"),
+-- Play, Stop and the OnFinished script behave as in the retail client.
+-- Returns the group and its alpha animation, made once per region and key,
+-- or nil when the client has no animations.
+local function GetAlphaAnimation(region, key)
+    region.x9Animations = region.x9Animations or {}
+    local parts = region.x9Animations[key]
+    if parts ~= nil then
+        return parts or nil
+    end
+    region.x9Animations[key] = false
+    if not (region.CreateAnimationGroup and region.SetAlpha) then
+        return nil
+    end
+    local madeGroup, group = pcall(region.CreateAnimationGroup, region)
+    if not (madeGroup and group and group.CreateAnimation and group.Play and group.Stop and group.SetScript) then
+        return nil
+    end
+    local madeAnimation, animation = pcall(group.CreateAnimation, group, "Alpha")
+    if not (madeAnimation and animation and animation.SetFromAlpha and animation.SetToAlpha
+        and animation.SetDuration) then
+        return nil
+    end
+    parts = { group = group, animation = animation }
+    region.x9Animations[key] = parts
+    return parts
+end
+
+-- UNVERIFIED UI09: the event PLAYER_REGEN_DISABLED fires when a fight starts.
+-- Returns whether the client knows the event.
+local function WatchFightStart(handler)
+    return (pcall(ns.On, "PLAYER_REGEN_DISABLED", handler))
+end
+
+local fades = {} -- handle -> true, while running
+local pulses = {} -- handle -> true, while wanted
+
+-- Fades a region from one alpha to another and calls onDone() at the end.
+-- With animations off, in combat, or without the animation methods, the
+-- region takes its final alpha and onDone() runs at once. Returns a handle:
+-- handle:Stop() ends it in its final state.
+function Widgets.Fade(region, fromAlpha, toAlpha, seconds, onDone)
+    if region.x9FadeHandle then
+        region.x9FadeHandle:Stop()
+    end
+    local handle, finished = {}, false
+    local parts
+
+    local function Finish()
+        if finished then
+            return
+        end
+        finished = true
+        fades[handle] = nil
+        region.x9FadeHandle = nil
+        SetAlpha(region, toAlpha)
+        if onDone then
+            onDone()
+        end
+    end
+
+    function handle:Stop()
+        if parts and not finished then
+            parts.group:Stop()
+        end
+        Finish()
+    end
+
+    parts = Style.AnimationsOn() and GetAlphaAnimation(region, "fade") or nil
+    if not parts then
+        Finish()
+        return handle
+    end
+    region.x9FadeHandle = handle
+    fades[handle] = true
+    parts.animation:SetFromAlpha(fromAlpha)
+    parts.animation:SetToAlpha(toAlpha)
+    parts.animation:SetDuration(seconds)
+    parts.group:SetScript("OnFinished", Finish)
+    SetAlpha(region, fromAlpha)
+    parts.group:Play()
+    return handle
+end
+
+local fightStartKnown -- set below, once the pulse functions exist
+
+local function StartPulse(handle)
+    local pulse = handle.pulse
+    if pulse.playing or not (fightStartKnown and Style.AnimationsOn()) then
+        return
+    end
+    local parts = GetAlphaAnimation(pulse.region, "pulse")
+    if not (parts and parts.group.SetLooping) then
+        return
+    end
+    parts.animation:SetFromAlpha(1)
+    parts.animation:SetToAlpha(pulse.low)
+    parts.animation:SetDuration(pulse.seconds / 2) -- there and back is one period
+    parts.group:SetLooping("BOUNCE")
+    parts.group:Play()
+    pulse.playing = true
+end
+
+local function RestPulse(handle)
+    local pulse = handle.pulse
+    local parts = pulse.playing and GetAlphaAnimation(pulse.region, "pulse")
+    if parts then
+        parts.group:Stop()
+    end
+    pulse.playing = false
+    SetAlpha(pulse.region, 1)
+end
+
+-- Pulses a region's alpha between 1 and lowAlpha, one period every seconds.
+-- Never in combat, never with animations off, and never at all when the
+-- client cannot say that a fight starts: the region then stays fully
+-- visible. Returns a handle: handle:Stop() ends it and leaves the region
+-- fully visible.
+function Widgets.Pulse(region, lowAlpha, seconds)
+    local handle = { pulse = { region = region, low = lowAlpha, seconds = seconds, playing = false } }
+    function handle:Stop()
+        pulses[handle] = nil
+        RestPulse(handle)
+    end
+    pulses[handle] = true
+    StartPulse(handle)
+    return handle
+end
+
+-- A fight starts: every animation rests in its final, fully visible state.
+fightStartKnown = WatchFightStart(function()
+    for handle in pairs(fades) do
+        handle:Stop()
+    end
+    for handle in pairs(pulses) do
+        RestPulse(handle)
+    end
+end)
+
+ns.On("PLAYER_REGEN_ENABLED", function()
+    for handle in pairs(pulses) do
+        StartPulse(handle)
+    end
+end)
+
+Style.OnAnimationsChange(function(on)
+    for handle in pairs(fades) do
+        handle:Stop()
+    end
+    for handle in pairs(pulses) do
+        if on then
+            StartPulse(handle)
+        else
+            RestPulse(handle)
+        end
+    end
+end)
+
+--------------------------------------------------------------------------------
+-- Compact mode: the strip in place of the guard display and the tracker
+--------------------------------------------------------------------------------
+
+local compactHandlers = {}
+
+function Widgets.IsCompact()
+    return Widgets.GetSaved("compact").on == true
+end
+
+-- Calls handler() after compact mode is switched (outside combat).
+function Widgets.OnCompactChange(handler)
+    table.insert(compactHandlers, handler)
+end
+
+-- Saves the switch now; the panels change now, or after the fight with one
+-- chat line.
+function Widgets.SetCompact(on)
+    Widgets.GetSaved("compact").on = on and true or false
+    Widgets.AfterCombat("compact", function()
+        for _, handler in ipairs(compactHandlers) do
+            handler()
+        end
+    end)
+end
+
+--------------------------------------------------------------------------------
 -- Helpers
 --------------------------------------------------------------------------------
 
@@ -109,20 +340,33 @@ local function AddScript(frame, script, handler)
     end
 end
 
-local function AddSolidTexture(frame, layer, color, alpha)
+-- A texture coloured with a theme role of Style.COLORS: painted again when
+-- the theme changes.
+local function AddPaintedTexture(frame, layer, role, alpha)
     local texture = frame:CreateTexture(nil, layer)
-    texture:SetColorTexture(color.r, color.g, color.b, alpha)
+    Widgets.PaintTexture(texture, role, alpha)
     return texture
 end
 
--- Blizzard's own small backdrop, or a plain dark background without it.
+-- A texture in a fixed colour (one that no theme changes).
+local function AddSolidTexture(frame, layer, color, alpha)
+    local texture = frame:CreateTexture(nil, layer)
+    texture:SetColorTexture(color.r, color.g, color.b, alpha or color.a or 1)
+    return texture
+end
+
+local function FillFrame(region, frame)
+    region:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
+    region:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 0, 0)
+end
+
+-- Blizzard's own small backdrop for a window without a template, or the
+-- theme's panel background without it.
 local function ApplyBackdrop(frame)
     if frame.SetBackdrop and type(BACKDROP_TUTORIAL_16_16) == "table" then
         frame:SetBackdrop(BACKDROP_TUTORIAL_16_16)
     else
-        local background = AddSolidTexture(frame, "BACKGROUND", BLACK, 0.8)
-        background:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
-        background:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 0, 0)
+        FillFrame(AddPaintedTexture(frame, "BACKGROUND", "panelBackground"), frame)
     end
 end
 
@@ -177,15 +421,21 @@ end
 --------------------------------------------------------------------------------
 
 -- A small movable panel that remembers its place and scale under its name.
---   panel:SetLocked(locked)      stops or allows dragging
---   panel:SetPanelScale(scale)   sets and saves the scale
---   panel:SetDefaultPoint(...)   like SetPoint, used until the player moves it
-local panels = {} -- name -> panel
+--   panel:SetLocked(locked)        stops or allows dragging
+--   panel:SetPanelScale(scale)     sets and saves the scale
+--   panel:SetDefaultPoint(...)     like SetPoint, used until the player moves it
+--   panel:SetBorderState(state)    nil for the theme's border, or a guard state
+local panels = {} -- name -> panel or window
+local scaleHandlers = {}
 
 -- Space a panel keeps around its title. Content starts PANEL_PADDING +
 -- PANEL_TITLE_HEIGHT below the panel's top edge.
-Widgets.PANEL_PADDING = 8
-Widgets.PANEL_TITLE_HEIGHT = 14
+Widgets.PANEL_PADDING = SPACE.m
+Widgets.PANEL_TITLE_HEIGHT = SIZES.panelTitleHeight
+
+-- The border colour role of each guard state: amber in the target reserve,
+-- red in the hard reserve and past the target, the theme's border otherwise.
+local BORDER_ROLES = { targetReserve = "caution", hardReserve = "danger", pastTarget = "danger" }
 
 -- The global frame name of a panel, so /fstack names it: "guard" gives
 -- DressedToTheX9sGuard.
@@ -204,7 +454,7 @@ local function ShowPanelTooltip(panel)
     if not (GameTooltip and GameTooltip.SetOwner and GameTooltip.SetText and GameTooltip.AddLine) then
         return
     end
-    local color = Style.COLORS.body
+    local color = COLORS.body
     local function AddLine(text)
         GameTooltip:AddLine(text, color.r, color.g, color.b, true)
     end
@@ -226,19 +476,57 @@ local function HidePanelTooltip()
     end
 end
 
--- The saved scale of a panel, 1 when none was set.
+-- The saved scale of a panel or window, 1 when none was set.
 function Widgets.GetPanelScale(name)
     return Widgets.GetSaved(name).scale or 1
 end
 
--- Saves a panel's scale and applies it, now or after the fight. A panel not
--- built yet takes it when it is built.
+-- Calls handler(name, scale) after a scale is saved.
+function Widgets.OnPanelScaleChange(handler)
+    table.insert(scaleHandlers, handler)
+end
+
+-- Saves a panel's or window's scale and applies it, now or after the fight.
+-- One not built yet takes it when it is built.
 function Widgets.SetPanelScale(name, scale)
     Widgets.GetSaved(name).scale = scale
-    if panels[name] then
-        Widgets.AfterCombat("scale:" .. name, function()
+    Widgets.AfterCombat("scale:" .. name, function()
+        if panels[name] then
             panels[name]:SetPanelScale(scale)
-        end)
+        end
+        for _, handler in ipairs(scaleHandlers) do
+            handler(name, scale)
+        end
+    end)
+end
+
+-- The background and the four border edges of a panel, in the theme's
+-- colours. The edges sit in panel.Border, a frame of their own, so a pulse
+-- can fade the border alone.
+local function AddPanelLook(panel)
+    FillFrame(AddPaintedTexture(panel, "BACKGROUND", "panelBackground"), panel)
+
+    local border = CreateFrame("Frame", nil, panel)
+    FillFrame(border, panel)
+    panel.Border = border
+    panel.Edges = {}
+    local width = SIZES.borderWidth
+    local sides = {
+        { "TOPLEFT", "TOPRIGHT", nil, width },
+        { "BOTTOMLEFT", "BOTTOMRIGHT", nil, width },
+        { "TOPLEFT", "BOTTOMLEFT", width, nil },
+        { "TOPRIGHT", "BOTTOMRIGHT", width, nil },
+    }
+    for _, side in ipairs(sides) do
+        local edge = AddPaintedTexture(border, "BORDER", "panelBorder")
+        edge:SetPoint(side[1], border, side[1], 0, 0)
+        edge:SetPoint(side[2], border, side[2], 0, 0)
+        if side[3] then
+            edge:SetWidth(side[3])
+        else
+            edge:SetHeight(side[4])
+        end
+        table.insert(panel.Edges, edge)
     end
 end
 
@@ -248,11 +536,11 @@ end
 -- puts the title at the top (panel.Title, its text may change later) and
 -- gives the panel a tooltip.
 function Widgets.CreatePanel(name, parent, help)
-    local panel = CreateFrame("Frame", GetPanelFrameName(name), parent or UIParent, "BackdropTemplate")
+    local panel = CreateFrame("Frame", GetPanelFrameName(name), parent or UIParent)
     panel:Hide()
     panels[name] = panel
-    panel:SetSize(200, 50)
-    ApplyBackdrop(panel)
+    panel:SetSize(SIZES.panelDefaultWidth, SIZES.panelDefaultHeight)
+    AddPanelLook(panel)
     MakeMovable(panel, name)
 
     if help then
@@ -263,6 +551,7 @@ function Widgets.CreatePanel(name, parent, help)
         panel.Title:SetJustifyH("LEFT")
         panel.Title:SetWordWrap(false)
         panel.Title:SetText(help.title)
+        Widgets.PaintText(panel.Title, "title")
         AddScript(panel, "OnEnter", ShowPanelTooltip)
         AddScript(panel, "OnLeave", HidePanelTooltip)
     end
@@ -283,6 +572,15 @@ function Widgets.CreatePanel(name, parent, help)
         end
     end
 
+    -- Colour only, so it may change in combat.
+    function panel:SetBorderState(state)
+        local role = BORDER_ROLES[state] or "panelBorder"
+        for _, edge in ipairs(self.Edges) do
+            Widgets.PaintTexture(edge, role)
+        end
+        self.borderState = state
+    end
+
     return panel
 end
 
@@ -294,7 +592,7 @@ end
 --   tag:SetStatus(status)
 function Widgets.CreateTag(parent, status)
     local tag = CreateFrame("Frame", nil, parent)
-    tag:SetSize(TAG_WIDTH, 14)
+    tag:SetSize(SIZES.tagWidth, SIZES.tagHeight)
     tag.Text = tag:CreateFontString(nil, "OVERLAY", Style.FONTS.small)
     tag.Text:SetPoint("LEFT", tag, "LEFT", 0, 0)
 
@@ -310,7 +608,15 @@ end
 
 -- Turns a plain frame into a list row.
 local function AddRowParts(row)
-    local icon = AddSolidTexture(row, "ARTWORK", Style.COLORS.disabled, 0.4)
+    -- Behind everything: the stripe of every second row and the header band.
+    row.Stripe = AddPaintedTexture(row, "BACKGROUND", "rowStripe")
+    FillFrame(row.Stripe, row)
+    row.Stripe:Hide()
+    row.HeaderBand = AddPaintedTexture(row, "BACKGROUND", "headerBackground")
+    FillFrame(row.HeaderBand, row)
+    row.HeaderBand:Hide()
+
+    local icon = AddSolidTexture(row, "ARTWORK", COLORS.disabled, ALPHA.iconPlaceholder)
     icon:SetSize(ICON_SIZE, ICON_SIZE)
     icon:SetPoint("LEFT", row, "LEFT", PADDING, 0)
 
@@ -334,7 +640,7 @@ local function AddRowParts(row)
 
     -- nil returns to the body colour
     function row:SetLeftColor(color)
-        color = color or Style.COLORS.body
+        color = color or COLORS.body
         left:SetTextColor(color.r, color.g, color.b)
     end
 
@@ -347,6 +653,23 @@ local function AddRowParts(row)
         else
             icon:Hide()
             left:SetPoint("LEFT", self, "LEFT", PADDING, 0)
+        end
+    end
+
+    -- A group header: the theme's header band behind the row.
+    function row:SetHeader(isHeader)
+        if isHeader then
+            self.HeaderBand:Show()
+        else
+            self.HeaderBand:Hide()
+        end
+    end
+
+    function row:SetStripe(striped)
+        if striped then
+            self.Stripe:Show()
+        else
+            self.Stripe:Hide()
         end
     end
 
@@ -389,7 +712,7 @@ local function AddRowParts(row)
         if text then
             if not self.Button then
                 self.Button = CreateFrame("Button", nil, self, "UIPanelButtonTemplate")
-                self.Button:SetSize(ROW_BUTTON_WIDTH, ICON_SIZE + 2)
+                self.Button:SetSize(SIZES.rowButtonWidth, ICON_SIZE + SPACE.xxs)
             end
             self.Button:SetText(text)
             self.Button:SetScript("OnClick", onClick)
@@ -405,7 +728,7 @@ end
 -- The icon slot is an empty grey square until row:SetIcon is called.
 function Widgets.CreateRow(parent)
     local row = CreateFrame("Frame", nil, parent)
-    row:SetSize(200, 18)
+    row:SetSize(SIZES.panelDefaultWidth, SIZES.rowHeight)
     AddRowParts(row)
     return row
 end
@@ -419,15 +742,14 @@ end
 --   bar:SetState(state)   a guard state of ns.Style, or nil for a neutral bar
 function Widgets.CreateBar(parent)
     local bar = CreateFrame("Frame", nil, parent)
-    bar:SetSize(200, 14)
+    bar:SetSize(SIZES.panelDefaultWidth, SIZES.barHeight)
 
-    local background = AddSolidTexture(bar, "BACKGROUND", BLACK, 0.6)
-    background:SetPoint("TOPLEFT", bar, "TOPLEFT", 0, 0)
-    background:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", 0, 0)
+    FillFrame(AddSolidTexture(bar, "BACKGROUND", COLORS.black, ALPHA.barBackground), bar)
 
     local fill = bar:CreateTexture(nil, "ARTWORK")
     fill:SetPoint("TOPLEFT", bar, "TOPLEFT", 0, 0)
     fill:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", 0, 0)
+    bar.Fill = fill
 
     bar.Text = bar:CreateFontString(nil, "OVERLAY", Style.FONTS.body)
     bar.Text:SetPoint("CENTER", bar, "CENTER", 0, 0)
@@ -441,6 +763,9 @@ function Widgets.CreateBar(parent)
         else
             fill:Hide()
         end
+        if bar.OnLayout then
+            bar:OnLayout()
+        end
     end
 
     function bar:SetValue(current, max)
@@ -451,10 +776,14 @@ function Widgets.CreateBar(parent)
         UpdateFill()
     end
 
+    function bar:GetFraction()
+        return fraction
+    end
+
     function bar:SetState(state)
         local style = Style.GUARD_STATES[state]
-        local color = style and style.color or Style.COLORS.disabled
-        fill:SetColorTexture(color.r, color.g, color.b, 0.7)
+        local color = style and style.color or COLORS.disabled
+        fill:SetColorTexture(color.r, color.g, color.b, ALPHA.barFill)
         self.Text:SetText(style and style.word or "")
     end
 
@@ -473,11 +802,12 @@ end
 --   button:SetSeconds(seconds)   changes the time to hold
 function Widgets.CreateHoldButton(parent, seconds, onConfirmed)
     local button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
-    button:SetSize(160, 22)
+    button:SetSize(SIZES.holdButtonWidth, SIZES.buttonHeight)
 
-    local fill = AddSolidTexture(button, "BORDER", Style.COLORS.title, 0.4)
-    fill:SetPoint("TOPLEFT", button, "TOPLEFT", 3, -3)
-    fill:SetPoint("BOTTOMLEFT", button, "BOTTOMLEFT", 3, 3)
+    local inset = SIZES.holdFillInset
+    local fill = AddPaintedTexture(button, "BORDER", "accent", ALPHA.holdFill)
+    fill:SetPoint("TOPLEFT", button, "TOPLEFT", inset, -inset)
+    fill:SetPoint("BOTTOMLEFT", button, "BOTTOMLEFT", inset, inset)
     fill:Hide()
 
     local held = 0
@@ -494,7 +824,7 @@ function Widgets.CreateHoldButton(parent, seconds, onConfirmed)
             Stop()
             onConfirmed()
         else
-            fill:SetWidth((button:GetWidth() - 6) * held / seconds)
+            fill:SetWidth((button:GetWidth() - 2 * inset) * held / seconds)
             fill:Show()
         end
     end
@@ -547,7 +877,8 @@ end
 -- it showed before. Returns the width and height. Not for use in combat.
 function Widgets.FitButton(button, texts, maxWidth)
     local shownText = button.GetText and button:GetText() or nil
-    local room = math.max(1, maxWidth - 2 * BUTTON_TEXT_PADDING)
+    local padding, paddingY = SIZES.buttonTextPadding, SIZES.buttonTextPaddingY
+    local room = math.max(1, maxWidth - 2 * padding)
     local label = GetMeasurableLabel(button)
 
     local widest = 0
@@ -556,15 +887,15 @@ function Widgets.FitButton(button, texts, maxWidth)
         label:SetWordWrap(false)
         for _, text in ipairs(texts) do
             button:SetText(text)
-            widest = math.max(widest, ReadSize(label:GetStringWidth()) or #text * FALLBACK_CHAR_WIDTH)
+            widest = math.max(widest, ReadSize(label:GetStringWidth()) or #text * SIZES.fallbackCharWidth)
         end
     else
         for _, text in ipairs(texts) do
-            widest = math.max(widest, #text * FALLBACK_CHAR_WIDTH)
+            widest = math.max(widest, #text * SIZES.fallbackCharWidth)
         end
     end
 
-    local width, height = math.ceil(widest) + 2 * BUTTON_TEXT_PADDING, BUTTON_HEIGHT
+    local width, height = math.ceil(widest) + 2 * padding, SIZES.buttonHeight
     if widest > room then
         width = maxWidth
         if label then
@@ -575,7 +906,7 @@ function Widgets.FitButton(button, texts, maxWidth)
                 button:SetText(text)
                 tallest = math.max(tallest, ReadSize(label:GetStringHeight()) or 0)
             end
-            height = math.max(BUTTON_HEIGHT, math.ceil(tallest) + 2 * BUTTON_TEXT_PADDING_Y)
+            height = math.max(SIZES.buttonHeight, math.ceil(tallest) + 2 * paddingY)
         end
     end
 
@@ -585,7 +916,7 @@ function Widgets.FitButton(button, texts, maxWidth)
 end
 
 --------------------------------------------------------------------------------
--- Choice button and number field
+-- Choice button, number field and slider
 --------------------------------------------------------------------------------
 
 -- A button that steps through its options, one per click.
@@ -597,7 +928,7 @@ end
 -- onChange(value) runs after each click.
 function Widgets.CreateChoiceButton(parent, onChange)
     local button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
-    button:SetSize(160, 22)
+    button:SetSize(SIZES.choiceButtonWidth, SIZES.buttonHeight)
 
     local options = {}
     local index = 1
@@ -656,12 +987,10 @@ local function CreateNumberBox(parent, onCommit, onEscape)
     local box = CreateFrame("EditBox", nil, parent)
     box:SetAutoFocus(false)
     box:SetNumeric(true)
-    box:SetMaxLetters(7)
+    box:SetMaxLetters(SIZES.numberMaxLetters)
     box:SetFontObject(Style.FONTS.body)
     box:SetJustifyH("CENTER")
-    local background = AddSolidTexture(box, "BACKGROUND", BLACK, 0.5)
-    background:SetPoint("TOPLEFT", box, "TOPLEFT", 0, 0)
-    background:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", 0, 0)
+    FillFrame(AddSolidTexture(box, "BACKGROUND", COLORS.black, ALPHA.inputBackground), box)
 
     box.typing = false
     box:SetScript("OnEnterPressed", function()
@@ -690,15 +1019,15 @@ end
 -- Check Widgets.IsSupported("edit") before building one.
 function Widgets.CreateNumberField(parent, minimum, maximum, step, onChange)
     local field = CreateFrame("Frame", nil, parent)
-    field:SetSize(120, 22)
+    field:SetSize(SIZES.numberFieldWidth, SIZES.buttonHeight)
 
     local minus = CreateFrame("Button", nil, field, "UIPanelButtonTemplate")
-    minus:SetSize(22, 22)
+    minus:SetSize(SIZES.numberStepWidth, SIZES.buttonHeight)
     minus:SetPoint("LEFT", field, "LEFT", 0, 0)
     minus:SetText(L.FIELD_MINUS)
 
     local plus = CreateFrame("Button", nil, field, "UIPanelButtonTemplate")
-    plus:SetSize(22, 22)
+    plus:SetSize(SIZES.numberStepWidth, SIZES.buttonHeight)
     plus:SetPoint("RIGHT", field, "RIGHT", 0, 0)
     plus:SetText(L.FIELD_PLUS)
 
@@ -720,9 +1049,9 @@ function Widgets.CreateNumberField(parent, minimum, maximum, step, onChange)
     box = CreateNumberBox(field, function(number)
         Apply(number or value)
     end, ShowValue)
-    box:SetSize(60, 20)
-    box:SetPoint("LEFT", minus, "RIGHT", 4, 0)
-    box:SetPoint("RIGHT", plus, "LEFT", -4, 0)
+    box:SetSize(SIZES.numberBoxWidth, SIZES.numberBoxHeight)
+    box:SetPoint("LEFT", minus, "RIGHT", SPACE.xs, 0)
+    box:SetPoint("RIGHT", plus, "LEFT", -SPACE.xs, 0)
 
     minus:SetScript("OnClick", function()
         Apply(value - step)
@@ -747,12 +1076,97 @@ function Widgets.CreateNumberField(parent, minimum, maximum, step, onChange)
     return field
 end
 
+local SLIDER_TEMPLATES = { "OptionsSliderTemplate", "UISliderTemplate", "HorizontalSliderTemplate" }
+
+-- UNVERIFIED UI03: a Slider made from one of SLIDER_TEMPLATES has
+-- SetMinMaxValues, SetValueStep, SetObeyStepOnDrag, SetValue and GetValue,
+-- and calls its OnValueChanged script with the new value when it moves.
+-- Returns the slider, or nil when no template works.
+local function CreateSliderFrame(parent)
+    for _, template in ipairs(SLIDER_TEMPLATES) do
+        local created, slider = pcall(CreateFrame, "Slider", nil, parent, template)
+        if created and slider then
+            if slider.SetMinMaxValues and slider.SetValueStep and slider.SetValue and slider.GetValue then
+                return slider
+            end
+            slider:Hide()
+        end
+    end
+    return nil
+end
+
+-- A slider between minimum and maximum in steps, with its value written
+-- beside it. The same calls as Widgets.CreateNumberField (SetValue,
+-- GetValue, and onChange returning false to refuse). Without a slider
+-- template it returns a number field, or nil when neither can be built.
+function Widgets.CreateSlider(parent, minimum, maximum, step, onChange)
+    local field = CreateFrame("Frame", nil, parent)
+    local slider = CreateSliderFrame(field)
+    if not slider then
+        field:Hide()
+        if not Widgets.IsSupported("edit") then
+            return nil
+        end
+        return Widgets.CreateNumberField(parent, minimum, maximum, step, onChange)
+    end
+    field:SetSize(SIZES.sliderWidth + SPACE.m + SIZES.sliderValueWidth, SIZES.buttonHeight)
+    slider:SetSize(SIZES.sliderWidth, SIZES.sliderHeight)
+    slider:SetPoint("LEFT", field, "LEFT", 0, 0)
+    slider:SetMinMaxValues(minimum, maximum)
+    slider:SetValueStep(step)
+    if slider.SetObeyStepOnDrag then
+        slider:SetObeyStepOnDrag(true)
+    end
+
+    local text = field:CreateFontString(nil, "OVERLAY", Style.FONTS.body)
+    text:SetPoint("LEFT", slider, "RIGHT", SPACE.m, 0)
+
+    local value = minimum
+    local setting = false
+
+    slider:SetScript("OnValueChanged", function(_, newValue)
+        if setting or type(newValue) ~= "number" then
+            return
+        end
+        newValue = minimum + math.floor((newValue - minimum) / step + 0.5) * step
+        if newValue ~= value and onChange(newValue) ~= false then
+            value = newValue
+        end
+        text:SetText(tostring(value))
+    end)
+
+    function field:SetValue(newValue)
+        value = newValue
+        setting = true
+        slider:SetValue(newValue)
+        setting = false
+        text:SetText(tostring(value))
+    end
+
+    function field:GetValue()
+        return value
+    end
+
+    field:SetValue(minimum)
+    return field
+end
+
 --------------------------------------------------------------------------------
 -- List
 --------------------------------------------------------------------------------
 
--- Blizzard's scrolling list. Returns a function that shows an array, or nil
--- when the client lacks a part of it.
+-- Fills one row: the stripe of every second row, then the caller's part.
+local function FillRow(row, wrapped, initRow)
+    if not row.SetLeft then
+        AddRowParts(row)
+    end
+    row:SetHeader(false)
+    row:SetStripe(wrapped.index % 2 == 0)
+    initRow(row, wrapped.item)
+end
+
+-- Blizzard's scrolling list. Returns a function that shows an array of
+-- wrapped items, or nil when the client lacks a part of it.
 local function CreateScrollBox(list, rowHeight, initRow)
     if not (CreateDataProvider and CreateScrollBoxListLinearView
         and ScrollUtil and ScrollUtil.InitScrollBoxListWithScrollBar) then
@@ -775,21 +1189,18 @@ local function CreateScrollBox(list, rowHeight, initRow)
     end
 
     scrollBox:SetPoint("TOPLEFT", list, "TOPLEFT", 0, 0)
-    scrollBox:SetPoint("BOTTOMRIGHT", list, "BOTTOMRIGHT", -18, 0)
-    scrollBar:SetPoint("TOPLEFT", scrollBox, "TOPRIGHT", 5, 0)
-    scrollBar:SetPoint("BOTTOMLEFT", scrollBox, "BOTTOMRIGHT", 5, 0)
+    scrollBox:SetPoint("BOTTOMRIGHT", list, "BOTTOMRIGHT", -SIZES.scrollBoxBarSpace, 0)
+    scrollBar:SetPoint("TOPLEFT", scrollBox, "TOPRIGHT", SPACE.xs, 0)
+    scrollBar:SetPoint("BOTTOMLEFT", scrollBox, "BOTTOMRIGHT", SPACE.xs, 0)
 
     view:SetElementExtent(rowHeight)
-    view:SetElementInitializer("BackdropTemplate", function(row, item)
-        if not row.SetLeft then
-            AddRowParts(row)
-        end
-        initRow(row, item)
+    view:SetElementInitializer("BackdropTemplate", function(row, wrapped)
+        FillRow(row, wrapped, initRow)
     end)
     ScrollUtil.InitScrollBoxListWithScrollBar(scrollBox, scrollBar, view)
 
-    return function(array)
-        scrollBox:SetDataProvider(CreateDataProvider(array))
+    return function(wrappedArray)
+        scrollBox:SetDataProvider(CreateDataProvider(wrappedArray))
     end
 end
 
@@ -800,7 +1211,7 @@ local function CreateCutList(list, rowHeight, initRow)
     local items = {}
 
     local notice = list:CreateFontString(nil, "OVERLAY", Style.FONTS.disabled)
-    notice:SetPoint("BOTTOM", list, "BOTTOM", 0, 2)
+    notice:SetPoint("BOTTOM", list, "BOTTOM", 0, SPACE.xxs)
 
     local function Fill()
         local shown = math.min(#items, math.floor(list:GetHeight() / rowHeight))
@@ -819,7 +1230,7 @@ local function CreateCutList(list, rowHeight, initRow)
                 rows[i]:SetPoint("TOPLEFT", list, "TOPLEFT", 0, -(i - 1) * rowHeight)
                 rows[i]:SetPoint("TOPRIGHT", list, "TOPRIGHT", 0, -(i - 1) * rowHeight)
             end
-            initRow(rows[i], items[i])
+            FillRow(rows[i], items[i], initRow)
             rows[i]:Show()
         end
         for i = shown + 1, #rows do
@@ -828,23 +1239,38 @@ local function CreateCutList(list, rowHeight, initRow)
     end
 
     list:SetScript("OnSizeChanged", Fill)
-    return function(array)
-        items = array
+    return function(wrappedArray)
+        items = wrappedArray
         Fill()
     end
 end
 
 -- A list of rows. initRow(row, item) fills one row (see CreateRow) from one
--- table of the array given to list:SetData(array).
+-- table of the array given to list:SetData(array). Every second row has the
+-- theme's stripe; a caller marks a header with row:SetHeader(true).
 function Widgets.CreateList(parent, rowHeight, initRow)
     local list = CreateFrame("Frame", nil, parent)
     local showArray = CreateScrollBox(list, rowHeight, initRow)
         or CreateCutList(list, rowHeight, initRow)
+    local lastArray
 
     function list:SetData(array)
-        showArray(array)
+        lastArray = array
+        local wrapped = {}
+        for index, item in ipairs(array) do
+            wrapped[index] = { item = item, index = index }
+        end
+        showArray(wrapped)
     end
 
+    -- Fills the rows again from the last array, for new theme colours.
+    function list:Redraw()
+        if lastArray and self:IsShown() then
+            self:SetData(lastArray)
+        end
+    end
+
+    redrawLists[list] = true
     return list
 end
 
@@ -876,13 +1302,12 @@ function Widgets.CreateScrollArea(parent, onWidthChanged)
     area:SetScrollChild(child)
     area.Child = child
 
-    local track = AddSolidTexture(area, "BACKGROUND", BLACK, 0.4)
-    track:SetWidth(SCROLL_BAR_WIDTH)
+    local track = AddSolidTexture(area, "BACKGROUND", COLORS.black, ALPHA.scrollTrack)
+    track:SetWidth(SIZES.scrollBarWidth)
     track:SetPoint("TOPRIGHT", area, "TOPRIGHT", 0, 0)
     track:SetPoint("BOTTOMRIGHT", area, "BOTTOMRIGHT", 0, 0)
-    local thumbColor = Style.COLORS.title
-    local thumb = AddSolidTexture(area, "ARTWORK", thumbColor, 0.8)
-    thumb:SetWidth(SCROLL_BAR_WIDTH)
+    local thumb = AddPaintedTexture(area, "ARTWORK", "accent", ALPHA.scrollThumb)
+    thumb:SetWidth(SIZES.scrollBarWidth)
 
     local contentHeight = 0
 
@@ -898,7 +1323,7 @@ function Widgets.CreateScrollArea(parent, onWidthChanged)
             return
         end
         local height = area:GetHeight()
-        local thumbHeight = math.max(SCROLL_MIN_THUMB, height * height / contentHeight)
+        local thumbHeight = math.max(SIZES.scrollMinThumb, height * height / contentHeight)
         thumb:ClearAllPoints()
         thumb:SetHeight(thumbHeight)
         thumb:SetPoint("TOPRIGHT", area, "TOPRIGHT", 0, -(height - thumbHeight) * area:GetVerticalScroll() / range)
@@ -912,7 +1337,7 @@ function Widgets.CreateScrollArea(parent, onWidthChanged)
     end
 
     function area:GetContentWidth()
-        return math.max(0, self:GetWidth() - SCROLL_BAR_SPACE)
+        return math.max(0, self:GetWidth() - SIZES.scrollBarSpace)
     end
 
     function area:SetContentHeight(height)
@@ -926,7 +1351,7 @@ function Widgets.CreateScrollArea(parent, onWidthChanged)
         if InCombatLockdown() then
             return
         end
-        ScrollTo(area:GetVerticalScroll() - delta * WHEEL_STEP)
+        ScrollTo(area:GetVerticalScroll() - delta * SIZES.wheelStep)
     end)
     area:SetScript("OnSizeChanged", function()
         child:SetWidth(math.max(1, area:GetContentWidth()))
@@ -945,7 +1370,8 @@ end
 --------------------------------------------------------------------------------
 
 -- A standard window: Blizzard border, title and close button. Movable, closed
--- by Escape, hidden at first. window.Content is the area to fill.
+-- by Escape, hidden at first. window.Content is the area to fill; only it
+-- takes the theme's background. The Blizzard frame is never recoloured.
 function Widgets.CreateWindow(globalName, savedName, title, width, height)
     local window, template
     for _, name in ipairs({ "ButtonFrameTemplate", "PortraitFrameTemplate" }) do
@@ -984,14 +1410,14 @@ function Widgets.CreateWindow(globalName, savedName, title, width, height)
     else
         local holder = window.TitleContainer or window
         local text = holder:CreateFontString(nil, "OVERLAY", Style.FONTS.title)
-        text:SetPoint("TOP", holder, "TOP", 0, -5)
+        text:SetPoint("TOP", holder, "TOP", 0, -SIZES.windowTitleInset)
         text:SetText(title)
     end
 
     if not window.CloseButton then
         local close = CreateFrame("Button", nil, window, "UIPanelButtonTemplate")
-        close:SetSize(60, 22)
-        close:SetPoint("TOPRIGHT", window, "TOPRIGHT", -4, -4)
+        close:SetSize(SIZES.windowCloseWidth, SIZES.buttonHeight)
+        close:SetPoint("TOPRIGHT", window, "TOPRIGHT", -SPACE.xs, -SPACE.xs)
         close:SetText(L.UI_CLOSE)
         close:SetScript("OnClick", function()
             window:Hide()
@@ -1000,15 +1426,23 @@ function Widgets.CreateWindow(globalName, savedName, title, width, height)
 
     window.Content = CreateFrame("Frame", nil, window)
     if window.Inset then
-        window.Content:SetPoint("TOPLEFT", window.Inset, "TOPLEFT", 6, -6)
-        window.Content:SetPoint("BOTTOMRIGHT", window.Inset, "BOTTOMRIGHT", -6, 6)
+        window.Content:SetPoint("TOPLEFT", window.Inset, "TOPLEFT", SPACE.s, -SPACE.s)
+        window.Content:SetPoint("BOTTOMRIGHT", window.Inset, "BOTTOMRIGHT", -SPACE.s, SPACE.s)
     else
-        window.Content:SetPoint("TOPLEFT", window, "TOPLEFT", 12, -32)
-        window.Content:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -12, 12)
+        window.Content:SetPoint("TOPLEFT", window, "TOPLEFT", SIZES.windowContentLeft, -SIZES.windowContentTop)
+        window.Content:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -SPACE.l, SPACE.l)
     end
+    FillFrame(AddPaintedTexture(window.Content, "BACKGROUND", "contentBackground"), window.Content)
 
     MakeMovable(window, savedName)
     table.insert(UISpecialFrames, globalName)
+
+    -- The window's scale can be set like a panel's.
+    function window:SetPanelScale(scale)
+        Widgets.GetSaved(savedName).scale = scale
+        self:SetScale(scale)
+    end
+    panels[savedName] = window
     return window
 end
 
@@ -1019,17 +1453,21 @@ end
 local PAGE_NAME = "DressedToTheX9sWidgetPage"
 
 local function CreatePage()
-    local page = Widgets.CreateWindow(PAGE_NAME, "widgetPage", L.PAGE_TITLE, 460, 520)
+    local page = Widgets.CreateWindow(PAGE_NAME, "widgetPage", L.PAGE_TITLE, SIZES.widgetPageWidth,
+        SIZES.widgetPageHeight)
     local content = page.Content
+    local rowHeight = SIZES.rowHeight
+    local y = 0
 
     local panel = Widgets.CreatePanel("widgetPagePanel", content,
         { title = L.PAGE_PANEL_TITLE, lines = L.PAGE_PANEL_HELP })
-    panel:SetSize(220, 2 * Widgets.PANEL_PADDING + 2 * Widgets.PANEL_TITLE_HEIGHT)
+    panel:SetSize(SIZES.widgetPagePanelWidth, 2 * Widgets.PANEL_PADDING + 2 * Widgets.PANEL_TITLE_HEIGHT)
     panel:SetDefaultPoint("TOP", content, "TOP", 0, 0)
     local panelText = panel:CreateFontString(nil, "OVERLAY", Style.FONTS.body)
     panelText:SetPoint("TOPLEFT", panel.Title, "BOTTOMLEFT", 0, 0)
     panelText:SetText(L.PAGE_PANEL)
     panel:Show()
+    y = y - (2 * Widgets.PANEL_PADDING + 2 * Widgets.PANEL_TITLE_HEIGHT) - SPACE.m
 
     -- Each row has its own tag, and a second tag stands next to it.
     local tags = {
@@ -1039,38 +1477,105 @@ local function CreatePage()
     }
     for i, pair in ipairs(tags) do
         local row = Widgets.CreateRow(content)
-        row:SetSize(330, 18)
-        row:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -28 - i * 18)
+        row:SetSize(SIZES.widgetPageRowWidth, rowHeight)
+        row:SetPoint("TOPLEFT", content, "TOPLEFT", 0, y)
         row:SetLeft(L.PAGE_ROW:format(i))
-        row:SetRight(tostring(i * 100))
+        row:SetRight(tostring(i))
         row:SetTag(pair[1])
+        row:SetStripe(i % 2 == 0)
         local tag = Widgets.CreateTag(content, pair[2])
-        tag:SetPoint("LEFT", row, "RIGHT", 8, 0)
+        tag:SetPoint("LEFT", row, "RIGHT", SPACE.m, 0)
+        y = y - rowHeight
     end
+    y = y - SPACE.m
 
     for i, state in ipairs({ "safe", "targetReserve", "hardReserve" }) do
         local bar = Widgets.CreateBar(content)
-        bar:SetSize(400, 14)
-        bar:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -90 - i * 18)
+        bar:SetSize(SIZES.widgetPageBarWidth, SIZES.barHeight)
+        bar:SetPoint("TOPLEFT", content, "TOPLEFT", 0, y)
         bar:SetState(state)
-        bar:SetValue(i, 3)
+        bar:SetValue(i, #tags)
+        y = y - rowHeight
     end
+    y = y - SPACE.m
 
-    local hold = Widgets.CreateHoldButton(content, 1.5, function()
+    -- One panel per border state: calm, amber, red.
+    local stateX = 0
+    for _, state in ipairs({ "safe", "targetReserve", "hardReserve" }) do
+        local statePanel = Widgets.CreatePanel("widgetPageBorder" .. state, content)
+        statePanel:SetSize(SIZES.widgetPageStatePanelWidth, SIZES.widgetPageStatePanelHeight)
+        statePanel:ClearAllPoints()
+        statePanel:SetPoint("TOPLEFT", content, "TOPLEFT", stateX, y)
+        statePanel:SetLocked(true)
+        statePanel:SetBorderState(state)
+        local word = statePanel:CreateFontString(nil, "OVERLAY", Style.FONTS.small)
+        word:SetPoint("CENTER", statePanel, "CENTER", 0, 0)
+        word:SetText(Style.GUARD_STATES[state].word)
+        statePanel:Show()
+        stateX = stateX + SIZES.widgetPageStatePanelWidth + SPACE.xs
+    end
+    y = y - SIZES.widgetPageStatePanelHeight - SPACE.m
+
+    -- Slider (or the number field it falls back to), fade and pulse samples.
+    local range = Style.SCALE_PERCENT
+    local slider = Widgets.CreateSlider(content, range.min, range.max, range.step, function(value)
+        print(L.PAGE_SLIDER:format(value))
+    end)
+    if slider then
+        slider:SetPoint("TOPLEFT", content, "TOPLEFT", 0, y)
+        slider:SetValue(range.full)
+    end
+    y = y - SIZES.buttonHeight - SPACE.m
+
+    local sample = SIZES.widgetPageSampleSize
+    local fadeSquare = AddPaintedTexture(content, "ARTWORK", "accent")
+    fadeSquare:SetSize(sample, sample)
+    fadeSquare:SetPoint("TOPLEFT", content, "TOPLEFT", 0, y)
+    local fadeButton = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
+    fadeButton:SetText(L.PAGE_FADE)
+    Widgets.FitButton(fadeButton, { L.PAGE_FADE }, SIZES.holdButtonWidth)
+    fadeButton:SetPoint("LEFT", fadeSquare, "RIGHT", SPACE.m, 0)
+    fadeButton:SetScript("OnClick", function()
+        Widgets.Fade(fadeSquare, 1, 0, Style.TIMING.fadeOut, function()
+            Widgets.Fade(fadeSquare, 0, 1, Style.TIMING.fadeIn)
+        end)
+    end)
+
+    local pulseHolder = CreateFrame("Frame", nil, content)
+    pulseHolder:SetSize(sample, sample)
+    pulseHolder:SetPoint("LEFT", fadeButton, "RIGHT", SPACE.xl, 0)
+    FillFrame(AddSolidTexture(pulseHolder, "ARTWORK", COLORS.danger), pulseHolder)
+    local pulseLabel = content:CreateFontString(nil, "OVERLAY", Style.FONTS.small)
+    pulseLabel:SetPoint("LEFT", pulseHolder, "RIGHT", SPACE.xs, 0)
+    pulseLabel:SetText(L.PAGE_PULSE)
+    local pulse
+    pulseHolder:SetScript("OnShow", function()
+        pulse = Widgets.Pulse(pulseHolder, ALPHA.pulseLow, Style.TIMING.pulsePeriod)
+    end)
+    pulseHolder:SetScript("OnHide", function()
+        if pulse then
+            pulse:Stop()
+            pulse = nil
+        end
+    end)
+    y = y - sample - SPACE.m
+
+    local hold = Widgets.CreateHoldButton(content, Style.TIMING.widgetPageHold, function()
         print(L.PAGE_CONFIRMED)
     end)
     hold:SetText(L.PAGE_HOLD)
-    hold:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -170)
+    hold:SetPoint("TOPLEFT", content, "TOPLEFT", 0, y)
+    y = y - SIZES.buttonHeight - SPACE.m
 
-    local list = Widgets.CreateList(content, 18, function(row, item)
+    local list = Widgets.CreateList(content, rowHeight, function(row, item)
         row:SetIcon(nil)
         row:SetLeft(L.PAGE_ROW:format(item.number))
         row:SetRight(tostring(item.number))
     end)
-    list:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -204)
+    list:SetPoint("TOPLEFT", content, "TOPLEFT", 0, y)
     list:SetPoint("BOTTOMRIGHT", content, "BOTTOMRIGHT", 0, 0)
     local items = {}
-    for i = 1, 50 do
+    for i = 1, SIZES.widgetPageListItems do
         items[i] = { number = i }
     end
     list:SetData(items)
