@@ -260,3 +260,15 @@ A list of set IDs: the sets in which this item is the best pick for its slot. Op
 - The Gear tab writes the word "best" before the state and tier of an item that is best for a set being shown, and lists best items first within a slot.
 - The item tooltip line reads "x9s: best for <set titles>, <slot>".
 - Two items may be best for the same slot and set where a slot is worn twice (two rings, two trinkets). The first one in pack order is the pick.
+
+### Slot names the doll knows
+
+Added on 23 December 2026, with the Gear tab's paper doll. No schema change: an item's `slot` is still free text, shown as written. The doll places these words (compared without case) at its positions:
+
+| Where | Words |
+|---|---|
+| Left column | `HEAD`, `NECK`, `SHOULDER`, `BACK`, `CHEST`, `WRIST` |
+| Right column | `HANDS`, `WAIST`, `LEGS`, `FEET`, `FINGER`, `TRINKET` |
+| Bottom row | `MAINHAND`, `OFFHAND`, `RANGED`, `AMMO` |
+
+Any other word still works: the item lands in an "Other" row under the doll, in pack order, with its own word as the label (the hunter pack's `QUIVER`, for example). A slot worn twice (two rings, two trinkets) is one doll position; use `count` on the item, as the schema already allows.

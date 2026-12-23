@@ -1373,6 +1373,332 @@ function Widgets.CreateList(parent, rowHeight, initRow)
 end
 
 --------------------------------------------------------------------------------
+-- Model, item button and ring
+--------------------------------------------------------------------------------
+
+-- UNVERIFIED UI07: CreateFrame("PlayerModel") makes a frame that shows a unit
+-- with SetUnit("player"), and SetPortraitZoom(0) frames the whole figure.
+-- Returns the model, or nil. Build and change it outside combat only. It shows
+-- the character as it is: nothing is tried on or changed on it.
+function Widgets.CreateModel(parent)
+    if InCombatLockdown() then
+        return nil
+    end
+    local created, model = pcall(CreateFrame, "PlayerModel", nil, parent)
+    if not (created and model and model.SetUnit) then
+        if created and model and model.Hide then
+            model:Hide()
+        end
+        return nil
+    end
+    if not pcall(model.SetUnit, model, "player") then
+        model:Hide()
+        return nil
+    end
+    if model.SetPortraitZoom then
+        pcall(model.SetPortraitZoom, model, 0)
+    end
+    return model
+end
+
+-- UNVERIFIED UI05: C_Texture.GetAtlasInfo names an atlas, and Texture:SetAtlas
+-- draws it. Returns the first atlas of the list the client knows, or nil.
+local function FindAtlas(names)
+    if not (C_Texture and C_Texture.GetAtlasInfo) then
+        return nil
+    end
+    for _, name in ipairs(names) do
+        local called, info = pcall(C_Texture.GetAtlasInfo, name)
+        if called and info ~= nil then
+            return name
+        end
+    end
+    return nil
+end
+Widgets.FindAtlas = FindAtlas
+
+local GLOW_ATLASES = { "loottoast-glow", "bags-glow-white", "GarrLanding-CircleGlow" }
+
+-- UNVERIFIED UI02: Texture:SetDesaturated(true) and SetAlpha draw an icon grey
+-- and faint. Returns whether it worked; without it a grey overlay dims it.
+local function Desaturate(texture, on)
+    if not (texture.SetDesaturated and texture.SetAlpha) then
+        return false
+    end
+    texture:SetDesaturated(on)
+    texture:SetAlpha(on and ALPHA.dim or 1)
+    return true
+end
+
+-- UNVERIFIED NEW: GameTooltip:SetItemByID(itemID) shows the game's own
+-- tooltip of an item (the A14 hook then adds the x9s line). Returns whether it
+-- did; otherwise the caller's own lines are shown.
+local function ShowGameItemTooltip(owner, itemID)
+    if not (GameTooltip and GameTooltip.SetOwner and GameTooltip.SetItemByID and itemID) then
+        return false
+    end
+    GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+    if not pcall(GameTooltip.SetItemByID, GameTooltip, itemID) then
+        return false
+    end
+    GameTooltip:Show()
+    return true
+end
+
+-- The marks on an item button, by state: never brightness alone.
+local ITEM_MARKS = {
+    equipped = { text = L.ITEM_MARK_HAVE, color = COLORS.good },
+    owned = { text = L.ITEM_MARK_HAVE, color = COLORS.good },
+    bank = { text = L.ITEM_MARK_HAVE, color = COLORS.quiet },
+    skipped = { text = L.ITEM_MARK_SKIPPED, color = COLORS.danger },
+}
+
+-- A square for one item:
+--   button:SetItem(itemID)        icon and quality border from Packs.GetItemInfo
+--                                 (the ID as text until the name loads)
+--   button:SetState(state)        equipped, owned, bank, missing or skipped
+--   button:SetSelected(on)
+--   button:SetEmpty(word, texture)  no item: a grey square with the slot word,
+--                                 or the slot's own empty texture
+--   button:SetTooltipLines(lines) shown when the game cannot show the item
+-- The state's word is in the tooltip and in the variant list; the mark sits on
+-- the button.
+function Widgets.CreateItemButton(parent, size)
+    size = size or SIZES.iconSlot
+    local button = CreateFrame("Button", nil, parent)
+    button:SetSize(size, size)
+
+    local background = AddSolidTexture(button, "BACKGROUND", COLORS.disabled, ALPHA.iconPlaceholder)
+    FillFrame(background, button)
+    local inset = SIZES.borderWidth
+    local icon = button:CreateTexture(nil, "ARTWORK")
+    icon:SetPoint("TOPLEFT", button, "TOPLEFT", inset, -inset)
+    icon:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -inset, inset)
+    icon:Hide()
+    local dimmer = AddSolidTexture(button, "ARTWORK", COLORS.black, ALPHA.dimOverlay)
+    FillFrame(dimmer, button)
+    dimmer:Hide()
+
+    local glow = button:CreateTexture(nil, "OVERLAY")
+    glow:SetPoint("TOPLEFT", button, "TOPLEFT", -SPACE.xs, SPACE.xs)
+    glow:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", SPACE.xs, -SPACE.xs)
+    glow:Hide()
+    local glowAtlas = FindAtlas(GLOW_ATLASES)
+    if glowAtlas and glow.SetAtlas then
+        glow:SetAtlas(glowAtlas)
+    else
+        glowAtlas = nil
+    end
+
+    local edges = {}
+    for _, side in ipairs({ { "TOPLEFT", "TOPRIGHT" }, { "BOTTOMLEFT", "BOTTOMRIGHT" },
+        { "TOPLEFT", "BOTTOMLEFT" }, { "TOPRIGHT", "BOTTOMRIGHT" } }) do
+        local edge = button:CreateTexture(nil, "OVERLAY")
+        edge:SetPoint(side[1], button, side[1], 0, 0)
+        edge:SetPoint(side[2], button, side[2], 0, 0)
+        if side[2] == "BOTTOMLEFT" or side[1] == "TOPRIGHT" then
+            edge:SetWidth(SIZES.borderWidth)
+        else
+            edge:SetHeight(SIZES.borderWidth)
+        end
+        table.insert(edges, edge)
+    end
+
+    local word = button:CreateFontString(nil, "OVERLAY", Style.FONTS.small)
+    word:SetPoint("CENTER", button, "CENTER", 0, 0)
+    word:SetWidth(size)
+    word:SetWordWrap(false)
+    local mark = button:CreateFontString(nil, "OVERLAY", Style.FONTS.small)
+    mark:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", 0, 0)
+
+    local itemID, state, selected, quality = nil, "missing", false, nil
+    local tooltipLines = {}
+
+    local function PaintEdges()
+        local color
+        if selected then
+            color = COLORS.accent
+        elseif not itemID then
+            color = COLORS.panelBorder
+        elseif state == "bank" then
+            color = COLORS.quiet
+        elseif state == "missing" or state == "skipped" then
+            color = COLORS.disabled
+        else
+            color = quality or COLORS.good
+        end
+        for _, edge in ipairs(edges) do
+            edge:SetColorTexture(color.r, color.g, color.b, 1)
+        end
+    end
+
+    function button:SetItem(newItemID, newQuality)
+        itemID, quality = newItemID, newQuality
+        local info = itemID and ns.Packs.GetItemInfo(itemID)
+        if info and info.icon then
+            icon:SetTexture(info.icon)
+            icon:Show()
+            word:SetText("")
+        else
+            icon:Hide()
+            word:SetText(itemID and tostring(itemID) or "")
+        end
+        PaintEdges()
+    end
+
+    function button:SetState(newState)
+        state = newState or "missing"
+        local dim = state == "missing" or state == "skipped"
+        if not (icon:IsShown() and Desaturate(icon, dim)) then
+            if dim then
+                dimmer:Show()
+            else
+                dimmer:Hide()
+            end
+        end
+        local m = ITEM_MARKS[state]
+        mark:SetText(m and m.text or "")
+        if m then
+            mark:SetTextColor(m.color.r, m.color.g, m.color.b)
+        end
+        if glowAtlas and state == "equipped" then
+            glow:Show()
+        else
+            glow:Hide()
+        end
+        PaintEdges()
+    end
+
+    function button:SetSelected(on)
+        selected = on and true or false
+        PaintEdges()
+    end
+
+    function button:SetEmpty(slotWord, texture)
+        itemID = nil
+        mark:SetText("")
+        glow:Hide()
+        dimmer:Hide()
+        if texture then
+            icon:SetTexture(texture)
+            Desaturate(icon, false)
+            icon:Show()
+            word:SetText("")
+        else
+            icon:Hide()
+            word:SetText(slotWord or "")
+        end
+        PaintEdges()
+    end
+
+    function button:SetTooltipLines(lines)
+        tooltipLines = lines or {}
+    end
+
+    button:SetScript("OnEnter", function(self)
+        if InCombatLockdown() or not GameTooltip then
+            return
+        end
+        if itemID and ShowGameItemTooltip(self, itemID) then
+            return
+        end
+        if #tooltipLines == 0 or not GameTooltip.SetOwner then
+            return
+        end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText(tooltipLines[1])
+        for index = 2, #tooltipLines do
+            GameTooltip:AddLine(tooltipLines[index], COLORS.body.r, COLORS.body.g, COLORS.body.b, true)
+        end
+        GameTooltip:Show()
+    end)
+    button:SetScript("OnLeave", function()
+        if GameTooltip then
+            GameTooltip:Hide()
+        end
+    end)
+
+    PaintEdges()
+    return button
+end
+
+-- A completion ring: one small dot per entry on a circle, filled when true and
+-- hollow when false, with "collected/total" in the middle. Placed with
+-- SetPoint and plain arithmetic: no rotation, no art. With more entries than
+-- Style.SIZES.ringDotsMax it shows the count and a short bar instead.
+--   ring:SetProgress(list)   list of true or false
+function Widgets.CreateRing(parent)
+    local size, dotSize = SIZES.ringSize, SIZES.ringDot
+    local ring = CreateFrame("Frame", nil, parent)
+    ring:SetSize(size, size)
+    local dots = {}
+    local count = ring:CreateFontString(nil, "OVERLAY", Style.FONTS.small)
+    count:SetPoint("CENTER", ring, "CENTER", 0, 0)
+    local barBack = AddSolidTexture(ring, "ARTWORK", COLORS.disabled, ALPHA.iconPlaceholder)
+    barBack:SetPoint("TOPLEFT", count, "BOTTOMLEFT", 0, -SIZES.borderWidth)
+    barBack:SetPoint("TOPRIGHT", count, "BOTTOMRIGHT", 0, -SIZES.borderWidth)
+    barBack:SetHeight(SIZES.ringBarHeight)
+    local barFill = AddSolidTexture(ring, "ARTWORK", COLORS.good)
+    barFill:SetPoint("TOPLEFT", barBack, "TOPLEFT", 0, 0)
+    barFill:SetHeight(SIZES.ringBarHeight)
+
+    local function GetDot(index)
+        if dots[index] then
+            return dots[index]
+        end
+        local dot = CreateFrame("Frame", nil, ring)
+        dot:SetSize(dotSize, dotSize)
+        dot.Fill = dot:CreateTexture(nil, "ARTWORK")
+        FillFrame(dot.Fill, dot)
+        dot.Hole = AddSolidTexture(dot, "ARTWORK", COLORS.black)
+        dot.Hole:SetPoint("TOPLEFT", dot, "TOPLEFT", SIZES.borderWidth, -SIZES.borderWidth)
+        dot.Hole:SetPoint("BOTTOMRIGHT", dot, "BOTTOMRIGHT", -SIZES.borderWidth, SIZES.borderWidth)
+        dots[index] = dot
+        return dot
+    end
+
+    function ring:SetProgress(list)
+        local total, collected = #list, 0
+        for _, have in ipairs(list) do
+            if have then
+                collected = collected + 1
+            end
+        end
+        count:SetText(L.RING_COUNT:format(collected, total))
+        local asDots = total > 0 and total <= SIZES.ringDotsMax
+        local radius = (size - dotSize) / 2
+        for index = 1, asDots and total or 0 do
+            local dot = GetDot(index)
+            local angle = (index - 1) / total * 2 * math.pi
+            local color = list[index] and COLORS.good or COLORS.disabled
+            dot.Fill:SetColorTexture(color.r, color.g, color.b, 1)
+            if list[index] then
+                dot.Hole:Hide()
+            else
+                dot.Hole:Show()
+            end
+            dot:ClearAllPoints()
+            dot:SetPoint("CENTER", ring, "CENTER", radius * math.sin(angle), radius * math.cos(angle))
+            dot:Show()
+        end
+        for index = (asDots and total or 0) + 1, #dots do
+            dots[index]:Hide()
+        end
+        if not asDots and total > 0 then
+            barBack:Show()
+            barFill:SetWidth(math.max(SIZES.borderWidth, (count:GetWidth() or 0) * collected / total))
+            barFill:Show()
+        else
+            barBack:Hide()
+            barFill:Hide()
+        end
+    end
+
+    ring:SetProgress({})
+    return ring
+end
+
+--------------------------------------------------------------------------------
 -- Scroll area
 --------------------------------------------------------------------------------
 

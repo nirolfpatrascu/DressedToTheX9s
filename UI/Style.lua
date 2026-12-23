@@ -54,6 +54,8 @@ local ALPHA = {
     scrollThumb = 0.8,
     pulseLow = 0.35,
     ghost = 0.35,
+    dim = 0.4, -- a missing or skipped item's icon
+    dimOverlay = 0.6, -- the grey veil over an icon when the client cannot desaturate
 }
 
 local THEME_ROLES = { "title", "accent", "panelBackground", "panelBorder", "headerBackground", "rowStripe",
@@ -241,6 +243,15 @@ local Style = {
         roadHeaderHeight = 18,
         whatIfResultHeight = 70,
         whatIfConfirmHeight = 50,
+        ringSize = 30,
+        ringDot = 4,
+        ringDotsMax = 16,
+        ringBarHeight = 2,
+        setButtonHeight = 36,
+        dollModelWidth = 120,
+        dollModelHeight = 200,
+        dollColumnRows = 6,
+        dollRightWidth = 252,
     },
 
     -- Every animation duration and the pulse period, in seconds. None above 1,

@@ -124,6 +124,56 @@ function Gear.GetItems(setFilter)
     return items
 end
 
+-- The distinct slot words of the active pack's items, in pack order.
+function Gear.GetSlots()
+    local pack = ns.Packs.GetActive()
+    local slots, seen = {}, {}
+    for _, item in ipairs(pack and pack.items or EMPTY) do
+        local slot = item.slot or ""
+        if not seen[slot] then
+            seen[slot] = true
+            table.insert(slots, slot)
+        end
+    end
+    return slots
+end
+
+-- The pack's items of a slot that are in a set (every item of the slot when
+-- setID is nil), in pack order, each { item, state, isPick }.
+function Gear.GetVariants(slot, setID)
+    local pack = ns.Packs.GetActive()
+    local pick = setID and Gear.GetPick(slot, setID)
+    local variants = {}
+    for _, item in ipairs(pack and pack.items or EMPTY) do
+        if (item.slot or "") == slot and (setID == nil or IsInSet(item, setID)) then
+            table.insert(variants, { item = item, state = Gear.GetItemState(item.id), isPick = item == pick })
+        end
+    end
+    return variants
+end
+
+local HAVE = { equipped = true, owned = true, bank = true }
+
+-- How complete a set is: total (the slots that have a pick in the set),
+-- collected (the picks that are equipped, in the bags or in the bank), and
+-- slots, a list of { slot, pick, collected } in pack order. A set with no
+-- items has total 0.
+function Gear.GetSetProgress(setID)
+    local progress = { total = 0, collected = 0, slots = {} }
+    for _, slot in ipairs(Gear.GetSlots()) do
+        local pick = Gear.GetPick(slot, setID)
+        if pick then
+            local have = HAVE[Gear.GetItemState(pick.id)] == true
+            progress.total = progress.total + 1
+            if have then
+                progress.collected = progress.collected + 1
+            end
+            table.insert(progress.slots, { slot = slot, pick = pick, collected = have })
+        end
+    end
+    return progress
+end
+
 -- The titles of an item's sets, joined. setIDs: another list of set IDs to
 -- name instead, such as item.best.
 function Gear.GetSetTitles(item, setIDs)

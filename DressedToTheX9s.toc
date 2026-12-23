@@ -41,6 +41,7 @@ UI\RouteTab.lua
 UI\RoadView.lua
 UI\WhatIfView.lua
 UI\GearTab.lua
+UI\DollView.lua
 UI\PrepTab.lua
 UI\Settings.lua
 Packs\Horde_Hunter_19.lua

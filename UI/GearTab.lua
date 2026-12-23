@@ -1,6 +1,8 @@
--- Fills the Gear tab: the active pack's items grouped by slot (or by source
--- type), with icon, name in the quality colour, state, tier, source, XP cost
--- and target enchant. Also adds one line to the tooltip of a pack item.
+-- Fills the Gear tab and owns its page. A view choice switches between the
+-- Doll (UI\DollView.lua, the default), By slot and By source: the active
+-- pack's items grouped by slot or by source type, with icon, name in the
+-- quality colour, state, tier, source, XP cost and target enchant. The chosen
+-- view is saved. Also adds one line to the tooltip of a pack item.
 
 local addonName, ns = ...
 local L = ns.L
@@ -11,11 +13,15 @@ local SIZES, SPACE = Style.SIZES, Style.SPACE
 local ROW_HEIGHT = SIZES.rowHeight
 local TOP_HEIGHT = SIZES.tabTopHeight
 
-local page, setChoice, viewToggle, summary, list
+local VIEWS = { "doll", "slot", "source" }
+
+local page, setChoice, viewChoice, summary, list, dollView
 local tried = false
 local isOpen = false
-local bySource = false
+local view = "doll"
 local setMode = "chosen"
+
+ns.GearTab = {}
 
 local COLLECTED = { equipped = true, owned = true, bank = true }
 
@@ -63,9 +69,15 @@ local function IsBestShown(item)
 end
 
 -- "best, missing, must": the word best when it applies, the state, the tier.
-local function GetRightText(item)
+-- words: other words to put first instead of the "best" test (the doll's
+-- "pick" and "best" for its selected set).
+local function GetRightText(item, words)
     local parts = {}
-    if IsBestShown(item) then
+    if words then
+        for _, word in ipairs(words) do
+            table.insert(parts, word)
+        end
+    elseif IsBestShown(item) then
         table.insert(parts, L.GEAR_BEST)
     end
     table.insert(parts, L.GEAR_STATES[ns.Gear.GetItemState(item.id)])
@@ -81,7 +93,7 @@ local function InitItem(row, entry)
     row:SetIcon(info and info.icon or nil)
     row:SetLeftColor(info and GetQualityColor(info.quality) or nil)
     row:SetLeft(info and info.name or L.ITEM_ID:format(item.id))
-    row:SetRight(GetRightText(item))
+    row:SetRight(GetRightText(item, entry.words))
     row:SetTag(item.status or "unknown")
 end
 
@@ -103,6 +115,15 @@ local INIT_BY_KIND = { header = InitHeader, item = InitItem, detail = InitDetail
 
 local function InitRow(row, entry)
     INIT_BY_KIND[entry.kind](row, entry)
+end
+
+-- The doll lists a slot's variants with these two-row entries.
+ns.GearTab.InitRow = InitRow
+ns.GearTab.GetQualityColor = GetQualityColor
+
+-- The set mode of the tab's "Your sets / All sets" choice.
+function ns.GearTab.GetSetMode()
+    return setMode
 end
 
 --------------------------------------------------------------------------------
@@ -194,10 +215,20 @@ local function Refresh()
     page.Placeholder:SetText(pack and L.GEAR_EMPTY or L.GEAR_NO_PACK)
     SetShown(page.Placeholder, empty)
     SetShown(setChoice, not empty)
-    SetShown(viewToggle, not empty)
+    SetShown(viewChoice, not empty)
     SetShown(summary, not empty)
-    SetShown(list, not empty)
+    SetShown(list, not empty and view ~= "doll")
+    if dollView then
+        SetShown(dollView, not empty and view == "doll")
+    end
     if empty then
+        return
+    end
+
+    viewChoice:SetValue(view)
+    if view == "doll" and dollView then
+        dollView:Refresh()
+        summary:SetText(dollView:GetSummary())
         return
     end
 
@@ -209,8 +240,18 @@ local function Refresh()
         end
     end
     summary:SetText(L.GEAR_SUMMARY:format(collected, #items))
-    viewToggle:SetText(bySource and L.GEAR_BY_SLOT or L.GEAR_BY_SOURCE)
-    list:SetData(bySource and BuildBySource(items) or BuildBySlot(pack, items))
+    list:SetData(view == "source" and BuildBySource(items) or BuildBySlot(pack, items))
+end
+
+-- The saved view, or the doll.
+local function GetSavedView()
+    local saved = Widgets.GetSaved("mainWindow").gearView
+    for _, id in ipairs(VIEWS) do
+        if id == saved then
+            return id
+        end
+    end
+    return "doll"
 end
 
 local function FillTab()
@@ -235,22 +276,39 @@ local function FillTab()
         { value = "all", text = L.GEAR_ALL_SETS },
     })
 
-    viewToggle = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
-    viewToggle:SetSize(SIZES.viewButtonWidth, SIZES.buttonHeight)
-    viewToggle:SetPoint("TOPRIGHT", page, "TOPRIGHT", 0, 0)
-    viewToggle:SetScript("OnClick", function()
-        bySource = not bySource
+    viewChoice = Widgets.CreateChoiceButton(page, function(value)
+        view = value
+        Widgets.GetSaved("mainWindow").gearView = value
         Refresh()
     end)
+    viewChoice:SetSize(SIZES.viewButtonWidth, SIZES.buttonHeight)
+    viewChoice:SetPoint("TOPRIGHT", page, "TOPRIGHT", 0, 0)
+    local options = {}
+    for _, id in ipairs(VIEWS) do
+        table.insert(options, { value = id, text = L.GEAR_VIEWS[id] })
+    end
+    viewChoice:SetOptions(options)
 
     summary = page:CreateFontString(nil, "OVERLAY", Style.FONTS.small)
     summary:SetPoint("LEFT", setChoice, "RIGHT", SPACE.s, 0)
-    summary:SetPoint("RIGHT", viewToggle, "LEFT", -SPACE.s, 0)
+    summary:SetPoint("RIGHT", viewChoice, "LEFT", -SPACE.s, 0)
     summary:SetJustifyH("LEFT")
 
     list = Widgets.CreateList(page, ROW_HEIGHT, InitRow)
     list:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -TOP_HEIGHT)
     list:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", 0, 0)
+
+    -- The doll, of its own file, built now that every file is loaded.
+    dollView = ns.DollView and ns.DollView.Create(page)
+    if dollView then
+        dollView:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -TOP_HEIGHT)
+        dollView:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", 0, 0)
+        dollView:Hide()
+    end
+    view = GetSavedView()
+    if view == "doll" and not dollView then
+        view = "slot"
+    end
 
     page:SetScript("OnShow", function()
         isOpen = true

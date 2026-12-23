@@ -427,6 +427,7 @@ ns.L = {
     GEAR_NO_PACK = "No pack is active, so there is no gear to collect: choose one under \"1. Plan\" on the Setup tab.",
     GEAR_EMPTY = "The active pack lists no items yet: choose another pack under \"1. Plan\" on the Setup tab, "
         .. "or wait for an update of this one.",
+    GEAR_VIEWS = { doll = "Doll", slot = "By slot", source = "By source" },
     GEAR_YOUR_SETS = "Your sets",
     GEAR_ALL_SETS = "All sets",
     GEAR_BY_SLOT = "By slot",
@@ -469,6 +470,21 @@ ns.L = {
     TOOLTIP_LINE = "x9s: %s",
     TOOLTIP_BEST = "best for %s",
     TOOLTIP_SEPARATOR = ", ",
+
+    -- Doll view and item buttons
+    DOLL_OTHER = "Other:",
+    DOLL_HINT = "Click a slot to list its variants.",
+    DOLL_VARIANTS = "%s: %d variants",
+    DOLL_PICK = "pick",
+    DOLL_NO_SET = "Every slot",
+    DOLL_SLOTS = {
+        HEAD = "Head", NECK = "Neck", SHOULDER = "Shou", BACK = "Back", CHEST = "Chest", WRIST = "Wrist",
+        HANDS = "Hands", WAIST = "Waist", LEGS = "Legs", FEET = "Feet", FINGER = "Ring", TRINKET = "Trink",
+        MAINHAND = "Main", OFFHAND = "Off", RANGED = "Rang", AMMO = "Ammo",
+    },
+    ITEM_MARK_HAVE = "[x]",
+    ITEM_MARK_SKIPPED = "[-]",
+    RING_COUNT = "%d/%d",
 
     -- Prep tab
     PREP_NO_PACK = "No pack is active, so there is nothing to prepare: choose one under \"1. Plan\" on the Setup tab.",

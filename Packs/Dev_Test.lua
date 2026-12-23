@@ -51,6 +51,16 @@ local ITEM_ID = nil
 -- true marks that item as the best pick of its slot for the dev set (the
 -- item's `best` field). Leave nil for a plain item.
 local ITEM_BEST = nil
+-- The doll's slot word for that item (HEAD, CHEST, FINGER, MAINHAND...: see
+-- "Slot names the doll knows" in docs\PACK-SCHEMA.md). nil keeps TEST, which
+-- lands in the doll's "Other" row.
+local ITEM_SLOT = nil
+-- A second item, in another slot, and its slot word. Put it in the first
+-- slot of your backpack: /dump C_Container.GetContainerItemID(0, 1)
+local ITEM2_ID = nil
+local ITEM2_SLOT = nil
+-- A third item: a second variant for ITEM_SLOT. Same /dump as above.
+local ITEM3_ID = nil
 
 -- An area you have not discovered yet. Before you walk in, with its name in
 -- place of NAME: /run for id = 1, 20000 do if C_Map.GetAreaInfo(id) == "NAME" then print(id) end end
@@ -94,6 +104,7 @@ local pack = {
     dataBuild = 71427,
     dataDate = "2026-12-23",
     sets = { { id = "dev", title = "Dev set" } },
+    -- A second set, "dev2", is added below when ITEM2_ID or ITEM3_ID is filled.
     items = {},
     quests = {},
     neverTurnIn = {},
@@ -117,9 +128,24 @@ if QUEST_ID then
     quest = AddStep({ id = "dev-quest", type = "quest", quest = QUEST_ID, after = { explore } })
 end
 if ITEM_ID then
-    table.insert(pack.items, { id = ITEM_ID, slot = "TEST", sets = { "dev" }, tier = "must",
+    table.insert(pack.items, { id = ITEM_ID, slot = ITEM_SLOT or "TEST", sets = { "dev" }, tier = "must",
         best = ITEM_BEST and { "dev" } or nil, source = { type = "vendor" }, status = "unknown" })
     item = AddStep({ id = "dev-item", type = "item", item = ITEM_ID })
+end
+-- The second set holds the third item (also a variant in the dev set) and the
+-- second item.
+if ITEM2_ID or ITEM3_ID then
+    table.insert(pack.sets, { id = "dev2", title = "Dev set 2" })
+end
+if ITEM3_ID then
+    table.insert(pack.items, { id = ITEM3_ID, slot = ITEM_SLOT or "TEST", sets = { "dev", "dev2" }, tier = "want",
+        source = { type = "vendor" }, status = "unknown" })
+    AddStep({ id = "dev-item3", type = "item", item = ITEM3_ID })
+end
+if ITEM2_ID then
+    table.insert(pack.items, { id = ITEM2_ID, slot = ITEM2_SLOT or "TEST", sets = { "dev2" }, tier = "must",
+        source = { type = "vendor" }, status = "unknown" })
+    AddStep({ id = "dev-item2", type = "item", item = ITEM2_ID })
 end
 if QUEST2_ID then
     pack.quests[QUEST2_ID] = { level = QUEST2_LEVEL, xp = { value = QUEST2_XP, status = "unknown" } }
