@@ -645,6 +645,8 @@ local function AddRowParts(row)
         left:SetTextColor(color.r, color.g, color.b)
     end
 
+    local indent = 0
+
     -- nil removes the icon slot
     function row:SetIcon(texture)
         if texture then
@@ -653,8 +655,14 @@ local function AddRowParts(row)
             left:SetPoint("LEFT", icon, "RIGHT", PADDING, 0)
         else
             icon:Hide()
-            left:SetPoint("LEFT", self, "LEFT", PADDING, 0)
+            left:SetPoint("LEFT", self, "LEFT", PADDING + indent, 0)
         end
+    end
+
+    -- Room on the left of the text, for a control laid over the icon slot.
+    -- Takes effect at the next SetIcon(nil).
+    function row:SetIndent(width)
+        indent = width or 0
     end
 
     -- A group header: the theme's header band behind the row.
@@ -1143,6 +1151,27 @@ function Widgets.CreateNumberField(parent, minimum, maximum, step, onChange)
 
     ShowValue()
     return field
+end
+
+local CHECK_TEMPLATES = { "UICheckButtonTemplate", "InterfaceOptionsCheckButtonTemplate",
+    "ChatConfigCheckButtonTemplate" }
+
+-- UNVERIFIED UI10: a CheckButton made from one of CHECK_TEMPLATES has
+-- SetChecked and GetChecked and calls its OnClick script when clicked.
+-- Returns a check box of Style.SIZES.checkSize, or nil when no template works:
+-- callers then show a row button reading [x] or [ ].
+function Widgets.CreateCheck(parent)
+    for _, template in ipairs(CHECK_TEMPLATES) do
+        local created, check = pcall(CreateFrame, "CheckButton", nil, parent, template)
+        if created and check then
+            if check.SetChecked and check.GetChecked then
+                check:SetSize(SIZES.checkSize, SIZES.checkSize)
+                return check
+            end
+            check:Hide()
+        end
+    end
+    return nil
 end
 
 local SLIDER_TEMPLATES = { "OptionsSliderTemplate", "UISliderTemplate", "HorizontalSliderTemplate" }

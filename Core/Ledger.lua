@@ -105,7 +105,28 @@ end
 --   logXP (from the quest log, when the quest is in it), pastTarget, unknown
 -- A filler row has filler = true, charLevel, levelAfter, xpInBarAfter = 0,
 -- and xpGained when every level it crosses is known.
-function Ledger.Build()
+--
+-- whatIf (optional, What if mode): stepID -> "skip" or "keep". With it, a step
+-- counts as closed when it is done, or "skip", or skipped in the saved records
+-- without a "keep". Without it the build is exactly as it always was.
+
+-- Whether a step is closed for this build.
+local function IsClosedFor(step, whatIf)
+    if not whatIf then
+        return ns.Route.IsClosed(step)
+    elseif ns.Route.IsDone(step) then
+        return true
+    end
+    local change = whatIf[step.id]
+    if change == "skip" then
+        return true
+    elseif change == "keep" then
+        return false
+    end
+    return ns.Route.GetRecord(step).skipped == true
+end
+
+function Ledger.Build(whatIf)
     local rows = {}
     local pack = ns.Packs.GetActive()
     if not pack then
@@ -134,7 +155,7 @@ function Ledger.Build()
 
     for _, step in ipairs(ns.Route.GetSteps()) do
         local bearing, base, status, questLevel, isQuest = false
-        if not ns.Route.IsClosed(step) then
+        if not IsClosedFor(step, whatIf) then
             bearing, base, status, questLevel, isQuest = GetStepXP(step, pack)
         end
         if bearing then
@@ -159,7 +180,7 @@ function Ledger.Build()
                 known = xpMax ~= nil and xpMax > 0
             end
 
-            local row = { step = step, questLevel = questLevel, baseXP = base, status = status }
+            local row = { step = step, questLevel = questLevel, baseXP = base, status = status, isQuest = isQuest }
             if isQuest then
                 row.logXP = GetLogRewardXP(step.quest)
             end
@@ -209,6 +230,37 @@ function Ledger.Summarize(rows)
         end
     end
     return summary
+end
+
+-- Where a build ends, as one of four kinds (never a number for unknown):
+--   known    the route ends at the target level: headroom and its guard state
+--   below    the route ends under the target level: level
+--   past     a row goes beyond the target level
+--   unknown  a row is unknown, or the target level's size is. noValue counts
+--            the steps whose own XP cannot be planned (no value, or a quest
+--            without its level)
+function Ledger.GetFinalHeadroom(rows)
+    local summary = Ledger.Summarize(rows)
+    local target = ns.XPGuard.GetSettings().target
+    if summary.unknown or not summary.level then
+        local noValue = 0
+        for _, row in ipairs(rows) do
+            if not row.filler and (row.baseXP == nil or (row.isQuest and row.questLevel == nil)) then
+                noValue = noValue + 1
+            end
+        end
+        return { kind = "unknown", noValue = noValue }
+    elseif summary.past or (target and summary.level > target) then
+        return { kind = "past" }
+    elseif not target or summary.level < target then
+        return { kind = "below", level = summary.level }
+    end
+    local size = ns.XPGuard.GetLevelXP(summary.level)
+    if not size then
+        return { kind = "unknown", noValue = 0 }
+    end
+    local headroom = size - 1 - summary.xp
+    return { kind = "known", headroom = headroom, state = ns.XPGuard.GetHeadroomState(headroom) }
 end
 
 -- In the level before the target: the pending XP steps that would cross into

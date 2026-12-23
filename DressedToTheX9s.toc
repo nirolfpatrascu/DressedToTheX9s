@@ -23,6 +23,7 @@ Core\Profile.lua
 Core\Route.lua
 Core\Ledger.lua
 Core\Ghost.lua
+Core\WhatIf.lua
 Core\Detect.lua
 Core\Gear.lua
 Core\Prep.lua
@@ -37,6 +38,8 @@ UI\LogTab.lua
 UI\ExportWindow.lua
 UI\SetupTab.lua
 UI\RouteTab.lua
+UI\RoadView.lua
+UI\WhatIfView.lua
 UI\GearTab.lua
 UI\PrepTab.lua
 UI\Settings.lua

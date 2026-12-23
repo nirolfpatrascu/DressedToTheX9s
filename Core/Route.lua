@@ -359,6 +359,29 @@ function Route.Restore(step)
     Route.NotifyChange()
 end
 
+-- Applies a trial plan of the What if view in one pass. changes: stepID ->
+-- "skip" (skips the step) or "keep" (restores a skipped step). Done steps are
+-- left alone. One change notice, and one report of the XP the plan lost
+-- (Ledger.ReportSkip, with the build from before). No two-click
+-- confirmation: the view confirms with a hold.
+function Route.ApplyPlan(changes)
+    local before = ns.Ledger.Build()
+    local skipped = {}
+    for stepID, change in pairs(changes) do
+        local step = stepsByID[stepID]
+        local record = step and not Route.IsDone(step) and Route.EditRecord(step)
+        if record and change == "skip" then
+            record.skipped = true
+            skipped[stepID] = true
+        elseif record and change == "keep" then
+            record.skipped, record.skippedWith = nil, nil
+        end
+    end
+    pendingSkip = nil
+    Route.NotifyChange()
+    ns.Ledger.ReportSkip(before, skipped)
+end
+
 -- Undoes every skip of the active pack. Returns how many steps came back.
 function Route.RestoreAll()
     local restored = 0
@@ -400,6 +423,67 @@ function Route.GetCurrent()
         end
     end
     return current, also, upcoming
+end
+
+-- The level milestones of the active pack's route, in level order: one per
+-- distinct phase of the route's steps (phase 0, "any level", first when it
+-- has steps), plus the pack's target level when no step has it. Steps with
+-- atTarget belong to the target milestone. Each milestone:
+--   level, steps (route order), done, skipped, open (counts), isTarget,
+--   state: done (no step open), current (it holds the current step, or the
+--          character's level is at or past it with open steps), locked
+function Route.GetMilestones()
+    local pack = ns.Packs.GetActive()
+    if not pack then
+        return {}
+    end
+    local byLevel, levels = {}, {}
+    local function Milestone(level)
+        if not byLevel[level] then
+            byLevel[level] = { level = level, steps = {}, done = 0, skipped = 0, open = 0 }
+            table.insert(levels, level)
+        end
+        return byLevel[level]
+    end
+    for _, step in ipairs(route) do
+        table.insert(Milestone(Route.GetPhase(step, pack)).steps, step)
+    end
+    if pack.targetLevel then
+        Milestone(pack.targetLevel)
+    end
+    table.sort(levels)
+
+    local current = Route.GetCurrent()
+    local level = UnitLevel("player")
+    if ns.IsSecret(level) or type(level) ~= "number" then
+        level = nil
+    end
+    local milestones = {}
+    for _, at in ipairs(levels) do
+        local milestone = byLevel[at]
+        local holdsCurrent = false
+        for _, step in ipairs(milestone.steps) do
+            if Route.IsDone(step) then
+                milestone.done = milestone.done + 1
+            elseif Route.GetRecord(step).skipped then
+                milestone.skipped = milestone.skipped + 1
+            else
+                milestone.open = milestone.open + 1
+            end
+            holdsCurrent = holdsCurrent or step == current
+        end
+        local reached = level ~= nil and level >= at
+        if #milestone.steps > 0 and milestone.open == 0 then
+            milestone.state = "done"
+        elseif holdsCurrent or reached then
+            milestone.state = "current"
+        else
+            milestone.state = "locked"
+        end
+        milestone.isTarget = at == pack.targetLevel
+        table.insert(milestones, milestone)
+    end
+    return milestones
 end
 
 --------------------------------------------------------------------------------

@@ -29,6 +29,18 @@ local QUEST_LEVEL = nil
 -- With its reward window open: /dump GetRewardXP()
 local QUEST_XP = nil
 
+-- A second quest, done after the first one and from a higher level, so the
+-- road has two phases and two XP steps, one depending on the other. With its
+-- offer window open: /dump GetQuestID()
+local QUEST2_ID = nil
+-- That quest's level, from a quest database for Forever.
+local QUEST2_LEVEL = nil
+-- With its reward window open: /dump GetRewardXP()
+local QUEST2_XP = nil
+-- A level above your character's, at most TARGET_LEVEL: the second quest's
+-- phase. /dump UnitLevel("player")
+local PHASE2_LEVEL = nil
+
 -- A quest that the never-turn-in warning should cover. With its window open:
 -- /dump GetQuestID()
 local NEVER_QUEST_ID = nil
@@ -108,6 +120,10 @@ if ITEM_ID then
     table.insert(pack.items, { id = ITEM_ID, slot = "TEST", sets = { "dev" }, tier = "must",
         best = ITEM_BEST and { "dev" } or nil, source = { type = "vendor" }, status = "unknown" })
     item = AddStep({ id = "dev-item", type = "item", item = ITEM_ID })
+end
+if QUEST2_ID then
+    pack.quests[QUEST2_ID] = { level = QUEST2_LEVEL, xp = { value = QUEST2_XP, status = "unknown" } }
+    AddStep({ id = "dev-quest2", type = "quest", quest = QUEST2_ID, phase = PHASE2_LEVEL, after = { quest } })
 end
 AddStep({ id = "dev-note", type = "note", note = "Dev test: press Done.", after = { quest or item } })
 AddStep({ id = "dev-level", type = "level", level = TARGET_LEVEL })

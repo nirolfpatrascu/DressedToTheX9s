@@ -1,6 +1,9 @@
--- Fills the Route tab: the route's steps grouped by phase, each with its
--- state, XP, tag and a Skip or Restore button, and the steps left for the
--- target level at the end. A button switches to the ledger rows.
+-- Fills the Route tab and owns its page. A view choice switches between the
+-- Road (UI\RoadView.lua), the Steps (the route's steps grouped by phase, each
+-- with its state, XP, tag and a Skip or Restore button, and the steps left
+-- for the target level at the end), the Ledger rows, and What if
+-- (UI\WhatIfView.lua). The chosen view is saved, What if excepted: the tab
+-- never reopens in What if.
 
 local addonName, ns = ...
 local L = ns.L
@@ -11,10 +14,14 @@ local SIZES, SPACE = Style.SIZES, Style.SPACE
 local ROW_HEIGHT = SIZES.routeRowHeight
 local TOP_HEIGHT = SIZES.routeTopHeight
 
-local page, summary, toggle, list
+local VIEWS = { "road", "steps", "ledger", "whatif" }
+
+local page, summary, viewChoice, list, roadView, whatIfView
 local tried = false
 local isOpen = false
-local showLedger = false
+local view = "road"
+
+ns.RouteTab = {}
 
 --------------------------------------------------------------------------------
 -- Rows
@@ -129,10 +136,14 @@ end
 local function InitRow(row, item)
     row.x9Item = item
     EnableRowHover(row)
+    row:SetIndent(0)
     row:SetIcon(nil)
     row:SetLeftColor(nil)
     INIT_BY_KIND[item.kind](row, item)
 end
+
+-- The Road view lists a milestone's steps with these rows.
+ns.RouteTab.InitRow = InitRow
 
 --------------------------------------------------------------------------------
 -- Views
@@ -215,21 +226,44 @@ local function Refresh()
     page.Placeholder:SetText(pack and L.ROUTE_EMPTY or L.ROUTE_NO_PACK)
     SetShown(page.Placeholder, empty)
     SetShown(summary, not empty)
-    SetShown(toggle, not empty)
-    SetShown(list, not empty)
+    SetShown(viewChoice, not empty)
+    SetShown(list, not empty and (view == "steps" or view == "ledger"))
+    if roadView then
+        SetShown(roadView, not empty and view == "road")
+    end
+    if whatIfView then
+        SetShown(whatIfView, not empty and view == "whatif")
+    end
     if empty then
         return
     end
 
-    toggle:SetText(showLedger and L.ROUTE_SHOW_STEPS or L.ROUTE_SHOW_LEDGER)
-    if showLedger then
+    viewChoice:SetValue(view)
+    if view == "ledger" then
         local rows = ns.Ledger.Build()
         summary:SetText(GetLedgerSummary(rows))
         list:SetData(BuildLedgerItems(rows))
-    else
+    elseif view == "steps" then
         summary:SetText(GetStepSummary(steps))
         list:SetData(BuildStepItems(steps))
+    elseif view == "road" and roadView then
+        roadView:Refresh()
+        summary:SetText(roadView:GetSummary())
+    elseif view == "whatif" and whatIfView then
+        whatIfView:Refresh()
+        summary:SetText(L.WHATIF_SUMMARY)
     end
+end
+
+-- The saved view, or the road. Never What if.
+local function GetSavedView()
+    local saved = Widgets.GetSaved("mainWindow").routeView
+    for _, id in ipairs(VIEWS) do
+        if id == saved and id ~= "whatif" then
+            return id
+        end
+    end
+    return "road"
 end
 
 local function FillTab()
@@ -247,21 +281,45 @@ local function FillTab()
     summary:SetPoint("TOPLEFT", page, "TOPLEFT", SPACE.xs, -SPACE.xs)
     summary:SetJustifyH("LEFT")
 
-    toggle = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
-    toggle:SetSize(SIZES.viewButtonWidth, SIZES.smallButtonHeight)
-    toggle:SetPoint("TOPRIGHT", page, "TOPRIGHT", 0, 0)
-    toggle:SetScript("OnClick", function()
-        showLedger = not showLedger
+    viewChoice = Widgets.CreateChoiceButton(page, function(value)
+        view = value
+        if value ~= "whatif" then
+            Widgets.GetSaved("mainWindow").routeView = value
+        end
         Refresh()
     end)
-    summary:SetPoint("RIGHT", toggle, "LEFT", -SPACE.xs, 0)
+    viewChoice:SetSize(SIZES.viewButtonWidth, SIZES.smallButtonHeight)
+    viewChoice:SetPoint("TOPRIGHT", page, "TOPRIGHT", 0, 0)
+    local options = {}
+    for _, id in ipairs(VIEWS) do
+        table.insert(options, { value = id, text = L.ROUTE_VIEWS[id] })
+    end
+    viewChoice:SetOptions(options)
+    summary:SetPoint("RIGHT", viewChoice, "LEFT", -SPACE.xs, 0)
 
     list = Widgets.CreateList(page, ROW_HEIGHT, InitRow)
     list:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -TOP_HEIGHT)
     list:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", 0, 0)
 
+    -- The two views of their own files, built now that every file is loaded.
+    for _, built in ipairs({ { "RoadView", "road" }, { "WhatIfView", "whatif" } }) do
+        local frame = ns[built[1]] and ns[built[1]].Create(page, Refresh)
+        if frame then
+            frame:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -TOP_HEIGHT)
+            frame:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", 0, 0)
+            frame:Hide()
+            if built[2] == "road" then
+                roadView = frame
+            else
+                whatIfView = frame
+            end
+        end
+    end
+    view = GetSavedView()
+
     page:SetScript("OnShow", function()
         isOpen = true
+        view = GetSavedView() -- never reopens in What if
         Refresh()
     end)
     page:SetScript("OnHide", function()

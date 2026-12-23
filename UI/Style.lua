@@ -226,6 +226,21 @@ local Style = {
         widgetPageStatePanelWidth = 130,
         widgetPageStatePanelHeight = 30,
         widgetPageListItems = 50,
+
+        checkSize = 18,
+        roadNode = 34,
+        roadEdge = 2, -- a node's border and a connector
+        roadGap = 30,
+        roadLineHeight = 64,
+        roadMarkerSpace = 10,
+        roadDot = 6,
+        roadDotSmall = 4,
+        roadDotsMax = 8,
+        roadMarker = 8,
+        roadMaxLines = 3,
+        roadHeaderHeight = 18,
+        whatIfResultHeight = 70,
+        whatIfConfirmHeight = 50,
     },
 
     -- Every animation duration and the pulse period, in seconds. None above 1,
@@ -252,6 +267,28 @@ ns.Style = Style
 --------------------------------------------------------------------------------
 -- Themes
 --------------------------------------------------------------------------------
+
+-- Larger fonts the client may have (UI04), each with the role it falls back to.
+local LARGER_FONTS = {
+    large = { name = "GameFontNormalLarge", fallback = "title" },
+    largeBody = { name = "GameFontHighlightLarge", fallback = "body" },
+    huge = { name = "GameFontNormalHuge", fallback = "title" },
+}
+
+-- UNVERIFIED UI04: the font objects GameFontNormalLarge, GameFontHighlightLarge
+-- and GameFontNormalHuge exist in Forever. Returns the name of the font object
+-- for a role: one of Style.FONTS, or "large", "largeBody", "huge", which fall
+-- back to the title or body font when the client lacks them.
+function Style.GetFont(role)
+    local larger = LARGER_FONTS[role]
+    if not larger then
+        return Style.FONTS[role] or Style.FONTS.body
+    end
+    if _G[larger.name] ~= nil then
+        return larger.name
+    end
+    return Style.FONTS[larger.fallback]
+end
 
 local themeHandlers = {}
 local currentTheme = "classic"
