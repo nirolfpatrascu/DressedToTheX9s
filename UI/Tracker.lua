@@ -2,6 +2,8 @@
 -- that shows the current route step, what it gives and what it does to the
 -- XP bar, with Skip and Done buttons. Hidden while no pack is active, while
 -- the active pack's route has no steps, and while compact mode is on.
+-- Long lines wrap (up to trackerMaxLines each, empty ones left out) and the
+-- panel grows to fit, outside combat; hovering the panel shows the full text.
 --
 -- Settings per character in ns.charDB.tracker: shown, locked.
 
@@ -16,7 +18,11 @@ ns.Tracker = Tracker
 local WIDTH = Style.SIZES.trackerWidth
 local PADDING = Widgets.PANEL_PADDING
 local LINE_HEIGHT = Style.SIZES.lineHeight
+local SMALL_LINE_HEIGHT = Style.SIZES.smallLineHeight
+local MAX_WRAP = Style.SIZES.trackerMaxLines
+local TEXT_WIDTH = WIDTH - 2 * PADDING
 local GAP = Style.SPACE.xs
+local LINE_GAP = Style.SPACE.xxs
 local BUTTON_HEIGHT = Style.SIZES.buttonHeight
 local BUTTON_WIDTH = Style.SIZES.viewButtonWidth
 local LINES = { "What", "Where", "Why", "XP", "Also", "Next" } -- under the title
@@ -27,6 +33,7 @@ local DEFAULTS = { shown = true, locked = false }
 
 local panel -- nil before the first try, false when it could not be built
 local current -- the step on the panel
+local fullText = {} -- line key -> its whole text, for the tooltip
 
 ns.On("ADDON_LOADED", function(_, loadedAddon)
     if loadedAddon ~= addonName then
@@ -133,10 +140,8 @@ end
 -- Panel
 --------------------------------------------------------------------------------
 
--- The top edge of line number index of LINES, below the panel's title.
-local function GetLineY(index)
-    return -PADDING - Widgets.PANEL_TITLE_HEIGHT - (index - 1) * LINE_HEIGHT
-end
+-- The top edge of the first line, below the panel's title.
+local FIRST_LINE_Y = -PADDING - Widgets.PANEL_TITLE_HEIGHT
 
 local function CreateTracker()
     local frame = Widgets.CreatePanel("tracker", nil, { title = L.TRACKER_TITLE, lines = L.TRACKER_HELP })
@@ -144,30 +149,40 @@ local function CreateTracker()
         + BUTTON_HEIGHT + PADDING)
     frame:SetDefaultPoint("TOP", UIParent, "TOP", 0, DEFAULT_Y)
 
-    local xpIndex
-    for index, key in ipairs(LINES) do
+    for _, key in ipairs(LINES) do
         local font = key == "What" and Style.FONTS.body or Style.FONTS.small
         local line = frame:CreateFontString(nil, "OVERLAY", font)
         if key ~= "What" then
             Widgets.PaintText(line, "title")
         end
-        line:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING, GetLineY(index))
-        line:SetPoint("RIGHT", frame, "RIGHT", -PADDING, 0)
+        line:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING, FIRST_LINE_Y)
+        line:SetWidth(TEXT_WIDTH)
         line:SetJustifyH("LEFT")
-        line:SetWordWrap(false)
-        frame[key] = line
-        if key == "XP" then
-            xpIndex = index
+        -- UNVERIFIED NEW: SetJustifyV("TOP") keeps a cut line's first lines.
+        -- Without it the text sits in the middle, which is the same while the
+        -- line is as high as its text.
+        if line.SetJustifyV then
+            line:SetJustifyV("TOP")
         end
+        line.x9LineHeight = key == "What" and LINE_HEIGHT or SMALL_LINE_HEIGHT
+        -- The XP line ends where the tag starts.
+        line.x9Width = key == "XP" and (TEXT_WIDTH - Style.SIZES.tagWidth - GAP) or TEXT_WIDTH
+        frame[key] = line
     end
 
-    -- The tag hangs from the panel, level with the XP line, and the XP line
-    -- ends at the tag. Anchoring the tag to the XP line as well would make
-    -- each depend on the other, which SetPoint refuses with an error.
+    -- The tag hangs from the panel, level with the top of the XP line.
     frame.Tag = Widgets.CreateTag(frame, "unknown")
     frame.Tag.Text:SetText("")
-    frame.Tag:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PADDING, GetLineY(xpIndex))
-    frame.XP:SetPoint("RIGHT", frame.Tag, "LEFT", -GAP, 0)
+    frame.Tag:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PADDING, FIRST_LINE_Y)
+
+    -- The tooltip starts with the whole text of every line.
+    frame.AddTooltipContent = function(_, addLine)
+        for _, key in ipairs(LINES) do
+            if fullText[key] and fullText[key] ~= "" then
+                addLine(fullText[key])
+            end
+        end
+    end
 
     -- Hovering the panel previews the current step's XP on the guard's bar
     -- (the panel's tooltip stays). A step without XP previews nothing.
@@ -215,6 +230,7 @@ local function FillText()
     for _, key in ipairs(LINES) do
         panel[key]:SetText("")
     end
+    fullText = {}
     panel.Tag.Text:SetText("")
     panel.Skip:SetText(L.TRACKER_SKIP)
 
@@ -239,6 +255,7 @@ local function FillText()
         end
         if #also > 0 then
             panel.Also:SetText(L.TRACKER_ALSO:format(JoinNames(also, MAX_ALSO)))
+            fullText.Also = L.TRACKER_ALSO:format(JoinNames(also, #also))
         end
         if ns.Route.IsSkipPending(step) then
             panel.Skip:SetText(L.TRACKER_SKIP_ALL)
@@ -256,6 +273,38 @@ local function FillText()
     if #upcoming > 0 then
         panel.Next:SetText(L.TRACKER_NEXT:format(JoinNames(upcoming, #upcoming)))
     end
+    for _, key in ipairs(LINES) do
+        fullText[key] = fullText[key] or panel[key]:GetText()
+    end
+end
+
+-- Stacks the lines under the title, each wrapped to its width and at most
+-- MAX_WRAP lines high, leaves the empty ones out, puts the tag level with the
+-- XP line and sizes the panel to fit. Outside combat only: in a fight the
+-- text changes in place and the end of the fight lays it out again.
+local function Layout()
+    if InCombatLockdown() or not panel then
+        return
+    end
+    local y = FIRST_LINE_Y
+    for _, key in ipairs(LINES) do
+        local line = panel[key]
+        local text = line:GetText()
+        if text == nil or text == "" then
+            line:Hide()
+        else
+            line:ClearAllPoints()
+            line:SetPoint("TOPLEFT", panel, "TOPLEFT", PADDING, y)
+            if key == "XP" then
+                panel.Tag:ClearAllPoints()
+                panel.Tag:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -PADDING, y)
+            end
+            local height = Widgets.FitWrapped(line, line.x9Width, line.x9LineHeight, MAX_WRAP)
+            line:Show()
+            y = y - height - LINE_GAP
+        end
+    end
+    panel:SetHeight(-y + GAP + BUTTON_HEIGHT + PADDING)
 end
 
 -- Shows or hides the panel and its buttons. Does nothing in combat: the end
@@ -279,6 +328,7 @@ local function ApplySettings()
 
     panel:SetLocked(settings.locked)
     FillText()
+    Layout()
     if current then
         panel.Skip:Show()
     else

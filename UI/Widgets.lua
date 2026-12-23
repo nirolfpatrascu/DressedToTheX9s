@@ -446,8 +446,9 @@ end
 
 -- UNVERIFIED NEW: GameTooltip:AddLine(text, r, g, b, wrap) wraps a long line
 -- when wrap is true. Without it the tooltip is only wider.
--- The panel's tooltip: its title, what it does, how to move it and how to hide
--- it, then the lines panel:AddTooltipLines(addLine) adds, if it has that.
+-- The panel's tooltip: its title, the lines panel:AddTooltipContent(addLine)
+-- adds first (the full text of what it shows), what it does, how to move it
+-- and how to hide it, then the lines panel:AddTooltipLines(addLine) adds.
 local function ShowPanelTooltip(panel)
     if InCombatLockdown() or not panel.help then
         return
@@ -462,6 +463,9 @@ local function ShowPanelTooltip(panel)
 
     GameTooltip:SetOwner(panel, "ANCHOR_RIGHT")
     GameTooltip:SetText(panel.help.title)
+    if panel.AddTooltipContent then
+        panel:AddTooltipContent(AddLine)
+    end
     for _, line in ipairs(panel.help.lines) do
         AddLine(line)
     end
@@ -1030,6 +1034,21 @@ function Widgets.MeasureText(text)
         end
     end
     return #(text:GetText() or "") * SIZES.fallbackCharWidth
+end
+
+-- UNVERIFIED NEW: a wrapping font string with a fixed height leaves out the
+-- lines that do not fit (the caller shows the full text elsewhere).
+-- Wraps a font string at width and gives it the height of its text, at most
+-- maxLines lines of lineHeight. Returns that height. Without the client's
+-- measure, the height is a guess from the text's length. Not in combat.
+function Widgets.FitWrapped(text, width, lineHeight, maxLines)
+    local guess = math.ceil(Widgets.MeasureText(text) / math.max(1, width)) * lineHeight
+    text:SetWidth(width)
+    text:SetWordWrap(true)
+    local height = text.GetStringHeight and ReadSize(text:GetStringHeight()) or guess
+    height = math.max(lineHeight, math.min(math.ceil(height), maxLines * lineHeight))
+    text:SetHeight(height)
+    return height
 end
 
 --------------------------------------------------------------------------------

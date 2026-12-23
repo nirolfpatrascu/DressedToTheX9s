@@ -157,6 +157,7 @@ local Style = {
         guardDefaultY = -120, -- under the top edge of the screen
         trackerDefaultY = -200, -- under the guard display's default place
         trackerWidth = 280,
+        trackerMaxLines = 4, -- wrapped lines per tracker line; hover shows the rest
         compactWidth = 460,
         compactHeight = 26,
         compactBarWidth = 110,

@@ -276,7 +276,7 @@ local WIDGET_METHODS = {
     {
         name = "FontString",
         group = "extra",
-        methods = { "GetStringHeight", "GetStringWidth", "SetWidth" },
+        methods = { "GetStringHeight", "GetStringWidth", "SetWidth", "SetJustifyV" }, -- SetJustifyV: NEW (tracker)
         create = function(frame) return frame:CreateFontString(nil, "OVERLAY", "GameFontNormal") end,
     },
     {
