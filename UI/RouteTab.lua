@@ -93,7 +93,42 @@ end
 
 local INIT_BY_KIND = { header = InitHeader, step = InitStep, ledger = InitLedger }
 
+-- Previews a row's step XP on the guard's bar. A step without XP, a header or
+-- a filler row previews nothing.
+local function ShowStepGhost(item)
+    local step = item and (item.step or (item.row and not item.row.filler and item.row.step))
+    if not step then
+        return
+    end
+    local xp, status = ns.Ledger.GetXPNow(step)
+    if xp ~= nil or status ~= nil then
+        ns.Ghost.Set("route", xp, status)
+    end
+end
+
+-- UNVERIFIED UI12: OnEnter and OnLeave fire on a list row once EnableMouse(true)
+-- is set. Rows are reused by the list, so the scripts are set once per row and
+-- read the row's current item. Without them, only the tracker previews.
+local function EnableRowHover(row)
+    if row.x9Hover then
+        return
+    end
+    row.x9Hover = true
+    if not (row.EnableMouse and row.SetScript) then
+        return
+    end
+    row:EnableMouse(true)
+    row:SetScript("OnEnter", function(self)
+        ShowStepGhost(self.x9Item)
+    end)
+    row:SetScript("OnLeave", function()
+        ns.Ghost.Clear("route")
+    end)
+end
+
 local function InitRow(row, item)
+    row.x9Item = item
+    EnableRowHover(row)
     row:SetIcon(nil)
     row:SetLeftColor(nil)
     INIT_BY_KIND[item.kind](row, item)
@@ -231,6 +266,7 @@ local function FillTab()
     end)
     page:SetScript("OnHide", function()
         isOpen = false
+        ns.Ghost.Clear("route")
     end)
 end
 

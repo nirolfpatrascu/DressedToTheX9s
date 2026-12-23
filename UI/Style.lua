@@ -53,6 +53,7 @@ local ALPHA = {
     scrollTrack = 0.4,
     scrollThumb = 0.8,
     pulseLow = 0.35,
+    ghost = 0.35,
 }
 
 local THEME_ROLES = { "title", "accent", "panelBackground", "panelBorder", "headerBackground", "rowStripe",

@@ -32,6 +32,7 @@ local function ReportError(message)
     end
     print(L.HANDLER_ERROR:format(tostring(message)))
 end
+ns.ReportError = ReportError -- for other callers that protect their handlers
 
 -- A handler that fails is reported and the others still run, so one broken
 -- part cannot stop the rest of the addon from loading.

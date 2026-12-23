@@ -339,6 +339,7 @@ local function AddScript(frame, script, handler)
         frame:SetScript(script, handler)
     end
 end
+Widgets.AddScript = AddScript
 
 -- A texture coloured with a theme role of Style.COLORS: painted again when
 -- the theme changes.
@@ -740,6 +741,16 @@ end
 -- A status bar.
 --   bar:SetValue(current, max)
 --   bar:SetState(state)   a guard state of ns.Style, or nil for a neutral bar
+--   bar:SetMarks(list)    thin lines across the bar: { at = <value in the bar>,
+--                         word = <text>, state = <guard state> } each; nil or
+--                         an empty list removes them. bar.marks keeps the list
+--                         for tooltips and legends (never colour alone)
+--   bar:SetGhost(xp, state)  a translucent segment from the fill to fill + xp,
+--                         in the colour of state ("pastTarget": red; nil:
+--                         grey). It stops at the end of the bar, and then
+--                         bar.GhostFull is true. nil removes it
+-- Marks and ghost are placed again on every size change and SetValue, as the
+-- fill is. Colours and positions only, so all of it may change in combat.
 function Widgets.CreateBar(parent)
     local bar = CreateFrame("Frame", nil, parent)
     bar:SetSize(SIZES.panelDefaultWidth, SIZES.barHeight)
@@ -751,33 +762,81 @@ function Widgets.CreateBar(parent)
     fill:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", 0, 0)
     bar.Fill = fill
 
+    local ghost = bar:CreateTexture(nil, "ARTWORK", nil, 1)
+    ghost:SetPoint("TOP", bar, "TOP", 0, 0)
+    ghost:SetPoint("BOTTOM", bar, "BOTTOM", 0, 0)
+    ghost:Hide()
+
+    local markTextures = {}
+
     bar.Text = bar:CreateFontString(nil, "OVERLAY", Style.FONTS.body)
     bar.Text:SetPoint("CENTER", bar, "CENTER", 0, 0)
 
-    local fraction = 0
-    local function UpdateFill()
-        local width = bar:GetWidth() * fraction
-        if width > 0 then
-            fill:SetWidth(width)
+    local current, maximum = 0, 0
+    local ghostXP, ghostState
+    bar.marks = {}
+    bar.GhostFull = false
+
+    local function StateColor(state)
+        if state == "pastTarget" then
+            return COLORS.danger
+        end
+        local style = Style.GUARD_STATES[state]
+        return style and style.color or COLORS.disabled
+    end
+
+    local function Layout()
+        local width = bar:GetWidth()
+        local fraction = maximum > 0 and math.min(1, math.max(0, current / maximum)) or 0
+        if width * fraction > 0 then
+            fill:SetWidth(width * fraction)
             fill:Show()
         else
             fill:Hide()
         end
-        if bar.OnLayout then
-            bar:OnLayout()
+
+        bar.GhostFull = false
+        if ghostXP and maximum > 0 then
+            local after = (current + ghostXP) / maximum
+            if after >= 1 then
+                after = 1
+                bar.GhostFull = true
+            end
+            local left, right = width * fraction, width * math.max(fraction, after)
+            local color = StateColor(ghostState)
+            ghost:SetColorTexture(color.r, color.g, color.b, ALPHA.ghost)
+            ghost:ClearAllPoints()
+            ghost:SetPoint("TOPLEFT", bar, "TOPLEFT", left, 0)
+            ghost:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", left, 0)
+            ghost:SetWidth(math.max(SIZES.markWidth, right - left))
+            ghost:Show()
+        else
+            ghost:Hide()
+        end
+
+        for index, mark in ipairs(bar.marks) do
+            local texture = markTextures[index]
+            if not texture then
+                texture = bar:CreateTexture(nil, "OVERLAY")
+                texture:SetWidth(SIZES.markWidth)
+                markTextures[index] = texture
+            end
+            local color = StateColor(mark.state)
+            texture:SetColorTexture(color.r, color.g, color.b, 1)
+            local x = maximum > 0 and width * math.min(1, math.max(0, mark.at / maximum)) or 0
+            texture:ClearAllPoints()
+            texture:SetPoint("TOP", bar, "TOPLEFT", x, SPACE.xxs)
+            texture:SetPoint("BOTTOM", bar, "BOTTOMLEFT", x, -SPACE.xxs)
+            texture:Show()
+        end
+        for index = #bar.marks + 1, #markTextures do
+            markTextures[index]:Hide()
         end
     end
 
-    function bar:SetValue(current, max)
-        fraction = 0
-        if max > 0 then
-            fraction = math.min(1, math.max(0, current / max))
-        end
-        UpdateFill()
-    end
-
-    function bar:GetFraction()
-        return fraction
+    function bar:SetValue(newCurrent, newMax)
+        current, maximum = newCurrent, newMax
+        Layout()
     end
 
     function bar:SetState(state)
@@ -787,9 +846,19 @@ function Widgets.CreateBar(parent)
         self.Text:SetText(style and style.word or "")
     end
 
-    bar:SetScript("OnSizeChanged", UpdateFill)
+    function bar:SetMarks(list)
+        self.marks = list or {}
+        Layout()
+    end
+
+    function bar:SetGhost(xp, state)
+        ghostXP, ghostState = xp, state
+        Layout()
+    end
+
+    bar:SetScript("OnSizeChanged", Layout)
     bar:SetState(nil)
-    UpdateFill()
+    Layout()
     return bar
 end
 

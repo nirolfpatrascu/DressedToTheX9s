@@ -22,6 +22,7 @@ Core\Packs.lua
 Core\Profile.lua
 Core\Route.lua
 Core\Ledger.lua
+Core\Ghost.lua
 Core\Detect.lua
 Core\Gear.lua
 Core\Prep.lua

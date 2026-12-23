@@ -169,6 +169,18 @@ local function CreateTracker()
     frame.Tag:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PADDING, GetLineY(xpIndex))
     frame.XP:SetPoint("RIGHT", frame.Tag, "LEFT", -GAP, 0)
 
+    -- Hovering the panel previews the current step's XP on the guard's bar
+    -- (the panel's tooltip stays). A step without XP previews nothing.
+    Widgets.AddScript(frame, "OnEnter", function()
+        local xp, status = ns.Ledger.GetXPNow(current)
+        if xp ~= nil or status ~= nil then
+            ns.Ghost.Set("tracker", xp, status)
+        end
+    end)
+    Widgets.AddScript(frame, "OnLeave", function()
+        ns.Ghost.Clear("tracker")
+    end)
+
     frame.Skip = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
     frame.Skip:SetSize(BUTTON_WIDTH, BUTTON_HEIGHT)
     frame.Skip:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", PADDING, PADDING)
@@ -281,6 +293,7 @@ local function ApplySettings()
         panel:Show()
     else
         panel:Hide()
+        ns.Ghost.Clear("tracker")
     end
 end
 

@@ -57,15 +57,105 @@ local function GetAlarmText()
     return L.GUARD_ALARM_MORE:format(alarms[1].text, #alarms - 1)
 end
 
+-- The reserve marks at the target level, where the reserves begin: at
+-- xpMax - 1 - reserve, the arithmetic of the headroom. None below or past the
+-- target level, none while the XP is hidden, none left of zero.
+local function GetMarks(guard)
+    if not Style.GUARD_STATES[guard.state] then
+        return {}
+    end
+    local settings = XPGuard.GetSettings()
+    local marks = {}
+    local function Add(reserve, word, state)
+        local at = guard.xpMax - 1 - reserve
+        if at >= 0 then
+            table.insert(marks, { at = at, word = word, state = state, reserve = reserve })
+        end
+    end
+    Add(settings.targetReserve, L.MARK_TARGET, "targetReserve")
+    Add(settings.hardReserve, L.MARK_HARD, "hardReserve")
+    return marks
+end
+
+-- "| target reserve 6000  | hard reserve 2000", or "" without marks.
+local function GetLegendText(marks)
+    local parts = {}
+    for _, mark in ipairs(marks) do
+        table.insert(parts, L.LEGEND_MARK:format(mark.word, mark.reserve))
+    end
+    return table.concat(parts, L.LEGEND_SEPARATOR)
+end
+
+-- The words of the showing preview, their colour, and the bar's segment (its
+-- XP, nil for none, and the state it would lead to). nil when nothing is
+-- previewed. Never does math on an unknown or hidden value.
+local function GetGhostView(guard, preview)
+    if not preview then
+        return nil
+    elseif guard.state == "hidden" then
+        return L.GHOST_HIDDEN, Style.COLORS.body
+    end
+    local xp = preview.xp
+    if xp == nil then
+        local word = (Style.STATUSES[preview.status] or Style.STATUSES.unknown).word
+        return L.GHOST_UNKNOWN:format(word), Style.COLORS.body
+    end
+    if guard.headroom then -- at the target level
+        local after = guard.headroom - xp
+        if after < 0 then
+            return L.GHOST_PAST:format(xp), Style.COLORS.danger, xp, "pastTarget"
+        end
+        local state = XPGuard.GetHeadroomState(after)
+        return L.GHOST_AT_TARGET:format(xp, after, Style.GUARD_STATES[state].word), Style.COLORS.body, xp, state
+    end
+    if guard.xp + xp >= guard.xpMax then
+        return L.GHOST_REACHES:format(xp, guard.level + 1), Style.COLORS.body, xp, nil
+    end
+    return L.GHOST_PLUS:format(xp), Style.COLORS.body, xp, nil
+end
+
+-- The border of a panel for a guard state: amber in the target reserve, red
+-- with a slow pulse in the hard reserve, red without pulse past the target,
+-- the theme's border otherwise. The pulse follows the animation rules (never
+-- in combat, never with animations off): the border is then solid red.
+local function ApplyBorder(frame, guard)
+    frame:SetBorderState(guard.state)
+    if guard.state == "hardReserve" then
+        frame.x9Pulse = frame.x9Pulse
+            or Widgets.Pulse(frame.Border, Style.ALPHA.pulseLow, Style.TIMING.pulsePeriod)
+    elseif frame.x9Pulse then
+        frame.x9Pulse:Stop()
+        frame.x9Pulse = nil
+    end
+end
+
+-- The tooltip lines that name each mark with its XP.
+local function AddMarkLines(addLine, marks)
+    for _, mark in ipairs(marks) do
+        addLine(L.TIP_MARK:format(mark.word, mark.at))
+    end
+end
+
 ns.GuardDisplay.GetLines = GetLines
 ns.GuardDisplay.GetAlarmText = GetAlarmText
+ns.GuardDisplay.GetMarks = GetMarks
+ns.GuardDisplay.GetGhostView = GetGhostView
+ns.GuardDisplay.ApplyBorder = ApplyBorder
+ns.GuardDisplay.AddMarkLines = AddMarkLines
 
--- Fits the height to the alarm line. Waits until the fight is over.
-local function Resize(alarmText)
+-- Fits the height to the legend and alarm lines. Waits until the fight is over.
+local function Resize(alarmText, legendText)
     if InCombatLockdown() then
         return
     end
     local height = PADDING + TITLE_SPACE + BAR_HEIGHT + GAP + LINE_HEIGHT + PADDING
+    if legendText ~= "" then
+        height = height + LINE_HEIGHT
+    end
+    -- The alarm line sits under the legend when there is one.
+    panel.Alarm:ClearAllPoints()
+    panel.Alarm:SetPoint("TOPLEFT", legendText ~= "" and panel.Legend or panel.Second, "BOTTOMLEFT", 0, -GAP)
+    panel.Alarm:SetPoint("RIGHT", panel, "RIGHT", -PADDING, 0)
     if alarmText ~= "" then
         local alarmHeight = LINE_HEIGHT
         if panel.Alarm.GetStringHeight then
@@ -94,17 +184,33 @@ local function Update()
     panel.Bar:SetState(isPast and "hardReserve" or guard.state)
     panel.Bar.Text:SetText(first) -- the state word is in the second line
 
-    panel.Second:SetText(second)
-    SetTextColor(panel.Second, isPast and Style.GUARD_STATES.hardReserve.color or Style.COLORS.body)
+    local marks = GetMarks(guard)
+    panel.Bar:SetMarks(marks)
+    local legendText = GetLegendText(marks)
+    panel.Legend:SetText(legendText)
+
+    -- While a preview shows, its words replace the second line.
+    local ghostText, ghostColor, ghostXP, ghostState = GetGhostView(guard, ns.Ghost.Get())
+    if ghostText then
+        panel.Second:SetText(ghostText)
+        SetTextColor(panel.Second, ghostColor)
+    else
+        panel.Second:SetText(second)
+        SetTextColor(panel.Second, isPast and Style.GUARD_STATES.hardReserve.color or Style.COLORS.body)
+    end
+    panel.Bar:SetGhost(ghostXP, ghostState)
+    ApplyBorder(panel, guard)
+
     panel.Rested:SetText((guard.rested or 0) > 0 and L.GUARD_RESTED or "")
     local alarmText = GetAlarmText()
     panel.Alarm:SetText(alarmText)
-    Resize(alarmText)
+    Resize(alarmText, legendText)
 end
 
 -- After the panel's own tooltip lines (what it does, moving, hiding): the
 -- settings and the commands.
 local function AddTooltipLines(_, addLine)
+    AddMarkLines(addLine, panel and panel.Bar.marks or {})
     local settings = XPGuard.GetSettings()
     addLine(settings.target and L.TIP_TARGET:format(settings.target) or L.TIP_NO_TARGET)
     addLine(L.TIP_HARD_RESERVE:format(settings.hardReserve))
@@ -130,8 +236,15 @@ local function CreateDisplay()
     display.Second = display:CreateFontString(nil, "OVERLAY", Style.FONTS.small)
     display.Second:SetPoint("TOPLEFT", display.Bar, "BOTTOMLEFT", 0, -GAP)
 
+    display.Legend = display:CreateFontString(nil, "OVERLAY", Style.FONTS.small)
+    display.Legend:SetPoint("TOPLEFT", display.Second, "BOTTOMLEFT", 0, 0)
+    display.Legend:SetPoint("RIGHT", display, "RIGHT", -PADDING, 0)
+    display.Legend:SetJustifyH("LEFT")
+    display.Legend:SetWordWrap(false)
+    SetTextColor(display.Legend, Style.COLORS.quiet)
+
     display.Alarm = display:CreateFontString(nil, "OVERLAY", Style.FONTS.small)
-    display.Alarm:SetPoint("TOPLEFT", display.Second, "BOTTOMLEFT", 0, -GAP)
+    display.Alarm:SetPoint("TOPLEFT", display.Legend, "BOTTOMLEFT", 0, -GAP)
     display.Alarm:SetPoint("RIGHT", display, "RIGHT", -PADDING, 0)
     display.Alarm:SetJustifyH("LEFT")
     display.Alarm:SetWordWrap(true)
@@ -176,3 +289,4 @@ end)
 ns.On("PLAYER_XP_UPDATE", Update)
 ns.On("PLAYER_LEVEL_UP", Update)
 ns.Alarms.OnChange(Update)
+ns.Ghost.OnChange(Update)

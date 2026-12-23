@@ -80,6 +80,11 @@ local function CreateStrip()
     frame.Alarm:SetWordWrap(false)
     local danger = Style.COLORS.danger
     frame.Alarm:SetTextColor(danger.r, danger.g, danger.b)
+
+    -- The strip has no room for a legend: the tooltip names each mark.
+    frame.AddTooltipLines = function(_, addLine)
+        ns.GuardDisplay.AddMarkLines(addLine, frame.Bar.marks)
+    end
     return frame
 end
 
@@ -101,9 +106,15 @@ local function Update()
     end
     panel.Bar:SetState(isPast and "hardReserve" or guard.state)
     panel.Bar.Text:SetText("") -- the state word is in the middle text
-    panel.Middle:SetText(second)
-    local color = GetMiddleColor(guard)
+    panel.Bar:SetMarks(ns.GuardDisplay.GetMarks(guard))
+
+    -- While a preview shows, its words replace the middle text.
+    local ghostText, ghostColor, ghostXP, ghostState = ns.GuardDisplay.GetGhostView(guard, ns.Ghost.Get())
+    local color = ghostColor or GetMiddleColor(guard)
+    panel.Middle:SetText(ghostText or second)
     panel.Middle:SetTextColor(color.r, color.g, color.b)
+    panel.Bar:SetGhost(ghostXP, ghostState)
+    ns.GuardDisplay.ApplyBorder(panel, guard)
     panel.Step:SetText(GetStepText())
 
     local alarm = ns.GuardDisplay.GetAlarmText()
@@ -155,3 +166,4 @@ ns.On("PLAYER_LEVEL_UP", Update)
 ns.Alarms.OnChange(Update)
 ns.Route.OnChange(Update)
 ns.Packs.OnNameLoaded(Update)
+ns.Ghost.OnChange(Update)

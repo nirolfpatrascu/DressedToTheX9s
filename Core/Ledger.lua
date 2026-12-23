@@ -69,6 +69,31 @@ local function GetPercent(isQuest, charLevel, questLevel)
     return nil
 end
 
+-- The XP a step gives if it is done at the character's level right now, and
+-- its status: the planned base XP times the falloff for the current level for
+-- a quest turn-in, the step's own xp otherwise. nil and the status when the
+-- base XP or the level is unknown or secret; nil when the step carries no XP.
+-- This is not Ledger.GetExpected, which is the XP at the step's planned moment.
+function Ledger.GetXPNow(step)
+    local pack = ns.Packs.GetActive()
+    if not (pack and step) then
+        return nil
+    end
+    local bearing, base, status, questLevel, isQuest = GetStepXP(step, pack)
+    if not bearing then
+        return nil
+    end
+    local level = UnitLevel("player")
+    if base == nil or ns.IsSecret(base) or ns.IsSecret(level) or type(level) ~= "number" then
+        return nil, status
+    end
+    local percent = GetPercent(isQuest, level, questLevel)
+    if not percent then
+        return nil, status
+    end
+    return math.floor(base * percent / 100), status
+end
+
 --------------------------------------------------------------------------------
 -- The simulation
 --------------------------------------------------------------------------------
