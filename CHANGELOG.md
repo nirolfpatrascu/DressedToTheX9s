@@ -11,6 +11,8 @@
 - A twink card to screenshot (`/x9 card`).
 - Pack items can name the sets they are the best pick for (`best`). The Hunter 19 (Horde) pack filled from research, with a profession route. `/x9 packcheck`.
 - `/x9 theme`, `/x9 animations`, `/x9 compact`, `/x9 celebrations`, `/x9 card`, `/x9 packcheck`.
+- Fixed: "the route did not change" repeating in chat. A setup answer that really changes the route prints one line naming what changed and plays one short sound.
+- Route tab: the road is a trail of level stops, one row each, with a progress bar, "done/total", and a word and pin for done, now, open, locked and target. "Any level" for the steps without a level. The view button names the view it switches to. The selected level's next step is highlighted.
 
 ## 0.1.0
 

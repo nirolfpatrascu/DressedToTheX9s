@@ -470,7 +470,6 @@ function Route.GetMilestones()
     end
     table.sort(levels)
 
-    local current = Route.GetCurrent()
     local level = UnitLevel("player")
     if ns.IsSecret(level) or type(level) ~= "number" then
         level = nil
@@ -478,7 +477,6 @@ function Route.GetMilestones()
     local milestones = {}
     for _, at in ipairs(levels) do
         local milestone = byLevel[at]
-        local holdsCurrent = false
         for _, step in ipairs(milestone.steps) do
             if Route.IsDone(step) then
                 milestone.done = milestone.done + 1
@@ -487,17 +485,22 @@ function Route.GetMilestones()
             else
                 milestone.open = milestone.open + 1
             end
-            holdsCurrent = holdsCurrent or step == current
-        end
-        local reached = level ~= nil and level >= at
-        if #milestone.steps > 0 and milestone.open == 0 then
-            milestone.state = "done"
-        elseif holdsCurrent or reached then
-            milestone.state = "current"
-        else
-            milestone.state = "locked"
         end
         milestone.isTarget = at == pack.targetLevel
+        -- current: the character's level, and only that one. target: the
+        -- target level, until it is reached. locked: above the character's
+        -- level. open: below it (or any level), with steps still open.
+        if level ~= nil and at > 0 and at == level then
+            milestone.state = "current"
+        elseif milestone.isTarget and (level == nil or level < at) then
+            milestone.state = "target"
+        elseif #milestone.steps > 0 and milestone.open == 0 then
+            milestone.state = "done"
+        elseif level ~= nil and at > level then
+            milestone.state = "locked"
+        else
+            milestone.state = "open"
+        end
         table.insert(milestones, milestone)
     end
     return milestones

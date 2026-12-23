@@ -214,6 +214,10 @@ local ATLASES = {
     "loottoast-glow", "bags-glow-white", "GarrLanding-CircleGlow",    -- glow
     "UI-Achievement-Shield", "AchievementTitle", "honorsystem-icon-prestige-9", -- seal
     "Garr_Lock", "Forge-Lock", "AdventureMapIcon-Lock",                -- lock
+    -- road pins (fixes for 9869ed6): now, open, target
+    "Navigation-Tracked-Icon", "Waypoint-MapPin-Tracked", "Waypoint-MapPin-Untracked",
+    "QuestNormal", "QuestDaily",
+    "auctionhouse-icon-favorite", "PetJournal-FavoritesIcon", "VignetteEvent",
 }
 
 -- Methods of the object that CreateScrollBoxListLinearView returns

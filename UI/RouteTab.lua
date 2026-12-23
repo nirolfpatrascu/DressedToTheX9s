@@ -39,7 +39,8 @@ end
 local function InitStep(row, item)
     local step = item.step
     local state = ns.Route.GetState(step)
-    row:SetLeft(L.ROUTE_ROW:format(L.STEP_STATES[state], ns.Route.GetStepText(step)))
+    row:SetLeft(L.ROUTE_ROW:format(item.isNext and L.STEP_NEXT or L.STEP_STATES[state], ns.Route.GetStepText(step)))
+    row:SetHighlight(item.isNext == true)
 
     local expected = ns.Ledger.GetExpected(step)
     if expected then
@@ -139,6 +140,7 @@ local function InitRow(row, item)
     row:SetIndent(0)
     row:SetIcon(nil)
     row:SetLeftColor(nil)
+    row:SetHighlight(false)
     INIT_BY_KIND[item.kind](row, item)
 end
 
@@ -288,13 +290,14 @@ local function FillTab()
         end
         Refresh()
     end)
-    viewChoice:SetSize(SIZES.viewButtonWidth, SIZES.buttonHeight)
     viewChoice:SetPoint("TOPRIGHT", page, "TOPRIGHT", 0, 0)
     local options = {}
     for _, id in ipairs(VIEWS) do
         table.insert(options, { value = id, text = L.ROUTE_VIEWS[id] })
     end
     viewChoice:SetOptions(options)
+    viewChoice:SetShowNext(true)
+    viewChoice:Fit(SIZES.viewButtonMaxWidth)
     summary:SetPoint("RIGHT", viewChoice, "LEFT", -SPACE.xs, 0)
 
     list = Widgets.CreateList(page, ROW_HEIGHT, InitRow)

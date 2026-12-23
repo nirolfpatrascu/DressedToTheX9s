@@ -618,6 +618,15 @@ local function AddRowParts(row)
     row.HeaderBand = AddPaintedTexture(row, "BACKGROUND", "headerBackground")
     FillFrame(row.HeaderBand, row)
     row.HeaderBand:Hide()
+    row.Highlight = row:CreateTexture(nil, "BACKGROUND", nil, 1)
+    Widgets.PaintTexture(row.Highlight, "accent", ALPHA.rowHighlight)
+    FillFrame(row.Highlight, row)
+    row.Highlight:Hide()
+    row.HighlightEdge = AddPaintedTexture(row, "BORDER", "accent")
+    row.HighlightEdge:SetWidth(SIZES.markWidth)
+    row.HighlightEdge:SetPoint("TOPLEFT", row, "TOPLEFT", 0, 0)
+    row.HighlightEdge:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 0, 0)
+    row.HighlightEdge:Hide()
 
     local icon = AddSolidTexture(row, "ARTWORK", COLORS.disabled, ALPHA.iconPlaceholder)
     icon:SetSize(ICON_SIZE, ICON_SIZE)
@@ -681,6 +690,18 @@ local function AddRowParts(row)
             self.Stripe:Show()
         else
             self.Stripe:Hide()
+        end
+    end
+
+    -- The accent band and left edge of a highlighted row (the caller says
+    -- why in the row's text too, so colour is never the only sign).
+    function row:SetHighlight(on)
+        if on then
+            self.Highlight:Show()
+            self.HighlightEdge:Show()
+        else
+            self.Highlight:Hide()
+            self.HighlightEdge:Hide()
         end
     end
 
@@ -994,6 +1015,23 @@ function Widgets.FitButton(button, texts, maxWidth)
     return width, height
 end
 
+-- The width a font string's text needs on one line (the measuring above is
+-- UNVERIFIED NEW), or a guess from its length when the client cannot say.
+-- Lifts the string's width limit; the caller sets its width afterwards.
+function Widgets.MeasureText(text)
+    if text.SetWidth and text.GetStringWidth then
+        text:SetWidth(0)
+        if text.SetWordWrap then
+            text:SetWordWrap(false)
+        end
+        local width = ReadSize(text:GetStringWidth())
+        if width then
+            return math.ceil(width)
+        end
+    end
+    return #(text:GetText() or "") * SIZES.fallbackCharWidth
+end
+
 --------------------------------------------------------------------------------
 -- Choice button, number field and slider
 --------------------------------------------------------------------------------
@@ -1011,10 +1049,22 @@ function Widgets.CreateChoiceButton(parent, onChange)
 
     local options = {}
     local index = 1
+    local showNext = false
 
+    -- The chosen option's text, or the next one's when the button names what
+    -- a click switches to.
     local function ShowOption()
         local option = options[index]
+        if showNext and #options > 0 then
+            option = options[index % #options + 1]
+        end
         button:SetText(option and option.text or "")
+    end
+
+    -- true: the button shows the option a click switches to, not the chosen one.
+    function button:SetShowNext(on)
+        showNext = on
+        ShowOption()
     end
 
     function button:SetOptions(newOptions)
@@ -1764,6 +1814,11 @@ function Widgets.CreateScrollArea(parent, onWidthChanged)
 
     function area:GetContentWidth()
         return math.max(0, self:GetWidth() - SIZES.scrollBarSpace)
+    end
+
+    -- Scrolls to an offset from the top, kept inside the content.
+    function area:ScrollTo(offset)
+        ScrollTo(offset)
     end
 
     function area:SetContentHeight(height)
