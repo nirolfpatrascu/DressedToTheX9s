@@ -757,8 +757,12 @@ ns.RegisterPack({
         { id = "buy-sentry-cloak", type = "buy", item = 2059, phase = 19, atTarget = true, needs = { gold = "some" } },
         { id = "rep-scouts-medallion", type = "item", item = 20442, phase = 19, atTarget = true },
         { id = "pvp-greater-insignia", type = "item", item = 274444, phase = 19, atTarget = true },
-        { id = "quest-fishing-hat", type = "quest", quest = 8221, phase = 19, atTarget = true },
-        { id = "quest-fishing-boots", type = "quest", quest = 8225, phase = 19, atTarget = true },
+        -- The fishing contest: item steps for the hat and the boots, so the ledger does not need
+        -- the quests' levels (not in the files). The quest rows and the items' sources stay.
+        { id = "quest-fishing-hat", type = "item", item = 19972, phase = 19, atTarget = true,
+            note = "Reported 0 XP. Check the XP in the reward window before you hand in." },
+        { id = "quest-fishing-boots", type = "item", item = 19969, phase = 19, atTarget = true,
+            note = "Reported 0 XP. Check the XP in the reward window before you hand in." },
     },
 
     prep = {
