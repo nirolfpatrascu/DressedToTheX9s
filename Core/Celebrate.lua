@@ -55,7 +55,8 @@ local function GetTrueMoments(pack)
         end
     end
     for _, milestone in ipairs(ns.Route.GetMilestones()) do
-        if #milestone.steps > 0 and milestone.open == 0 and milestone.done > 0 then
+        -- The free stretch is no phase to celebrate: reaching its end shows the strict level's warning.
+        if #milestone.steps > 0 and milestone.open == 0 and milestone.done > 0 and not milestone.isFree then
             table.insert(moments, { key = "phase:" .. milestone.level, kind = "phase", data = milestone })
         end
     end

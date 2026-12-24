@@ -187,15 +187,23 @@ local function BuildStepItems(steps)
     local pack = ns.Packs.GetActive()
     local items, atTarget = {}, {}
     local phase
+    -- The levelling route's steps (below the strict level) share one header.
+    local strictLevel = ns.Route.GetStrictLevel(pack)
     for _, step in ipairs(steps) do
         if step.atTarget then
             table.insert(atTarget, step)
         else
             local stepPhase = ns.Route.GetPhase(step, pack)
+            if strictLevel and stepPhase > 0 and stepPhase < strictLevel then
+                stepPhase = 1
+            end
             if stepPhase ~= phase then
                 phase = stepPhase
-                table.insert(items, { kind = "header",
-                    text = phase > 0 and L.ROUTE_PHASE:format(phase) or L.ROUTE_PHASE_ANY })
+                local text = phase > 0 and L.ROUTE_PHASE:format(phase) or L.ROUTE_PHASE_ANY
+                if strictLevel and phase == 1 and strictLevel > 1 then
+                    text = L.ROUTE_PHASE_FREE:format(1, strictLevel - 1)
+                end
+                table.insert(items, { kind = "header", text = text })
             end
             table.insert(items, { kind = "step", step = step })
         end

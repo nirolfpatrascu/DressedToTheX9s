@@ -686,8 +686,11 @@ end
 -- The level milestones of the active pack's route, in level order: one per
 -- distinct phase of the route's steps (phase 0, "any level", first when it
 -- has steps), plus the pack's target level when no step has it. Steps with
--- atTarget belong to the target milestone. Each milestone:
+-- atTarget belong to the target milestone. The free levels below the strict
+-- level are one stretch, from level 1 to the one before the strict level,
+-- with the levelling route's steps when that switch is on. Each milestone:
 --   level, steps (route order), done, skipped, open (counts), isTarget,
+--   isFree and lastLevel (the stretch),
 --   state: done (no step open), current (it holds the current step, or the
 --          character's level is at or past it with open steps), locked
 function Route.GetMilestones()
@@ -703,8 +706,18 @@ function Route.GetMilestones()
         end
         return byLevel[level]
     end
+    local strictLevel = Route.GetStrictLevel(pack)
+    local freeLast = strictLevel and strictLevel > 1 and strictLevel - 1 or nil
+    if freeLast then
+        local stretch = Milestone(1)
+        stretch.isFree, stretch.lastLevel = true, freeLast
+    end
     for _, step in ipairs(route) do
-        table.insert(Milestone(Route.GetPhase(step, pack)).steps, step)
+        local phase = Route.GetPhase(step, pack)
+        if freeLast and phase >= 1 and phase <= freeLast then
+            phase = 1 -- in the stretch
+        end
+        table.insert(Milestone(phase).steps, step)
     end
     if pack.targetLevel then
         Milestone(pack.targetLevel)
@@ -730,8 +743,13 @@ function Route.GetMilestones()
         milestone.isTarget = at == pack.targetLevel
         -- current: the character's level, and only that one. target: the
         -- target level, until it is reached. locked: above the character's
-        -- level. open: below it (or any level), with steps still open.
-        if level ~= nil and at > 0 and at == level then
+        -- level. open: below it (or any level), with steps still open. The
+        -- free stretch is current while the character is in it and done once
+        -- past it (its levelling steps are left behind there).
+        if milestone.isFree then
+            milestone.state = level == nil and "open"
+                or (level <= milestone.lastLevel and "current" or "done")
+        elseif level ~= nil and at > 0 and at == level then
             milestone.state = "current"
         elseif milestone.isTarget and (level == nil or level < at) then
             milestone.state = "target"

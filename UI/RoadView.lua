@@ -71,7 +71,21 @@ local function GetOpenXP(milestone)
 end
 
 local function GetLevelName(milestone)
+    if milestone.isFree then
+        return milestone.lastLevel > milestone.level and L.ROAD_FREE:format(milestone.level, milestone.lastLevel)
+            or L.ROAD_FREE_ONE:format(milestone.level)
+    end
     return milestone.level > 0 and L.ROAD_LEVEL:format(milestone.level) or L.ROAD_ANY
+end
+
+-- Whether a level (nil when hidden) falls on a milestone: its level, or
+-- within the free stretch.
+local function IsOnMilestone(milestone, level)
+    if level == nil then
+        return false
+    end
+    return level == milestone.level or (milestone.isFree == true and level >= milestone.level
+        and level <= milestone.lastLevel)
 end
 
 local function ShowStopTooltip(row)
@@ -83,6 +97,9 @@ local function ShowStopTooltip(row)
     GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
     GameTooltip:SetText(milestone.isTarget and L.ROAD_TIP_TARGET:format(GetLevelName(milestone))
         or GetLevelName(milestone))
+    if milestone.isFree then
+        GameTooltip:AddLine(L.ROAD_TIP_FREE:format(milestone.lastLevel + 1), color.r, color.g, color.b, true)
+    end
     GameTooltip:AddLine(L.ROAD_TIP_COUNTS:format(milestone.done, #milestone.steps, milestone.skipped,
         milestone.open), color.r, color.g, color.b)
     local xp = GetOpenXP(milestone)
@@ -281,7 +298,7 @@ function ns.RoadView.Create(parent)
         local nowIndex
         local placed = level == nil
         for _, milestone in ipairs(milestones) do
-            if milestone.level == level then
+            if IsOnMilestone(milestone, level) then
                 placed = true
             end
         end
@@ -469,6 +486,12 @@ function ns.RoadView.Create(parent)
         if selected then
             header:SetText(L.ROAD_SELECTED:format(GetLevelName(selected), L.ROAD_STATES[selected.state],
                 selected.done, #selected.steps))
+            if selected.isFree then
+                -- The goal of the free levels, above their levelling steps (if shown).
+                local strictLevel = selected.lastLevel + 1
+                table.insert(items, { kind = "header", text = L.FREE_GOAL:format(strictLevel) })
+                table.insert(items, { kind = "header", text = L.FREE_THEN:format(strictLevel) })
+            end
             local nextStep = GetNextStep(selected)
             for _, step in ipairs(selected.steps) do
                 table.insert(items, { kind = "step", step = step, isNext = step == nextStep or nil })

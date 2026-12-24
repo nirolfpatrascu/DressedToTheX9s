@@ -409,6 +409,7 @@ ns.L = {
     ROUTE_RESTORE = "Restore",
     ROUTE_PHASE = "Level %d",
     ROUTE_PHASE_ANY = "Any level",
+    ROUTE_PHASE_FREE = "Levels %d to %d: levelling route (free levelling)",
     ROUTE_AT_TARGET = "Left for the target level",
     -- The view button names the view a click switches to.
     ROUTE_VIEWS = { road = "Show road", steps = "Show steps", ledger = "Show ledger", whatif = "Show what if" },
@@ -442,10 +443,15 @@ ns.L = {
     LEDGER_LOG = " (log %d)",
 
     -- Road view
-    ROAD_SUMMARY = "Road: %d levels, %d of %d steps done.",
+    ROAD_SUMMARY = "Road: %d stops, %d of %d steps done.",
     ROAD_STATES = { done = "done", current = "now", open = "open", locked = "locked", target = "target" },
     ROAD_LEVEL = "Level %d",
     ROAD_ANY = "Any level",
+    -- The free levels below the strict level, one stop. Short, as the level
+    -- column is as wide as its widest name; the tooltip and the list say "free".
+    ROAD_FREE = "Levels %d-%d",
+    ROAD_FREE_ONE = "Level %d",
+    ROAD_TIP_FREE = "Level any way you like. At %d: train your abilities, then follow the steps.",
     ROAD_COUNT = "%d/%d",
     ROAD_YOU = "You: level %d",
     ROAD_LEVEL_HIDDEN = "Your level is hidden here, so no stop is \"now\".",

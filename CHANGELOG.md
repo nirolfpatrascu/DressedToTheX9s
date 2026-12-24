@@ -26,6 +26,7 @@
 - The arrow's lines wrap and the arrow grows to fit, so the whole step and the trainer line can be read.
 - The route has two phases. Below the pack's strict level (new optional header field `strictFrom`; without it, the lowest level of a step that leads to gear) the tracker shows one goal, "Level to N any way you like", with your progress: no steps, no arrow, no pins. From that level the steps come in order, starting with one training step that lists every ability up to it. Setup, "10. Show a levelling route" (off by default), shows the quest steps below that level as before.
 - Reaching the strict level shows one warning, on screen, in chat and with the alert sound: "Stop levelling freely. Train your abilities and follow the steps in order from here." It stays until you press Understood (also after a reload) and never shows in a fight; it waits for the end of it. A character already past that level when the addon loads goes straight to the steps, without it.
+- Route tab: the road shows the free levels as one stop ("Levels 1-9"), now while you are in them and done once past them; its tooltip and list give the goal. The steps view puts the levelling route under one header.
 
 ## 0.1.0
 
