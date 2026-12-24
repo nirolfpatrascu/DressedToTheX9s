@@ -775,7 +775,7 @@ ns.L = {
     },
     BUG_INFO_LINE = "%s: %s",
     BUG_PHASES = { free = "levelling freely", strict = "steps in order" },
-    BUG_PHASE = "%s, steps from level %d",
+    BUG_PHASE = "%s (strict from level %d)",
     BUG_BUILD = "%s (%s)",
     BUG_NONE = "none",
     BUG_UNKNOWN = "unknown",
