@@ -281,6 +281,8 @@ local Style = {
         arrowWidth = 240,
         arrowArt = 36,
         arrowDefaultY = 160, -- above the middle of the screen
+        markSwitchIcon = 12, -- the pin of the switch for all marks
+        markSwitchHeight = 14, -- as high as a panel's title line
     },
 
     -- Frame levels above the frame a layer sits on: the world map's pins

@@ -150,6 +150,14 @@ local function CreateTracker()
         + BUTTON_HEIGHT + PADDING)
     frame:SetDefaultPoint("TOP", UIParent, "TOP", 0, DEFAULT_Y)
 
+    -- The switch for all step marks at the right end of the title line; the
+    -- title ends before it.
+    if ns.Marks then
+        frame.MarkSwitch = ns.Marks.CreateSwitch(frame)
+        frame.MarkSwitch:SetPoint("RIGHT", frame, "TOPRIGHT", -PADDING, -PADDING - Widgets.PANEL_TITLE_HEIGHT / 2)
+        frame.Title:SetPoint("RIGHT", frame.MarkSwitch, "LEFT", -GAP, 0)
+    end
+
     for _, key in ipairs(LINES) do
         local font = key == "What" and Style.FONTS.body or Style.FONTS.small
         local line = frame:CreateFontString(nil, "OVERLAY", font)
@@ -180,6 +188,12 @@ local function CreateTracker()
 
     -- The tooltip starts with the whole text of every line.
     frame.AddTooltipContent = function(_, addLine)
+        -- The title line ends before the marks' pin, so a long header
+        -- ("... left in this phase") may be cut there: the tooltip has it whole.
+        local header = frame.Title:GetText()
+        if header and header ~= "" and header ~= L.TRACKER_TITLE then
+            addLine(header)
+        end
         for _, key in ipairs(LINES) do
             if fullText[key] and fullText[key] ~= "" then
                 addLine(fullText[key])

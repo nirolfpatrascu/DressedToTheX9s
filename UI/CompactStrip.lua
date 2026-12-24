@@ -67,9 +67,16 @@ local function CreateStrip()
     frame.Middle:SetJustifyH("LEFT")
     frame.Middle:SetWordWrap(false)
 
+    -- The switch for all step marks at the right end; the step ends before it.
     frame.Step = frame:CreateFontString(nil, "OVERLAY", Style.FONTS.body)
     frame.Step:SetPoint("LEFT", frame.Middle, "RIGHT", GAP, 0)
-    frame.Step:SetPoint("RIGHT", frame, "RIGHT", -PADDING, 0)
+    if ns.Marks then
+        frame.MarkSwitch = ns.Marks.CreateSwitch(frame)
+        frame.MarkSwitch:SetPoint("RIGHT", frame, "TOPRIGHT", -PADDING, -HEIGHT / 2)
+        frame.Step:SetPoint("RIGHT", frame.MarkSwitch, "LEFT", -GAP, 0)
+    else
+        frame.Step:SetPoint("RIGHT", frame, "RIGHT", -PADDING, 0)
+    end
     frame.Step:SetJustifyH("LEFT")
     frame.Step:SetWordWrap(false)
 

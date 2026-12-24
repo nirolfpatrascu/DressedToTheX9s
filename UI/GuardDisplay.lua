@@ -230,11 +230,21 @@ local function CreateDisplay()
     display.Bar:SetSize(WIDTH - 2 * PADDING, BAR_HEIGHT)
     display.Bar:SetPoint("TOP", display, "TOP", 0, -PADDING - TITLE_SPACE)
 
-    -- "rested" stands at the right end of the title line, centred on it, so
-    -- it never runs into the line under the bar ("... to level 19").
+    -- The title line, from the right: the switch for all step marks, then
+    -- "rested", centred on the line so it never runs into the line under the
+    -- bar ("... to level 19"); the title ends before them.
+    local titleMiddle = -PADDING - Widgets.PANEL_TITLE_HEIGHT / 2
+    local rightmost = display
+    local rightPoint, rightX = "TOPRIGHT", -PADDING
+    if ns.Marks then
+        display.MarkSwitch = ns.Marks.CreateSwitch(display)
+        display.MarkSwitch:SetPoint("RIGHT", display, "TOPRIGHT", -PADDING, titleMiddle)
+        rightmost, rightPoint, rightX = display.MarkSwitch, "LEFT", -GAP
+    end
     display.Rested = display:CreateFontString(nil, "OVERLAY", Style.FONTS.small)
-    display.Rested:SetPoint("RIGHT", display, "TOPRIGHT", -PADDING, -PADDING - Widgets.PANEL_TITLE_HEIGHT / 2)
+    display.Rested:SetPoint("RIGHT", rightmost, rightPoint, rightX, rightmost == display and titleMiddle or 0)
     display.Rested:SetJustifyH("RIGHT")
+    display.Title:SetPoint("RIGHT", display.Rested, "LEFT", -GAP, 0)
 
     display.Second = display:CreateFontString(nil, "OVERLAY", Style.FONTS.small)
     display.Second:SetPoint("TOPLEFT", display.Bar, "BOTTOMLEFT", 0, -GAP)

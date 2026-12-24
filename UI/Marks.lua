@@ -57,6 +57,8 @@ local minimapPin -- nil before the first try, false without a minimap
 local arrow -- nil before the first try, false when it could not be built
 local ticker -- follows the character while the arrow or the minimap pin is out
 local paused = false -- true while the marks wait for a fight to end
+local pendingSwitch = false -- the switch was clicked in a fight: it acts when the fight ends
+local switches = {} -- the switch buttons of the guard display, the tracker and the strip
 
 ns.On("ADDON_LOADED", function(_, loadedAddon)
     if loadedAddon ~= addonName then
@@ -77,6 +79,16 @@ end)
 function Marks.IsOn(kind)
     local settings = ns.charDB and ns.charDB.marking
     return settings == nil or settings[kind] ~= false
+end
+
+-- Whether any kind of mark is on.
+function Marks.IsAnyOn()
+    for _, kind in ipairs(KINDS) do
+        if Marks.IsOn(kind) then
+            return true
+        end
+    end
+    return false
 end
 
 -- Calls handler() after a setting changed.
@@ -662,6 +674,176 @@ function Marks.Set(kind, on)
     NotifySettings()
 end
 
+--------------------------------------------------------------------------------
+-- The switch for all marks (item 3)
+--------------------------------------------------------------------------------
+
+-- The kinds that are on, or that a click would turn back on, as words.
+local function ListKinds(test)
+    local words = {}
+    for _, kind in ipairs(KINDS) do
+        if test(kind) then
+            table.insert(words, L.MARK_KINDS[kind])
+        end
+    end
+    return table.concat(words, L.MARK_LIST_SEPARATOR)
+end
+
+-- What a click turns back on: the kinds that were on before the last click
+-- that turned them off, or all of them.
+local function GetRestore()
+    local restore = ns.charDB and ns.charDB.marking and ns.charDB.marking.restore
+    if type(restore) == "table" then
+        for _, kind in ipairs(KINDS) do
+            if restore[kind] then
+                return restore
+            end
+        end
+    end
+    return DEFAULTS
+end
+
+-- One click: every kind off, remembering which were on; the next click puts
+-- those back. In a fight the click waits for the fight to end (a second click
+-- in the same fight takes it back).
+function Marks.ToggleAll()
+    local settings = ns.charDB and ns.charDB.marking
+    if not settings then
+        return
+    end
+    if InCombatLockdown() then
+        pendingSwitch = not pendingSwitch
+        print(pendingSwitch and L.MARK_SWITCH_LATER or L.MARK_SWITCH_CANCELLED)
+        NotifySettings()
+        return
+    end
+    pendingSwitch = false
+    if Marks.IsAnyOn() then
+        settings.restore = {}
+        for _, kind in ipairs(KINDS) do
+            settings.restore[kind] = Marks.IsOn(kind)
+            settings[kind] = false
+        end
+    else
+        local restore = GetRestore()
+        for _, kind in ipairs(KINDS) do
+            settings[kind] = restore[kind] == true
+        end
+        settings.restore = nil
+    end
+    Apply()
+    NotifySettings()
+end
+
+local function HideTooltipNow()
+    if GameTooltip then
+        GameTooltip:Hide()
+    end
+end
+
+local function ShowSwitchTooltip(button)
+    if not (GameTooltip and GameTooltip.SetOwner and GameTooltip.AddLine) then
+        return
+    end
+    local color = Style.COLORS.body
+    local function AddLine(text)
+        GameTooltip:AddLine(text, color.r, color.g, color.b, true)
+    end
+    local on = Marks.IsAnyOn()
+    GameTooltip:SetOwner(button, "ANCHOR_BOTTOMRIGHT")
+    GameTooltip:SetText(L.MARK_SWITCH_TITLE)
+    AddLine(on and L.MARK_SWITCH_STATE_ON:format(ListKinds(Marks.IsOn)) or L.MARK_SWITCH_STATE_OFF)
+    local restore = GetRestore()
+    local action = on and L.MARK_SWITCH_CLICK_OFF or L.MARK_SWITCH_CLICK_ON:format(ListKinds(function(kind)
+        return restore[kind] == true
+    end))
+    if pendingSwitch then
+        AddLine(on and L.MARK_SWITCH_PENDING_OFF or L.MARK_SWITCH_PENDING_ON)
+    else
+        AddLine(action)
+        if InCombatLockdown() then
+            AddLine(L.MARK_SWITCH_FIGHT)
+        end
+    end
+    AddLine(L.MARK_SWITCH_MORE)
+    GameTooltip:Show()
+end
+
+-- Shows the state on one switch: the pin filled and the word "on", or the
+-- pin hollow (its art faded) and the word "off". Text and colour only, so it
+-- may change in a fight.
+local function ShowSwitchState(button)
+    local on = Marks.IsAnyOn()
+    button.Word:SetText(on and L.MARK_ON or L.MARK_OFF)
+    Widgets.PaintText(button.Word, on and "body" or "quiet")
+    if button.Art then
+        SetArtClear(button.Art, false)
+        if button.Art.SetDesaturated then
+            button.Art:SetDesaturated(not on)
+        end
+        if button.Art.SetAlpha then
+            button.Art:SetAlpha(on and 1 or Style.ALPHA.dim)
+        end
+    else
+        Widgets.PaintTexture(button.Hole, "black", on and 0 or nil)
+    end
+    if GameTooltip and GameTooltip.IsOwned and GameTooltip:IsOwned(button) then
+        ShowSwitchTooltip(button)
+    end
+end
+
+-- A small map-pin button for a panel's title line: one click turns every
+-- mark off, the next turns them back on. Fixed size (the longer word fits),
+-- so nothing moves when it changes. The caller anchors it. Not in combat.
+function Marks.CreateSwitch(parent)
+    local button = CreateFrame("Button", nil, parent)
+    local icon = SIZES.markSwitchIcon
+    local atlas = GetAtlas("current")
+    if atlas then
+        button.Art = button:CreateTexture(nil, "ARTWORK")
+        button.Art:SetSize(icon, icon)
+        button.Art:SetPoint("LEFT", button, "LEFT", 0, 0)
+        button.Art:SetAtlas(atlas)
+    else
+        button.Fill = button:CreateTexture(nil, "ARTWORK", nil, 1)
+        button.Fill:SetSize(icon, icon)
+        button.Fill:SetPoint("LEFT", button, "LEFT", 0, 0)
+        Widgets.PaintTexture(button.Fill, "accent")
+        button.Hole = button:CreateTexture(nil, "ARTWORK", nil, 2)
+        local hole = icon - 2 * SIZES.markPinHole
+        button.Hole:SetSize(hole, hole)
+        button.Hole:SetPoint("CENTER", button.Fill, "CENTER", 0, 0)
+    end
+    button.Word = button:CreateFontString(nil, "OVERLAY", Style.FONTS.small)
+    button.Word:SetPoint("LEFT", button, "LEFT", icon + SPACE.xxs, 0)
+    button.Word:SetJustifyH("LEFT")
+    local widest = 0
+    for _, word in ipairs({ L.MARK_ON, L.MARK_OFF }) do
+        button.Word:SetText(word)
+        widest = math.max(widest, Widgets.MeasureText(button.Word))
+    end
+    button.Word:SetWidth(widest)
+    button:SetSize(icon + SPACE.xxs + widest, SIZES.markSwitchHeight)
+    button:EnableMouse(true)
+    if button.RegisterForClicks then
+        button:RegisterForClicks("LeftButtonUp")
+    end
+    button:SetScript("OnClick", function()
+        Marks.ToggleAll()
+    end)
+    button:SetScript("OnEnter", ShowSwitchTooltip)
+    button:SetScript("OnLeave", HideTooltipNow)
+    table.insert(switches, button)
+    ShowSwitchState(button)
+    return button
+end
+
+Marks.OnSettingsChange(function()
+    for _, button in ipairs(switches) do
+        ShowSwitchState(button)
+    end
+end)
+
 -- UNVERIFIED UI09 (as the animations): PLAYER_REGEN_DISABLED fires as a fight
 -- starts, before the lockdown, so the addon's own frames may still hide.
 -- Should the lockdown already hold, the marks pause instead.
@@ -690,7 +872,13 @@ ns.Locate.OnChange(function()
     mapDirty = true
     Apply()
 end)
-ns.On("PLAYER_REGEN_ENABLED", Apply)
+ns.On("PLAYER_REGEN_ENABLED", function()
+    if pendingSwitch then
+        Marks.ToggleAll() -- the click made in the fight; it applies the marks too
+    else
+        Apply()
+    end
+end)
 pcall(ns.On, "PLAYER_REGEN_DISABLED", OnFightStart)
 -- Blizzard's map may load after this addon: try the map pins again then.
 ns.On("ADDON_LOADED", function(_, loadedAddon)
