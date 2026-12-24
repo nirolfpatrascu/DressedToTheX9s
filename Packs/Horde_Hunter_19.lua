@@ -7,6 +7,9 @@
 -- in game except quest 97279 (measured 17 December 2026). The level sizes 14 to
 -- 17 were given by Florin (Classic curve), not by those files. Run /x9 packcheck
 -- and the in-game checks C1 to C24 of those files before trusting any of it.
+-- The training steps (one per even level, 2 to 18) were given by Florin on
+-- 24 December 2026: levels 4 to 18 CONFIRMED, level 2 CONFLICTING, Auto Shot and
+-- Raptor Strike known from the start MEASURED in game the same day.
 -- C25 (added with the training spells): open the spellbook after each training
 -- and check that the training step turned done by itself; if it did not, a
 -- name in its spells differs from the game's (press Done and report it).
@@ -473,13 +476,17 @@ local pack = {
                 .. "cap at 19." },
 
         -- Levels 1 to 12: the Orc start in Durotar (Orc file, section 5). Every quest step
-        -- needs race "Orc". Training steps are for every hunter. Their spells are the
-        -- ability names of the Orc file's "Hunter training levels up to 12" (REPORTED);
-        -- "pet skills" (level 10) is not a name, so it is left out. A training step is
-        -- done once the spellbook has every name (check C25); Done stays as a backup.
-        { id = "train-1", type = "train", phase = 1,
-            spells = { "Auto Shot", "Raptor Strike", "Track Beasts" },
-            note = "Train: Auto Shot, Raptor Strike, Track Beasts." },
+        -- needs race "Orc".
+        --
+        -- Training (24 December 2026, replaces the Orc file's REPORTED list up to 12):
+        -- one step per even level from 2 to 18, for every hunter. Auto Shot and Raptor
+        -- Strike are known from the start (MEASURED), so there is no level 1 step. A
+        -- step's phase is its level: it stays upcoming, never current, until the
+        -- character reaches that level. It is done once the spellbook has every name in
+        -- its spells (check C25); Done stays as a backup. spells holds only the
+        -- abilities new at that level: a higher rank has the same spellbook name as
+        -- rank 1 and no verified function tells ranks apart, so ranks are named in the
+        -- note only. Tame Beast and the pet abilities are on the taming step (orc-tame).
         { id = "orc-4641", type = "quest", quest = 4641, phase = 1, needs = { race = "Orc" },
             note = "Your Place in the World" },
         { id = "orc-788", type = "quest", quest = 788, phase = 1, needs = { race = "Orc" },
@@ -498,6 +505,11 @@ local pack = {
             note = "Lazy Peons" },
         { id = "orc-6394", type = "quest", quest = 6394, phase = 1, needs = { race = "Orc" },
             note = "Thazz'ril's Pick" },
+        -- Level 2, CONFLICTING: Track Beasts may already be known at level 1. If the
+        -- character knows it, the step is simply complete.
+        { id = "train-2", type = "train", phase = 2, spells = { "Track Beasts" },
+            note = "Train: Track Beasts." },
+        -- Level 4, CONFIRMED.
         { id = "train-4", type = "train", phase = 4, spells = { "Aspect of the Monkey", "Serpent Sting" },
             note = "Train: Aspect of the Monkey, Serpent Sting." },
         { id = "orc-794", type = "quest", quest = 794, phase = 5, needs = { race = "Orc" },
@@ -506,6 +518,7 @@ local pack = {
             note = "Report to Sen'jin Village" },
         { id = "orc-2161", type = "quest", quest = 2161, phase = 5, needs = { race = "Orc" },
             note = "A Peon's Burden" },
+        -- Level 6, CONFIRMED.
         { id = "train-6", type = "train", phase = 6, spells = { "Arcane Shot", "Hunter's Mark" },
             note = "Train: Arcane Shot, Hunter's Mark." },
         { id = "orc-96821", type = "quest", quest = 96821, phase = 6, needs = { race = "Orc" },
@@ -526,8 +539,9 @@ local pack = {
             note = "A Solvent Spirit" },
         { id = "orc-823", type = "quest", quest = 823, phase = 6, needs = { race = "Orc" },
             note = "Report to Orgnil" },
+        -- Level 8, CONFIRMED. Raptor Strike rank 2 is in the note only.
         { id = "train-8", type = "train", phase = 8, spells = { "Concussive Shot" },
-            note = "Train: Concussive Shot." },
+            note = "Train: Concussive Shot, Raptor Strike rank 2." },
         { id = "orc-786", type = "quest", quest = 786, phase = 8, needs = { race = "Orc" },
             note = "Thwarting Kolkar Aggression" },
         { id = "orc-99123", type = "quest", quest = 99123, phase = 8, needs = { race = "Orc" },
@@ -556,9 +570,9 @@ local pack = {
             note = "A Missing Hand" },
         { id = "orc-99049", type = "quest", quest = 99049, phase = 9, needs = { race = "Orc" },
             note = "Threat from Below" },
-        { id = "train-10", type = "train", phase = 10,
-            spells = { "Tame Beast", "Aspect of the Hawk", "Track Humanoids" },
-            note = "Train: Tame Beast, Aspect of the Hawk, pet skills, Track Humanoids." },
+        -- Level 10, CONFIRMED. Serpent Sting rank 2 is in the note only.
+        { id = "train-10", type = "train", phase = 10, spells = { "Aspect of the Hawk", "Track Humanoids" },
+            note = "Train: Aspect of the Hawk, Serpent Sting rank 2, Track Humanoids." },
         { id = "orc-826", type = "quest", quest = 826, phase = 10, needs = { race = "Orc" },
             note = "Zalazane" },
         { id = "orc-837", type = "quest", quest = 837, phase = 10, needs = { race = "Orc" },
@@ -570,8 +584,9 @@ local pack = {
         { id = "orc-97282", type = "quest", quest = 97282, phase = 10, needs = { race = "Orc" },
             note = "Stormy Potential" },
         { id = "orc-tame", type = "tame", phase = 10, needs = { race = "Orc" },
-            note = "Do the hunter pet quests at the trainer, then tame a pet. The pet quests have no "
-                .. "IDs yet (check C19), so they are not steps. Done once you have a pet out." },
+            note = "Tame Beast and the pet abilities belong to this step. Do the hunter pet quests at "
+                .. "the trainer, then tame a pet. The pet quests have no IDs yet (check C19), so they are "
+                .. "not steps. Done once you have a pet out." },
         { id = "orc-orgrimmar", type = "note", phase = 10, needs = { race = "Orc" },
             doneWhen = { zone = "Orgrimmar", flightMap = true },
             note = "First visit to Orgrimmar: take the flight path." },
@@ -590,9 +605,10 @@ local pack = {
             note = "Threat from Below" },
         { id = "orc-99052", type = "quest", quest = 99052, phase = 11, needs = { race = "Orc" },
             note = "Threat from Below" },
+        -- Level 12, CONFIRMED. Arcane Shot rank 2 is in the note only.
         { id = "train-12", type = "train", phase = 12,
             spells = { "Mend Pet", "Distracting Shot", "Wing Clip" },
-            note = "Train: Mend Pet, Distracting Shot, Wing Clip." },
+            note = "Train: Mend Pet, Arcane Shot rank 2, Distracting Shot, Wing Clip." },
         { id = "orc-806", type = "quest", quest = 806, phase = 12, needs = { race = "Orc" },
             note = "Dark Storms" },
         { id = "orc-828", type = "quest", quest = 828, phase = 12, needs = { race = "Orc" },
@@ -655,6 +671,10 @@ local pack = {
         { id = "bar-867", type = "quest", quest = 867, phase = 13, note = "Harpy Raiders" },
         { id = "dungeon-direhammer-leggings", type = "dungeon", item = 270260, phase = 13,
             dungeon = "Hall of Thanes", needs = { carry = true } },
+        -- Level 14, CONFIRMED.
+        { id = "train-14", type = "train", phase = 14,
+            spells = { "Eagle Eye", "Eyes of the Beast", "Scare Beast" },
+            note = "Train: Eagle Eye, Eyes of the Beast, Scare Beast." },
         { id = "bar-902", type = "quest", quest = 902, phase = 14, note = "Samophlange" },
         { id = "bar-880", type = "quest", quest = 880, phase = 14, after = { "bar-877" },
             note = "Altered Beings" },
@@ -691,6 +711,9 @@ local pack = {
         { id = "quest-in-nightmares", type = "quest", quest = 3369, phase = 15, after = { "quest-glowing-shard" } },
         { id = "dungeon-meathook-slicer", type = "dungeon", item = 271204, phase = 15,
             dungeon = "Ruins of Lordaeron", needs = { carry = true } },
+        -- Level 16, CONFIRMED. Raptor Strike rank 3 is in the note only.
+        { id = "train-16", type = "train", phase = 16, spells = { "Immolation Trap", "Mongoose Bite" },
+            note = "Train: Immolation Trap, Mongoose Bite, Raptor Strike rank 3." },
         { id = "bar-95508", type = "quest", quest = 95508, phase = 16, note = "Unwelcome Guests" },
         { id = "bar-3261", type = "quest", quest = 3261, phase = 16, note = "Jorn Skyseer" },
         { id = "bar-95494", type = "quest", quest = 95494, phase = 16,
@@ -753,6 +776,10 @@ local pack = {
         { id = "dungeon-blackened-defias-belt", type = "dungeon", item = 10403, phase = 17, dungeon = "DM",
             needs = { carry = true } },
 
+        -- Level 18, CONFIRMED. Aspect of the Hawk rank 2 and Serpent Sting rank 3 are in the
+        -- note only.
+        { id = "train-18", type = "train", phase = 18, spells = { "Multi-Shot", "Track Undead" },
+            note = "Train: Multi-Shot, Track Undead, Aspect of the Hawk rank 2, Serpent Sting rank 3." },
         { id = "dungeon-serpents-shoulders", type = "dungeon", item = 5404, phase = 18, dungeon = "WC",
             needs = { carry = true } },
         { id = "dungeon-glowing-lizardscale-cloak", type = "dungeon", item = 6449, phase = 18, dungeon = "WC",
@@ -816,10 +843,6 @@ local LOCATIONS = {
     ["prof-learn-lw-skinning"] = {
         { point = "trainer", zone = "Durotar or Orgrimmar", status = "unknown",
             npc = "Leatherworking and Skinning trainers", },
-    },
-    ["train-1"] = {
-        { point = "trainer", zone = "Durotar", x = 42.8, y = 69.3, status = "reported",
-            place = "Valley of Trials", npc = "Jen'shan", },
     },
     ["orc-4641"] = {
         { point = "giver", zone = "Durotar", x = 43.3, y = 68.5, status = "reported",
@@ -888,6 +911,10 @@ local LOCATIONS = {
             place = "Burning Blade Coven cave", npc = "Thazz'ril's Pick", },
         { point = "turnin", zone = "Durotar", x = 44.6, y = 68.7, status = "reported",
             place = "Valley of Trials", npc = "Foreman Thazz'ril", },
+    },
+    ["train-2"] = {
+        { point = "trainer", zone = "Durotar", x = 42.8, y = 69.3, status = "reported",
+            place = "Valley of Trials", npc = "Jen'shan", },
     },
     ["train-4"] = {
         { point = "trainer", zone = "Durotar", x = 42.8, y = 69.3, status = "reported",

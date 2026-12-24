@@ -69,11 +69,12 @@ def links(steps):
         "pvp-insignia": by_item({274444}),                               # Brave Stonehide, the Insignia
         "wsg-entrance": lambda s: s["id"] == "orc-warsong-gulch",
         "svc-flight-orgrimmar": lambda s: s["id"] == "orc-orgrimmar",    # the step is the flight path
-        # Orc file, section 5: training at 2 and 4 in the Valley of Trials, from 6 on in Razor Hill
+        # Orc file, section 5: training at 2 and 4 in the Valley of Trials, 6 to 12 in Razor
+        # Hill. No file says where to train at 14, 16 and 18 (the Barrens levels): no location.
         "svc-hunter-trainer-valley": lambda s: s["type"] == "train" and s["id"].startswith("train-")
         and (s["phase"] or 0) <= 4,
         "svc-hunter-trainer-razorhill": lambda s: s["type"] == "train" and s["id"].startswith("train-")
-        and (s["phase"] or 0) >= 6,
+        and 6 <= (s["phase"] or 0) <= 12,
     }
 
 
