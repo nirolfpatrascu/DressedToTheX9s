@@ -6,6 +6,9 @@
 -- 1/3" and one line per thing, each with its mark, ticked as it is learned.
 -- Long lines wrap (up to trackerMaxLines each, empty ones left out) and the
 -- panel grows to fit, outside combat; hovering the panel shows the full text.
+-- While the character levels freely (below the pack's strict level) it shows
+-- one goal, the progress towards it and what comes at that level: no step,
+-- no buttons, nothing that holds the player back.
 --
 -- Settings per character in ns.charDB.tracker: shown, locked.
 
@@ -243,6 +246,20 @@ local function CreateTracker()
     return frame
 end
 
+-- Free levelling: the goal, what comes at the strict level right under it,
+-- and the progress on the XP line. Text only.
+local function FillFree(strictLevel, level)
+    panel.Title:SetText(L.FREE_TITLE)
+    panel.What:SetText(L.FREE_GOAL:format(strictLevel))
+    panel.Note:SetText(L.FREE_THEN:format(strictLevel))
+    local guard = ns.XPGuard.GetState()
+    if type(guard.xp) == "number" and type(guard.xpMax) == "number" and guard.xpMax > 0 then
+        panel.XP:SetText(L.FREE_PROGRESS:format(level, strictLevel, math.floor(100 * guard.xp / guard.xpMax)))
+    else
+        panel.XP:SetText(L.FREE_PROGRESS_LEVEL:format(level, strictLevel))
+    end
+end
+
 -- Text only, so it may run in combat.
 local function FillText()
     local pack = ns.Packs.GetActive()
@@ -259,7 +276,10 @@ local function FillText()
     panel.Tag.Text:SetText("")
     panel.Skip:SetText(L.TRACKER_SKIP)
 
-    if step then
+    local strictLevel, level = ns.Route.GetFreeGoal()
+    if strictLevel then
+        FillFree(strictLevel, level)
+    elseif step then
         local left = ns.Route.CountLeftInPhase(step)
         panel.Title:SetText(L.TRACKER_HEADER:format(left))
         local state = ns.Route.GetState(step)

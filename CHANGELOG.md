@@ -24,6 +24,7 @@
 - Hunter 19 (Horde) pack: one training step per even level from 2 to 18, each shown only from its level. No level 1 step (Auto Shot and Raptor Strike are known from the start). A step completes once the spellbook has the abilities new at that level; higher ranks are named in the step's text. Tame Beast stays on the taming step.
 - Training steps track each ability: the tracker, the step's tooltip and the arrow show "Train 1/3" and one line per ability, `[x]` once known and `[ ]` until then, ticked as soon as it is learned. Ranks are listed as "not checked" (new step field `ranks`). Read from the spellbook on game events, outside combat. The profession step lists its professions the same way ("Learn 1/2").
 - The arrow's lines wrap and the arrow grows to fit, so the whole step and the trainer line can be read.
+- The route has two phases. Below the pack's strict level (new optional header field `strictFrom`; without it, the lowest level of a step that leads to gear) the tracker shows one goal, "Level to N any way you like", with your progress: no steps, no arrow, no pins. From that level the steps come in order, starting with one training step that lists every ability up to it. Setup, "10. Show a levelling route" (off by default), shows the quest steps below that level as before.
 
 ## 0.1.0
 

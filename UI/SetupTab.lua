@@ -1,4 +1,4 @@
--- Fills the Setup tab: the nine setup questions, then the target level and
+-- Fills the Setup tab: the ten setup questions, then the target level and
 -- the reserves, and a "Finish setup" button until setup is finished. Opens
 -- the main window on this tab at login while setup is not finished.
 
@@ -29,6 +29,7 @@ local Refresh -- defined below, called when the tab gets a new width
 local rowOrder = {} -- every row, top to bottom
 local planRow, packRows = nil, {} -- packRows: rows shown only with a pack
 local planChoice, specChoice, carryChoice, goldChoice, materialsChoice, talentsChoice, variantChoice
+local levellingChoice
 local helperField, targetField, hardField, reserveField
 local crafterRow, setRow
 local crafterToggles, setToggles = {}, {}
@@ -152,6 +153,9 @@ local function BuildRows()
     AddNoneText(setRow)
 
     variantChoice = AddYesNo(CreateRow(L.SETUP_EVERY_VARIANT, true), "everyVariant")
+
+    -- The quest steps below the strict level, while levelling freely. Off by default.
+    levellingChoice = AddYesNo(CreateRow(L.SETUP_LEVELLING_ROUTE, true), "levellingRoute")
 
     if editable then
         targetField = AddNumberField(CreateRow(L.SETUP_TARGET), 1, nil, 1, function(value)
@@ -308,6 +312,7 @@ local function FillPackRows(pack)
     materialsChoice:SetValue(profile.materials == true)
     talentsChoice:SetValue(profile.extraTalents == true)
     variantChoice:SetValue(profile.everyVariant == true)
+    levellingChoice:SetValue(profile.levellingRoute == true)
     FillToggles(crafterRow, crafterToggles, GetCrafterEntries(pack), "crafters")
     FillToggles(setRow, setToggles, GetSetEntries(pack), "sets")
 end

@@ -91,6 +91,10 @@ local function GetInfo()
     Add("pack", pack and pack.id or L.BUG_NONE)
     local step = pack and ns.Route.GetCurrent()
     Add("step", step and step.id or L.BUG_NONE)
+    if pack then
+        local phase, strictLevel = ns.Route.GetPlayPhase()
+        Add("phase", strictLevel and L.BUG_PHASE:format(L.BUG_PHASES[phase], strictLevel) or L.BUG_PHASES[phase])
+    end
     Add("theme", Style.GetTheme())
     Add("tab", ns.charDB and Widgets.GetSaved("mainWindow").tab or L.BUG_NONE)
     return info

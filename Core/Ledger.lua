@@ -274,9 +274,11 @@ function Ledger.GetDingOptions()
         return options
     end
 
-    for _, step in ipairs(ns.Route.GetSteps()) do
+    -- The planned steps at the pack's phases: the two phases of the route (and
+    -- the levelling route switch) change nothing for the turn-in guard.
+    for _, step in ipairs(ns.Route.GetPlannedSteps()) do
         if not ns.Route.IsClosed(step) and not step.atTarget
-            and ns.Route.GetMinLevel(step) <= guard.level then
+            and ns.Route.GetMinLevel(step, true) <= guard.level then
             local bearing, base, status, questLevel, isQuest = GetStepXP(step, pack)
             local percent = GetPercent(isQuest, guard.level, questLevel)
             if bearing and base and percent then

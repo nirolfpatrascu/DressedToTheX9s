@@ -14,6 +14,8 @@
 --   extraTalents  extra talent points
 --   sets          set of set IDs the player wants
 --   everyVariant  collect every variant of an item, not only the pick
+--   levellingRoute  show the pack's quest steps below the strict level (the
+--                 levelling route) while levelling freely; off by default
 -- The target level and the reserves stay in ns.XPGuard, which setup writes.
 
 local addonName, ns = ...
@@ -31,6 +33,7 @@ local DEFAULTS = {
     materials = false,
     extraTalents = false,
     everyVariant = false,
+    levellingRoute = false,
 }
 
 local changeHandlers = {}
@@ -66,8 +69,8 @@ local function Notify(key)
     end
 end
 
--- Sets one answer: spec, carry, helperLevel, gold, materials, extraTalents or
--- everyVariant. An answer set to the value it already has changes nothing and
+-- Sets one answer: spec, carry, helperLevel, gold, materials, extraTalents,
+-- everyVariant or levellingRoute. An answer set to the value it already has changes nothing and
 -- tells no one.
 function Profile.Set(key, value)
     local profile = ns.charDB.profile

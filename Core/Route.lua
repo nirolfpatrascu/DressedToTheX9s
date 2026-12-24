@@ -7,6 +7,15 @@
 --   skippedWith  the step whose skip took this one along
 --   manualDone   the player pressed Done
 -- Every other state is computed.
+--
+-- Two phases (Route.GetPlayPhase). Below the pack's strict level
+-- (Route.GetStrictLevel) the character levels freely: no step is current,
+-- unless the player switched the levelling route on in setup. From the strict
+-- level the route is played in order, and its first step is one training step
+-- made here from the pack's training steps up to that level (their records
+-- stay theirs: it is done when they all are, or by its own record). Quest
+-- steps below the strict level are the levelling route, in the route only
+-- while that switch is on; other steps below it move to the strict level.
 
 local addonName, ns = ...
 local L = ns.L
@@ -22,12 +31,18 @@ local EMPTY = {}
 -- variant, done) never change which steps are in the route.
 local ROUTE_KEYS = {
     packID = true, spec = true, carry = true, gold = true, materials = true,
-    crafters = true, extraTalents = true, sets = true,
+    crafters = true, extraTalents = true, sets = true, levellingRoute = true,
 }
 
 local route = {} -- the ordered steps of the active pack
 local inRoute = {} -- step id -> true for the steps in the route
 local stepsByID = {} -- step id -> step, for every step of the active pack
+local planned = {} -- every step the setup answers keep, ordered as before the two phases
+local phaseOverride = {} -- step -> its phase in the route, when not the pack's
+local levelling = {} -- step -> true for the levelling route's steps in the route
+local foldedInto = {} -- id of a training step folded into the first one -> that step's id
+local knownLevel -- the last plain level read this session
+local TRAINING_ID = "x9-training-to-%d" -- the id of the first strict step, by level
 local routePackID
 local changeHandlers = {}
 local routeChangedHandlers = {}
@@ -78,8 +93,10 @@ local function GetPackPhase(step, pack)
     return phase
 end
 
+-- A step's phase in the route: the pack's, except for steps below the strict
+-- level that move to it, and the first strict step.
 function Route.GetPhase(step, pack)
-    return GetPackPhase(step, pack)
+    return phaseOverride[step] or GetPackPhase(step, pack)
 end
 
 --------------------------------------------------------------------------------
@@ -141,15 +158,53 @@ end
 
 -- The steps whose needs hold, by phase, then each after its after steps, then
 -- in pack order.
-local function Order(pack)
-    local candidates = {}
-    for index, step in ipairs(pack.steps or EMPTY) do
-        if ns.Profile.NeedsHold(step.needs) then
-            table.insert(candidates, { step = step, index = index })
+-- What the two phases do with a step: "kept" where the pack has it,
+-- "folded" into the first strict step (a training step with abilities, up to
+-- the strict level), "levelling" (a quest step below it) or "moved" to it
+-- (any other step below it). Steps of any level stay where they are.
+local function GetRole(step, pack, strictLevel)
+    local phase = GetPackPhase(step, pack)
+    if not strictLevel or phase <= 0 or phase > strictLevel then
+        return "kept"
+    elseif step.type == "train" and (type(step.spells) == "table" or type(step.ranks) == "table") then
+        return "folded"
+    elseif phase == strictLevel then
+        return "kept"
+    end
+    return step.type == "quest" and "levelling" or "moved"
+end
+
+-- Adds the names of a list to another, each once.
+local function AddNames(into, seen, names)
+    for _, name in ipairs(names or EMPTY) do
+        if not seen[name] then
+            seen[name] = true
+            table.insert(into, name)
         end
     end
+end
+
+-- The first strict step: one training step with every ability (and rank) of
+-- the folded training steps, in their order, and the place of the last one
+-- that has a place.
+local function BuildTrainingStep(strictLevel, parts)
+    local step = {
+        id = TRAINING_ID:format(strictLevel), type = "train", phase = strictLevel,
+        spells = {}, ranks = {}, x9Parts = parts, x9UpTo = strictLevel,
+    }
+    local seen = {}
+    for _, part in ipairs(parts) do
+        AddNames(step.spells, seen, part.spells)
+        AddNames(step.ranks, seen, part.ranks)
+        step.location = part.location or step.location
+    end
+    return step
+end
+
+-- Places candidates by phase (phaseOf), then pack order, then after lists.
+local function Arrange(candidates, phaseOf)
     table.sort(candidates, function(a, b)
-        local phaseA, phaseB = Route.GetPhase(a.step, pack), Route.GetPhase(b.step, pack)
+        local phaseA, phaseB = phaseOf(a.step), phaseOf(b.step)
         if phaseA ~= phaseB then
             return phaseA < phaseB
         end
@@ -164,6 +219,7 @@ local function Order(pack)
     local ordered, placed = {}, {}
     local function IsReady(step)
         for _, afterID in ipairs(step.after or EMPTY) do
+            afterID = foldedInto[afterID] or afterID
             if wanted[afterID] and not placed[afterID] then
                 return false
             end
@@ -184,6 +240,47 @@ local function Order(pack)
         table.insert(ordered, step)
     end
     return ordered, wanted
+end
+
+-- The route of a pack, and the steps in it by id. Also fills planned (every
+-- step the answers keep, at the pack's phases: what the turn-in guard reads),
+-- phaseOverride, levelling and foldedInto.
+local function Order(pack)
+    local strictLevel = Route.GetStrictLevel(pack)
+    local showLevelling = ns.Profile.Get().levellingRoute == true
+    phaseOverride, levelling, foldedInto = {}, {}, {}
+    local candidates, all, parts = {}, {}, {}
+    for index, step in ipairs(pack.steps or EMPTY) do
+        if ns.Profile.NeedsHold(step.needs) then
+            table.insert(all, { step = step, index = index })
+            local role = GetRole(step, pack, strictLevel)
+            if role == "folded" then
+                table.insert(parts, step)
+            elseif role ~= "levelling" or showLevelling then
+                if role == "moved" then
+                    phaseOverride[step] = strictLevel
+                elseif role == "levelling" then
+                    levelling[step] = true
+                end
+                table.insert(candidates, { step = step, index = index })
+            end
+        end
+    end
+    planned = Arrange(all, function(step)
+        return GetPackPhase(step, pack)
+    end)
+    if #parts > 0 then
+        local first = BuildTrainingStep(strictLevel, parts)
+        for _, part in ipairs(parts) do
+            foldedInto[part.id] = first.id
+        end
+        phaseOverride[first] = strictLevel
+        stepsByID[first.id] = first
+        table.insert(candidates, { step = first, index = 0 }) -- first at its level
+    end
+    return Arrange(candidates, function(step)
+        return Route.GetPhase(step, pack)
+    end)
 end
 
 -- Calls handler() when the route or the state of a step changes.
@@ -210,7 +307,8 @@ function Route.Recalculate()
         end
         route, inRoute = Order(pack)
     else
-        route, inRoute = {}, {}
+        route, inRoute, planned = {}, {}, {}
+        phaseOverride, levelling, foldedInto = {}, {}, {}
     end
     routePackID = pack and pack.id
 
@@ -240,6 +338,68 @@ function Route.GetSteps()
     return route
 end
 
+-- Every step the setup answers keep, at the pack's phases and in the order
+-- the route had before the two phases: the levelling route's steps and each
+-- training step, whatever the levelling route switch says. The turn-in
+-- guard's views read these, so the two phases change nothing for it.
+function Route.GetPlannedSteps()
+    return planned
+end
+
+-- Whether a step of the route belongs to the levelling route (a quest step
+-- below the strict level, in the route while that switch is on).
+function Route.IsLevellingStep(step)
+    return levelling[step] == true
+end
+
+-- The training steps the first strict step lists, or nil for any other step.
+function Route.GetFoldedSteps(step)
+    return step.x9Parts
+end
+
+--------------------------------------------------------------------------------
+-- Phases
+--------------------------------------------------------------------------------
+
+-- The character's level as a plain number, or nil. A secret level gives the
+-- last plain one of this session.
+function Route.GetLevel()
+    local level = UnitLevel("player")
+    if type(level) == "number" and not ns.IsSecret(level) then
+        knownLevel = level
+    end
+    return knownLevel
+end
+
+-- "free" below the strict level, "strict" from it (and when the pack has no
+-- strict level or the level cannot be read: nothing is held back). Also
+-- returns the strict level and the level.
+function Route.GetPlayPhase()
+    local strictLevel = Route.GetStrictLevel()
+    local level = Route.GetLevel()
+    if strictLevel and level and level < strictLevel then
+        return "free", strictLevel, level
+    end
+    return "strict", strictLevel, level
+end
+
+-- Whether the levelling route switch of setup is on.
+function Route.ShowsLevellingRoute()
+    local profile = ns.charDB and ns.Profile.Get()
+    return profile ~= nil and profile.levellingRoute == true
+end
+
+-- While the character levels freely with no step to follow (below the strict
+-- level, the levelling route off): the strict level and the level. nil
+-- otherwise.
+function Route.GetFreeGoal()
+    local phase, strictLevel, level = Route.GetPlayPhase()
+    if phase == "free" and not Route.ShowsLevellingRoute() then
+        return strictLevel, level
+    end
+    return nil
+end
+
 -- Any step of the active pack by its id, in the route or not.
 function Route.FindStep(stepID)
     return stepsByID[stepID]
@@ -255,7 +415,19 @@ end
 
 function Route.IsDone(step)
     local record = Route.GetRecord(step)
-    return record.done == true or record.manualDone == true
+    if record.done == true or record.manualDone == true then
+        return true
+    end
+    -- The first strict step: done when every training step it lists is.
+    if step.x9Parts then
+        for _, part in ipairs(step.x9Parts) do
+            if not Route.IsDone(part) then
+                return false
+            end
+        end
+        return true
+    end
+    return false
 end
 
 -- Done, or skipped by the player.
@@ -264,10 +436,10 @@ function Route.IsClosed(step)
 end
 
 -- The level from which a step can be done: its phase, and its quest's
--- minimum level.
-function Route.GetMinLevel(step)
+-- minimum level. asPlanned: from the pack's phase, as before the two phases.
+function Route.GetMinLevel(step, asPlanned)
     local pack = ns.Packs.GetActive()
-    local level = Route.GetPhase(step, pack)
+    local level = asPlanned and GetPackPhase(step, pack) or Route.GetPhase(step, pack)
     local quest = step.quest and pack and pack.quests and pack.quests[step.quest]
     if quest and quest.minLevel and quest.minLevel > level then
         level = quest.minLevel
@@ -287,6 +459,7 @@ end
 -- player, or not in the route.
 local function AreAfterStepsDone(step)
     for _, afterID in ipairs(step.after or EMPTY) do
+        afterID = foldedInto[afterID] or afterID
         local other = stepsByID[afterID]
         if other and inRoute[afterID] and not Route.IsClosed(other) then
             return false
@@ -320,9 +493,10 @@ function Route.IsActiveState(state)
     return state == "available" or state == "inProgress" or state == "ready"
 end
 
--- The route step of a quest, or nil.
+-- The step of a quest among the planned steps (levelling route or not), or
+-- nil. The turn-in guard's alarms read it.
 function Route.FindQuestStep(questID)
-    for _, step in ipairs(route) do
+    for _, step in ipairs(planned) do
         if step.type == "quest" and step.quest == questID then
             return step
         end
@@ -358,7 +532,7 @@ function Route.GetDependents(step)
         for _, other in ipairs(route) do
             if not seen[other.id] then
                 for _, afterID in ipairs(other.after or EMPTY) do
-                    if afterID == id then
+                    if (foldedInto[afterID] or afterID) == id then
                         seen[other.id] = true
                         table.insert(queue, other.id)
                         if not Route.IsClosed(other) then
@@ -485,11 +659,17 @@ end
 
 -- The current step, the other steps also available, and the next upcoming
 -- steps (at most three). The current step is the first available one in
--- route order.
+-- route order. While levelling freely there is none (nothing to follow, no
+-- marks), unless the levelling route is on; from the strict level the
+-- levelling route's steps are left behind.
 function Route.GetCurrent()
     local current, also, upcoming = nil, {}, {}
+    if Route.GetFreeGoal() then
+        return current, also, upcoming
+    end
+    local phase = Route.GetPlayPhase()
     for _, step in ipairs(route) do
-        local state = Route.GetState(step)
+        local state = (phase == "strict" and levelling[step]) and "left" or Route.GetState(step)
         if Route.IsActiveState(state) then
             if current then
                 table.insert(also, step)
@@ -616,6 +796,8 @@ function Route.GetStepText(step)
         return L.STEP_SKILL:format(Route.GetSkillName(step.skillLine), step.skill or 0), true
     elseif step.type == "reputation" and step.faction then
         return L.STEP_REPUTATION:format(Route.GetFactionName(step.faction), step.standing or 0), true
+    elseif step.x9UpTo then
+        return L.STEP_TRAIN_UP_TO:format(step.x9UpTo), true -- the first strict step
     elseif step.type == "train" and step.note == nil and type(step.spells) == "table" and #step.spells > 0 then
         -- A training step without a note is named by its abilities, ranks last.
         local names = {}
@@ -730,9 +912,28 @@ ns.Profile.OnChange(function(key)
     end
 end)
 
+-- The play phase follows the level: when it changes, the views follow (the
+-- tracker's goal gives way to the steps, the marks come). The level may lag
+-- behind on PLAYER_LEVEL_UP, hence PLAYER_XP_UPDATE too.
+local lastPlayPhase
+local function CheckPlayPhase()
+    if not inWorld then
+        return
+    end
+    local phase = Route.GetPlayPhase()
+    local changed = lastPlayPhase ~= nil and phase ~= lastPlayPhase
+    lastPlayPhase = phase
+    if changed then
+        Route.NotifyChange()
+    end
+end
+ns.On("PLAYER_LEVEL_UP", CheckPlayPhase)
+ns.On("PLAYER_XP_UPDATE", CheckPlayPhase)
+
 -- Profile.lua loads first, so the first pack is chosen before this runs. The
 -- login build never prints.
 ns.XPGuard.OnEnterWorld(function()
     Route.Recalculate()
     inWorld = true
+    lastPlayPhase = Route.GetPlayPhase()
 end)

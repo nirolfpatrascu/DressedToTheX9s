@@ -158,7 +158,8 @@ local Style = {
         trackerDefaultY = -200, -- under the guard display's default place
         trackerWidth = 280,
         trackerMaxLines = 4, -- wrapped lines per tracker line; hover shows the rest
-        stepListMaxLines = 8, -- lines of a step's list of things to get (tracker and arrow)
+        stepListMaxLines = 12, -- lines of a step's list of things to get (tracker and arrow): the
+                               -- first strict step lists every ability up to its level
         compactWidth = 460,
         compactHeight = 26,
         compactBarWidth = 110,

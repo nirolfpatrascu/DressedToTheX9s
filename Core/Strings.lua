@@ -255,6 +255,7 @@ ns.L = {
     SETUP_EXTRA_TALENTS = "7. Extra talent points",
     SETUP_SETS = "8. Sets you want",
     SETUP_EVERY_VARIANT = "9. Every variant of an item",
+    SETUP_LEVELLING_ROUTE = "10. Show a levelling route",
     SETUP_TARGET = "Target level",
     SETUP_HARD_RESERVE = "Hard reserve (XP)",
     SETUP_TARGET_RESERVE = "Target reserve (XP)",
@@ -354,6 +355,9 @@ ns.L = {
         "The pin at the top right turns every step mark off, and back on.",
         "A training step lists what it teaches: [x] known, [ ] still to learn, [-] a rank the addon "
             .. "cannot check, [?] the game cannot tell.",
+        "Below your pack's strict level it shows one goal: level any way you like. From that level "
+            .. "it shows the steps in order, starting with your training. Setup, \"10. Show a "
+            .. "levelling route\", shows quest steps below it too.",
     },
     TRACKER_STATE = "%s (%s)",
     TRACKER_WHERE = "Where: %s",
@@ -367,6 +371,12 @@ ns.L = {
     TRACKER_MORE = " and %d more",
     TRACKER_NONE = "No step is available now: the next ones wait for a level or another step.",
     TRACKER_ALL_DONE = "Every step of the route is done or skipped.",
+    -- Free levelling, below the pack's strict level: one goal, no steps
+    FREE_TITLE = "x9s: free levelling",
+    FREE_GOAL = "Level to %d any way you like",
+    FREE_THEN = "At %d: train your abilities, then follow the steps.",
+    FREE_PROGRESS = "Now level %d of %d, %d%% of this level done.",
+    FREE_PROGRESS_LEVEL = "Now level %d of %d.",
     TRACKER_SKIP = "Skip",
     TRACKER_SKIP_ALL = "Skip all",
     TRACKER_DONE = "Done",
@@ -393,6 +403,7 @@ ns.L = {
     STEP_NOTE = "Note: %s",
     -- A training step's name, built from its abilities when it has no note
     STEP_TRAIN = "Train: %s.",
+    STEP_TRAIN_UP_TO = "Train every ability up to level %d", -- the first step from the strict level
     STEP_TRAIN_SEPARATOR = ", ",
     -- A step that lists things to get: "Train 1/3", then one line per thing.
     -- The marks tell the states apart, not the colour.
@@ -739,10 +750,13 @@ ns.L = {
         level = "Level",
         pack = "Active pack",
         step = "Current step",
+        phase = "Route phase",
         theme = "Theme",
         tab = "Open tab",
     },
     BUG_INFO_LINE = "%s: %s",
+    BUG_PHASES = { free = "levelling freely", strict = "steps in order" },
+    BUG_PHASE = "%s, steps from level %d",
     BUG_BUILD = "%s (%s)",
     BUG_NONE = "none",
     BUG_UNKNOWN = "unknown",

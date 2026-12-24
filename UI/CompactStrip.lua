@@ -43,7 +43,11 @@ local function GetStepText()
         return ""
     end
     local step = ns.Route.GetCurrent()
-    return step and (ns.Route.GetStepText(step)) or ""
+    if step then
+        return (ns.Route.GetStepText(step))
+    end
+    local strictLevel = ns.Route.GetFreeGoal() -- levelling freely: the goal
+    return strictLevel and L.FREE_GOAL:format(strictLevel) or ""
 end
 
 local function CreateStrip()
