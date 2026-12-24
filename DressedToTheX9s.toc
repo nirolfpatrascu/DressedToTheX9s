@@ -21,6 +21,7 @@ Core\Measure.lua
 Core\Packs.lua
 Core\Profile.lua
 Core\Route.lua
+Core\Phase.lua
 Core\Ledger.lua
 Core\Ghost.lua
 Core\WhatIf.lua
@@ -47,6 +48,7 @@ UI\DollView.lua
 UI\PrepTab.lua
 UI\ReadyView.lua
 UI\Toast.lua
+UI\PhaseWarning.lua
 UI\TwinkCard.lua
 UI\Marks.lua
 UI\BugReport.lua

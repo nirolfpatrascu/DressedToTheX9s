@@ -144,7 +144,7 @@ local GLOBALS = {
     { name = "SOUNDKIT.IG_QUEST_LIST_COMPLETE", sample = true },
     { name = "SOUNDKIT.READY_CHECK", sample = true },     -- UI06 seal sound
     { name = "SOUNDKIT.ACHIEVEMENT_MENU_OPEN", sample = true },
-    { name = "SOUNDKIT.TELL_MESSAGE", sample = true },    -- UI06 route-changed alert
+    { name = "SOUNDKIT.TELL_MESSAGE", sample = true },    -- UI06 the alert sound (route changed, strict level)
     { name = "SOUNDKIT.MAP_PING", sample = true },
     { name = "GameTooltip.SetItemByID" },                 -- NEW (U4): the game's item tooltip
     { name = "C_Spell.GetSpellTexture" },                 -- NEW (U5): a buff's icon on the ready check

@@ -14,6 +14,9 @@ local Style = ns.Style
 local Widgets = ns.Widgets
 local SIZES, SPACE, TIMING = Style.SIZES, Style.SPACE, Style.TIMING
 
+local Toast = {}
+ns.Toast = Toast
+
 local TOAST_SOUNDS = { "UI_EPICLOOT_TOAST", "UI_LEGENDARY_LOOT_TOAST", "IG_QUEST_LIST_COMPLETE" }
 local ROUTE_SOUNDS = { "TELL_MESSAGE", "MAP_PING", "IG_QUEST_LIST_COMPLETE" }
 local GLOW_ATLASES = { "loottoast-glow", "bags-glow-white", "GarrLanding-CircleGlow" }
@@ -41,12 +44,12 @@ local function PlayToastSound()
 end
 
 -- UNVERIFIED UI06: one of SOUNDKIT.TELL_MESSAGE, MAP_PING or
--- IG_QUEST_LIST_COMPLETE is a sound kit ID that PlaySound plays: one short
--- alert when a setup answer changes the route. Never the alarm's sound. Played
--- only while both the alarm sound setting and the celebrations setting are on.
-local function PlayRouteSound()
-    if not (ns.XPGuard.GetSettings().sound and ns.Celebrate.IsOn()
-        and type(PlaySound) == "function" and type(SOUNDKIT) == "table") then
+-- IG_QUEST_LIST_COMPLETE is a sound kit ID that PlaySound plays: the alert
+-- sound, one short sound when the route changes and with the warning at the
+-- strict level (UI\PhaseWarning.lua). Never the alarm's sound. Played only
+-- while the alarm sound setting is on; without a sound kit, no sound.
+function Toast.PlayAlertSound()
+    if not (ns.XPGuard.GetSettings().sound and type(PlaySound) == "function" and type(SOUNDKIT) == "table") then
         return
     end
     for _, key in ipairs(ROUTE_SOUNDS) do
@@ -55,6 +58,14 @@ local function PlayRouteSound()
             pcall(PlaySound, id, "Master")
             return
         end
+    end
+end
+
+-- The alert sound when a setup answer changes the route, only while the
+-- celebrations setting is on too.
+local function PlayRouteSound()
+    if ns.Celebrate.IsOn() then
+        Toast.PlayAlertSound()
     end
 end
 

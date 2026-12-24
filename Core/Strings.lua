@@ -371,6 +371,19 @@ ns.L = {
     TRACKER_MORE = " and %d more",
     TRACKER_NONE = "No step is available now: the next ones wait for a level or another step.",
     TRACKER_ALL_DONE = "Every step of the route is done or skipped.",
+    -- The warning on reaching the strict level
+    PHASE_WARNING_PANEL = "x9s: the steps start",
+    PHASE_WARNING_TITLE = "Warning: level %d reached",
+    PHASE_WARNING_TEXT = "Stop levelling freely. Train your abilities and follow the steps in order from here.",
+    PHASE_WARNING_CHAT = "x9s: Stop levelling freely. Train your abilities and follow the steps in order from here.",
+    PHASE_WARNING_OK = "Understood",
+    PHASE_WARNING_HELP = {
+        "Shows once, when you reach your pack's strict level: from there the route's steps come in order, "
+            .. "starting with your training.",
+        "It stays until you press Understood, also after a reload. It never shows in a fight: it waits for "
+            .. "the end of it.",
+        "Drag it to move it.",
+    },
     -- Free levelling, below the pack's strict level: one goal, no steps
     FREE_TITLE = "x9s: free levelling",
     FREE_GOAL = "Level to %d any way you like",
