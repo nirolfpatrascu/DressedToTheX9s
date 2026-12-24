@@ -283,6 +283,18 @@ local Style = {
         arrowDefaultY = 160, -- above the middle of the screen
         markSwitchIcon = 12, -- the pin of the switch for all marks
         markSwitchHeight = 14, -- as high as a panel's title line
+
+        bugWindowWidth = 560,
+        bugWindowHeight = 600,
+        bugWordsHeight = 80, -- the box for the player's own words
+        bugInfoHeight = 196, -- what the report adds: about 16 lines
+        bugReportHeight = 110, -- the report, selected for copying
+        bugSavedHeight = 240, -- the saved reports' copy box
+        bugRowHeight = 22,
+        bugRowButtonWidth = 64,
+        bugButtonHeight = 18, -- "Report a bug" in the main window's title bar
+        bugButtonMaxWidth = 120,
+        bugMaxLetters = 2000, -- of the player's own words
     },
 
     -- Frame levels above the frame a layer sits on: the world map's pins

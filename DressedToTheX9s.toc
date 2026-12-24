@@ -49,6 +49,7 @@ UI\ReadyView.lua
 UI\Toast.lua
 UI\TwinkCard.lua
 UI\Marks.lua
+UI\BugReport.lua
 UI\Settings.lua
 Packs\Horde_Hunter_19.lua
 #@do-not-package@

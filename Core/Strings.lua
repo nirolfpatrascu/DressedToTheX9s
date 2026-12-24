@@ -18,7 +18,7 @@ ns.L = {
         .. "/x9 reserve target <xp>, /x9 guard, /x9 lock, /x9 log clear, /x9 alarm clear, "
         .. "/x9 hold <seconds>, /x9 sound on|off, /x9 export, /x9 packs, /x9 packcheck, /x9 tracker, /x9 tracker lock, "
         .. "/x9 theme <classic|horde|midnight>, /x9 animations on|off, /x9 compact, /x9 celebrations on|off, "
-        .. "/x9 card, /x9 marks, /x9 marks map|minimap|arrow on|off, "
+        .. "/x9 card, /x9 marks, /x9 marks map|minimap|arrow on|off, /x9 bug, "
         .. "/x9 info, /x9 probe, "
         .. "/x9 probe missing, /x9 ui",
 
@@ -690,6 +690,52 @@ ns.L = {
     MARK_SWITCH_CANCELLED = "x9s: the step marks stay as they are.",
     MARK_SWITCH_MORE = "Each kind on its own: /x9 marks, or Options, AddOns, Dressed to the x9s.",
     SETTINGS_MARKS = "Step marks",
+
+    -- Bug report (/x9 bug)
+    BUG_TITLE = "Report a bug",
+    BUG_BUTTON = "Report a bug",
+    BUG_NEW = "New report",
+    BUG_SAVED = "Saved reports (%d)",
+    BUG_WORDS_LABEL = "What went wrong? Write it in your own words:",
+    BUG_INFO_LABEL = "The report adds only this (no names, realm, guild, account or chat):",
+    BUG_CREATE = "Create report",
+    BUG_CLEAR_ERRORS = "Clear errors",
+    BUG_REPORT_LABEL = "Your report, selected: Ctrl+C copies it.",
+    BUG_PASTE_DOWNLOAD = "Paste this where you downloaded the addon.",
+    BUG_PASTE_AT = "Paste this at %s.",
+    BUG_NO_REPORT = "Write what went wrong, then press Create report.",
+    BUG_NO_SAVED = "No saved reports. The last 10 you create are kept here.",
+    BUG_SHOW = "Show",
+    BUG_DELETE = "Delete",
+    BUG_DELETED = "x9s: bug report deleted.",
+    BUG_ROW = "%s  %s",
+    BUG_NO_WORDS = "(no words)",
+    BUG_DATE = "%Y-%m-%d %H:%M",
+    BUG_INFO = {
+        version = "Addon version",
+        build = "Game build",
+        language = "Language",
+        class = "Class",
+        race = "Race",
+        level = "Level",
+        pack = "Active pack",
+        step = "Current step",
+        theme = "Theme",
+        tab = "Open tab",
+    },
+    BUG_INFO_LINE = "%s: %s",
+    BUG_BUILD = "%s (%s)",
+    BUG_NONE = "none",
+    BUG_UNKNOWN = "unknown",
+    BUG_ERRORS = "Last errors of this addon:",
+    BUG_NO_ERRORS = "Last errors of this addon: none",
+    BUG_ERROR_LINE = "%d. %s %s",
+    BUG_REPORT_HEADER = "Dressed to the x9s: bug report",
+    BUG_REPORT_WORDS = "What went wrong:",
+    BUG_BLOCKED = "%s: %s",
+    BUG_HIDDEN_NAME = "<character>",
+    BUG_HIDDEN_REALM = "<realm>",
+    BUG_NO_EDIT = "x9s: this client cannot show the report window. What a report would add (printed here only, never sent):",
     SETTINGS_MARK_CHOICES = {
         map = { on = "Map: on", off = "Map: off" },
         minimap = { on = "Minimap: on", off = "Minimap: off" },

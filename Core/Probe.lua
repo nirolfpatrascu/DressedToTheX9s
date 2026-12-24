@@ -178,6 +178,10 @@ local GLOBALS = {
     { name = "WorldMapFrame" },
     { name = "WorldMapFrame.GetCanvas" },
     { name = "WorldMapFrame.GetMapID" },
+
+    -- Bug report (/x9 bug): UNVERIFIED NEW
+    { name = "GetLocale", sample = true },
+    { name = "GetRealmName" },
 }
 
 local EVENTS = {
@@ -214,6 +218,8 @@ local EVENTS = {
     "UNIT_PET", -- UNVERIFIED NEW: the taming step
     "TAXIMAP_OPENED", -- UNVERIFIED NEW: doneWhen flightMap
     "SKILL_LINES_CHANGED", -- UNVERIFIED NEW: doneWhen professions
+    "ADDON_ACTION_BLOCKED", -- UNVERIFIED NEW: the bug report's errors
+    "ADDON_ACTION_FORBIDDEN",
 }
 
 -- Methods a slider (UI03) and a check box (UI10) would need

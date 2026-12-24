@@ -118,6 +118,18 @@ local function GetWindow()
     end
     PanelTemplates_SetNumTabs(window, #TABS)
     SelectTab(Widgets.GetSaved(SAVED_NAME).tab)
+
+    -- "Report a bug" in the title bar's left end (the portrait is hidden),
+    -- clear of the centred title and the close button.
+    local bug = CreateFrame("Button", nil, window, "UIPanelButtonTemplate")
+    bug:SetText(L.BUG_BUTTON)
+    local width = Widgets.FitButton(bug, { L.BUG_BUTTON }, SIZES.bugButtonMaxWidth)
+    bug:SetSize(width, SIZES.bugButtonHeight)
+    bug:SetPoint("TOPLEFT", window, "TOPLEFT", SPACE.s, -SPACE.xxs)
+    bug:SetScript("OnClick", function()
+        ns.BugReport.Open()
+    end)
+    window.BugButton = bug
     return window
 end
 

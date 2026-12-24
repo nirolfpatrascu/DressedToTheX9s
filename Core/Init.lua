@@ -317,6 +317,12 @@ local COMMANDS = {
     end,
     tracker = RunTracker,
     marks = RunMarks,
+    bug = function(option)
+        if option ~= "" then
+            return false
+        end
+        ns.BugReport.Open()
+    end,
 }
 
 local function HandleSlash(message)
