@@ -158,6 +158,26 @@ local GLOBALS = {
     { name = "C_SpellBook.GetSpellBookItemName" },
     { name = "Enum.SpellBookSpellBank.Player", sample = true },
     { name = "UnitExists", sample = true, unit = "pet" },
+
+    -- Step marks (map pins, minimap pin, arrow): UNVERIFIED NEW
+    { name = "C_Map.GetMapInfo" },
+    { name = "C_Map.GetMapChildrenInfo" },
+    { name = "C_Map.GetMapRectOnMap" },
+    { name = "C_Map.GetWorldPosFromMapPos" },
+    { name = "C_Map.GetPlayerMapPosition" },
+    { name = "Enum.UIMapType.Zone", sample = true },
+    { name = "CreateVector2D" },
+    { name = "C_QuestLog.GetQuestsOnMap" },
+    { name = "C_QuestLog.GetNextWaypoint" },
+    { name = "GetPlayerFacing" },
+    { name = "C_Minimap.GetViewRadius" },
+    { name = "GetMinimapShape" },
+    { name = "C_CVar.GetCVar" },
+    { name = "GetCVar" },
+    { name = "Minimap" },
+    { name = "WorldMapFrame" },
+    { name = "WorldMapFrame.GetCanvas" },
+    { name = "WorldMapFrame.GetMapID" },
 }
 
 local EVENTS = {
@@ -233,6 +253,8 @@ local ATLASES = {
     "Navigation-Tracked-Icon", "Waypoint-MapPin-Tracked", "Waypoint-MapPin-Untracked",
     "QuestNormal", "QuestDaily",
     "auctionhouse-icon-favorite", "PetJournal-FavoritesIcon", "VignetteEvent",
+    -- step marks (item 2 of the remaining items): the arrow
+    "Navigation-Tracked-Arrow", "MiniMap-QuestArrow",
 }
 
 -- Methods of the object that CreateScrollBoxListLinearView returns
@@ -353,6 +375,14 @@ local WIDGET_METHODS = {
         name = "Texture",
         group = "art",
         methods = { "SetAlpha", "SetVertexColor", "SetDesaturated", "SetBlendMode", "SetTexCoord", "SetAtlas" },
+        create = function(frame) return frame:CreateTexture(nil, "ARTWORK") end,
+    },
+    {
+        -- UNVERIFIED NEW (step marks): a group of its own, so the other art
+        -- stays when it is missing. Without it the arrow is words only.
+        name = "Texture",
+        group = "rotate",
+        methods = { "SetRotation" },
         create = function(frame) return frame:CreateTexture(nil, "ARTWORK") end,
     },
     {

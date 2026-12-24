@@ -245,6 +245,28 @@ local function RunTracker(option)
     end
 end
 
+-- /x9 marks: the state of the step marks. /x9 marks map|minimap|arrow on|off
+-- switches one of them.
+local function RunMarks(option)
+    local Marks = ns.Marks
+    if option == "" then
+        local function Word(kind)
+            return Marks.IsOn(kind) and L.MARK_ON or L.MARK_OFF
+        end
+        print(L.MARK_STATUS:format(Word("map"), Word("minimap"), Word("arrow")))
+        return
+    end
+    local kind, value = option:match("^(%S+)%s+(%S+)$")
+    if not (kind and L.MARK_KINDS[kind]) or (value ~= "on" and value ~= "off") then
+        return false
+    end
+    Marks.Set(kind, value == "on")
+    print(L.MARK_SET:format(L.MARK_KINDS[kind], value == "on" and L.MARK_ON or L.MARK_OFF))
+    if InCombatLockdown() then
+        print(L.UI_IN_COMBAT)
+    end
+end
+
 -- What each sub-command does. A function that returns false did not understand
 -- its option.
 local COMMANDS = {
@@ -294,6 +316,7 @@ local COMMANDS = {
         ns.TwinkCard.Open()
     end,
     tracker = RunTracker,
+    marks = RunMarks,
 }
 
 local function HandleSlash(message)

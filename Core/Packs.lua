@@ -39,6 +39,10 @@ local DONE_WHEN = {
     zone = "string", flightMap = "boolean", level = "number", tooltip = "number",
 }
 
+-- A location's points (addition of 24 December 2026)
+local POINTS = Set({ "giver", "objective", "turnin", "trainer", "vendor", "flightmaster", "entrance" })
+local COORDINATE_MAX = 100
+
 -- prep list -> the ID field of its entries
 local PREP_LISTS = {
     consumables = "item", ammo = "item", petFood = "item", buffs = "spell", campBuffs = "spell",
@@ -310,6 +314,34 @@ local function Validate(pack)
                     end
                     if doneWhen.flightMap ~= nil and doneWhen.zone == nil then
                         Fault(Path(donePath, "zone"), L.PACK_FAULT_MISSING)
+                    end
+                end
+
+                -- Addition to version 1 (24 December 2026): where to go.
+                if Optional(Path(path, "location"), step.location, "table") then
+                    local locationPath = Path(path, "location")
+                    for spotIndex, spot in ipairs(step.location) do
+                        local spotPath = Path(locationPath, spotIndex)
+                        if IsType(spotPath, spot, "table") then
+                            if Required(Path(spotPath, "point"), spot.point, "string")
+                                and not POINTS[spot.point] then
+                                Fault(Path(spotPath, "point"), L.PACK_FAULT_UNKNOWN:format(spot.point))
+                            end
+                            Required(Path(spotPath, "zone"), spot.zone, "string")
+                            for _, axis in ipairs({ "x", "y" }) do
+                                local value = spot[axis]
+                                if Optional(Path(spotPath, axis), value, "number")
+                                    and (value < 0 or value > COORDINATE_MAX) then
+                                    Fault(Path(spotPath, axis), L.PACK_FAULT_COORDINATE)
+                                end
+                            end
+                            if (spot.x == nil) ~= (spot.y == nil) then
+                                Fault(spotPath, L.PACK_FAULT_COORDINATE_PAIR)
+                            end
+                            Optional(Path(spotPath, "place"), spot.place, "string")
+                            Optional(Path(spotPath, "npc"), spot.npc, "string")
+                            OneOf(Path(spotPath, "status"), spot.status, STATUSES)
+                        end
                     end
                 end
 

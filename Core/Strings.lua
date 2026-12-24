@@ -18,7 +18,7 @@ ns.L = {
         .. "/x9 reserve target <xp>, /x9 guard, /x9 lock, /x9 log clear, /x9 alarm clear, "
         .. "/x9 hold <seconds>, /x9 sound on|off, /x9 export, /x9 packs, /x9 packcheck, /x9 tracker, /x9 tracker lock, "
         .. "/x9 theme <classic|horde|midnight>, /x9 animations on|off, /x9 compact, /x9 celebrations on|off, "
-        .. "/x9 card, "
+        .. "/x9 card, /x9 marks, /x9 marks map|minimap|arrow on|off, "
         .. "/x9 info, /x9 probe, "
         .. "/x9 probe missing, /x9 ui",
 
@@ -236,6 +236,8 @@ ns.L = {
     PACK_FAULT_SCHEMA = "is %d, newer than this version of the addon reads (%d)",
     PACK_FAULT_DUPLICATE_PACK = "uses the id '%s' of a pack that is already registered",
     PACK_FAULT_BROKEN = "could not be read at all",
+    PACK_FAULT_COORDINATE = "should be 0 to 100",
+    PACK_FAULT_COORDINATE_PAIR = "needs both x and y, or neither",
     PACK_TYPE_NUMBER = "a number",
     PACK_TYPE_STRING = "text",
     PACK_TYPE_TABLE = "a table",
@@ -637,4 +639,45 @@ ns.L = {
     PAGE_SLIDER = "Slider: %d.",
     PAGE_FADE = "Fade out and in",
     PAGE_PULSE = "pulse",
+
+    -- Step marks: world map pins, minimap pin, arrow
+    MARK_ARROW_TITLE = "x9s: where to go",
+    MARK_ARROW_HELP = {
+        "Points to the current step of your pack's route: which way, how far, and the step.",
+        "Drag it to move it; /x9 lock locks or unlocks it with the guard display. It hides in fights and in dungeons.",
+        "/x9 marks arrow off hides it, as does Options, AddOns, Dressed to the x9s.",
+    },
+    MARK_DISTANCE = "%d yd",
+    MARK_WAY = "%s, %s", -- "ahead left, 120 yd"
+    MARK_DIRECTIONS = { "ahead", "ahead left", "left", "behind left", "behind", "behind right", "right",
+        "ahead right" },
+    MARK_COMPASS = { "to the north", "to the north-west", "to the west", "to the south-west", "to the south",
+        "to the south-east", "to the east", "to the north-east" },
+    MARK_HERE = "You are there",
+    MARK_GO_TO = "Go to %s",
+    MARK_IN_ZONE = "In %s: no position known",
+    MARK_PAUSED = "Paused until the fight ends",
+    MARK_POINTS = {
+        giver = "Giver", objective = "Objective", turnin = "Turn in", trainer = "Trainer", vendor = "Vendor",
+        flightmaster = "Flight master", entrance = "Entrance",
+    },
+    MARK_POINT_NPC = "%s: %s", -- "Giver: <person>"
+    MARK_PLACE = "%s, %s", -- "<zone>, <place>"
+    MARK_TIP_TITLE = "x9s: %s",
+    MARK_CURRENT = "Current step",
+    MARK_ALSO = "Also available",
+    MARK_FROM_GAME = "Position: the game's quest mark",
+    MARK_FROM_PACK = "Position: the pack's (%s)",
+    MARK_TIP_EDGE = "Out of the minimap's range: the pin stands at the edge, on the way there.",
+    MARK_KINDS = { map = "map pins", minimap = "minimap pin", arrow = "arrow" },
+    MARK_SET = "x9s: %s %s.", -- "x9s: map pins off."
+    MARK_ON = "on",
+    MARK_OFF = "off",
+    MARK_STATUS = "x9s marks: map pins %s, minimap pin %s, arrow %s.",
+    SETTINGS_MARKS = "Step marks",
+    SETTINGS_MARK_CHOICES = {
+        map = { on = "Map: on", off = "Map: off" },
+        minimap = { on = "Minimap: on", off = "Minimap: off" },
+        arrow = { on = "Arrow: on", off = "Arrow: off" },
+    },
 }

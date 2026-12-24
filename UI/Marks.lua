@@ -1,0 +1,701 @@
+-- Step marks: where the route's current step is, on the world map (an x9s
+-- pin, and smaller pins for the other available steps), on the minimap (a pin
+-- that moves to the edge when the place is out of range) and on the screen
+-- (an arrow panel with the direction, the distance and the step's name). The
+-- targets come from Core\Locate.lua; a target with a zone and no position
+-- gets no pin, and the arrow and the tracker show its zone name.
+--
+-- Settings per character in ns.charDB.marking: map, minimap, arrow (all on
+-- by default).
+--
+-- Combat: nothing is shown, hidden or moved in a fight. The minimap pin and
+-- the arrow hide as a fight starts (UNVERIFIED UI09: PLAYER_REGEN_DISABLED,
+-- before the lockdown) and come back after it. Without that event they stay:
+-- the art turns clear and the arrow reads "Paused until the fight ends". The
+-- world map pins keep their places; when the map shown changes during a fight
+-- they turn clear until it ends. Instances: no minimap pin and no arrow.
+--
+-- The marks are the addon's own frames. Nothing here sets, clears or replaces
+-- a waypoint of the player's.
+
+local addonName, ns = ...
+local L = ns.L
+local Style = ns.Style
+local Widgets = ns.Widgets
+local SIZES, SPACE, TIMING, LEVELS = Style.SIZES, Style.SPACE, Style.TIMING, Style.LEVELS
+
+local Marks = {}
+ns.Marks = Marks
+
+local KINDS = { "map", "minimap", "arrow" }
+Marks.KINDS = KINDS
+local DEFAULTS = { map = true, minimap = true, arrow = true }
+
+local PADDING = Widgets.PANEL_PADDING
+local GAP = SPACE.s
+local LINE_HEIGHT = SIZES.lineHeight
+local SMALL_LINE_HEIGHT = SIZES.smallLineHeight
+local SECTORS = 8 -- direction words: ahead, ahead left, ... (and the compass's)
+
+-- UNVERIFIED UI05: candidates, each in the atlas list of Core\Probe.lua. The
+-- plain pins and the direction words are the designed look; the art is a bonus.
+local ATLASES = {
+    current = { "Navigation-Tracked-Icon", "Waypoint-MapPin-Tracked", "Waypoint-MapPin-Untracked" },
+    also = { "QuestNormal", "QuestDaily" },
+    arrow = { "Navigation-Tracked-Arrow", "MiniMap-QuestArrow" },
+}
+
+local settingsHandlers = {}
+local atlases -- look -> atlas name or false, found once
+local mapLayer -- nil before the first try, false when the world map takes no pins
+local mapPins = {}
+local mapShown = {} -- what the map pins were laid out for: mapID, width, height
+local mapDirty = true
+local mapClear = false -- true while the pins are clear in a fight
+local mapTicker
+local minimapPin -- nil before the first try, false without a minimap
+local arrow -- nil before the first try, false when it could not be built
+local ticker -- follows the character while the arrow or the minimap pin is out
+local paused = false -- true while the marks wait for a fight to end
+
+ns.On("ADDON_LOADED", function(_, loadedAddon)
+    if loadedAddon ~= addonName then
+        return
+    end
+    ns.charDB.marking = ns.charDB.marking or {}
+    for key, value in pairs(DEFAULTS) do
+        if ns.charDB.marking[key] == nil then
+            ns.charDB.marking[key] = value
+        end
+    end
+end)
+
+--------------------------------------------------------------------------------
+-- Settings
+--------------------------------------------------------------------------------
+
+function Marks.IsOn(kind)
+    local settings = ns.charDB and ns.charDB.marking
+    return settings == nil or settings[kind] ~= false
+end
+
+-- Calls handler() after a setting changed.
+function Marks.OnSettingsChange(handler)
+    table.insert(settingsHandlers, handler)
+end
+
+local function NotifySettings()
+    for _, handler in ipairs(settingsHandlers) do
+        handler()
+    end
+end
+
+--------------------------------------------------------------------------------
+-- Helpers
+--------------------------------------------------------------------------------
+
+local function SetShown(region, shown)
+    if shown then
+        region:Show()
+    else
+        region:Hide()
+    end
+end
+
+local function IsInInstanceNow()
+    if type(IsInInstance) ~= "function" then
+        return false
+    end
+    local called, inInstance = pcall(IsInInstance)
+    return called and not ns.IsSecret(inInstance) and inInstance == true
+end
+
+local function GetAtlas(look)
+    if not atlases then
+        atlases = {}
+        local probe = UIParent:CreateTexture(nil, "ARTWORK")
+        probe:Hide()
+        for key, names in pairs(ATLASES) do
+            atlases[key] = probe.SetAtlas and Widgets.FindAtlas(names) or false
+        end
+    end
+    return atlases[look] or nil
+end
+
+-- UNVERIFIED NEW: Texture:SetRotation(radians) turns a texture
+-- counterclockwise, and the arrow art points up when not turned. The arrow
+-- art is used only with it.
+local function CanRotate(texture)
+    return texture ~= nil and type(texture.SetRotation) == "function" and GetAtlas("arrow") ~= nil
+end
+
+-- UNVERIFIED UI02: SetVertexColor or SetAlpha makes an art texture clear.
+local function SetArtClear(texture, clear)
+    if texture.SetVertexColor then
+        texture:SetVertexColor(1, 1, 1, clear and 0 or 1)
+    elseif texture.SetAlpha then
+        texture:SetAlpha(clear and 0 or 1)
+    end
+end
+
+-- "Giver: <person>", "Turn in", or nil.
+local function DescribePoint(target)
+    local word = target.point and L.MARK_POINTS[target.point]
+    if word and target.npc then
+        return L.MARK_POINT_NPC:format(word, target.npc)
+    end
+    return word or target.npc
+end
+
+-- The word for a direction in radians counterclockwise: one of eight.
+local function SectorWord(words, angle)
+    local full = 2 * math.pi
+    angle = angle % full
+    local sector = math.floor((angle + math.pi / SECTORS) / (full / SECTORS)) % SECTORS + 1
+    return words[sector]
+end
+
+--------------------------------------------------------------------------------
+-- Pins (world map and minimap)
+--------------------------------------------------------------------------------
+
+local function HideTooltip()
+    if GameTooltip then
+        GameTooltip:Hide()
+    end
+end
+
+local function ShowPinTooltip(pin)
+    local target = pin.target
+    if InCombatLockdown() or not target or not (GameTooltip and GameTooltip.SetOwner and GameTooltip.AddLine) then
+        return
+    end
+    local color = Style.COLORS.body
+    local function AddLine(text)
+        if text then
+            GameTooltip:AddLine(text, color.r, color.g, color.b, true)
+        end
+    end
+    GameTooltip:SetOwner(pin, "ANCHOR_RIGHT")
+    GameTooltip:SetText(L.MARK_TIP_TITLE:format((ns.Route.GetStepText(target.step))))
+    AddLine(pin.isCurrent and L.MARK_CURRENT or L.MARK_ALSO)
+    AddLine(DescribePoint(target))
+    AddLine(ns.Locate.DescribePlace(target))
+    if target.source == "game" then
+        AddLine(L.MARK_FROM_GAME)
+    else
+        local status = Style.STATUSES[target.status] or Style.STATUSES.unknown
+        AddLine(L.MARK_FROM_PACK:format(status.word))
+    end
+    if pin.isEdge then
+        AddLine(L.MARK_TIP_EDGE)
+    end
+    GameTooltip:Show()
+end
+
+-- A pin: its art when the client has it, else a plain square. Looks: current
+-- (filled), also (hollow and smaller), edge (hollow: the place is out of the
+-- minimap's range; with art, an arrow turned towards it). Shape and size tell
+-- the looks apart, never colour alone, and the tooltip names them.
+local function CreatePin(parent)
+    local pin = CreateFrame("Button", nil, parent)
+    pin.Fill = pin:CreateTexture(nil, "ARTWORK", nil, 1)
+    pin.Hole = pin:CreateTexture(nil, "ARTWORK", nil, 2)
+    pin.Art = pin:CreateTexture(nil, "ARTWORK", nil, 3)
+    for _, texture in ipairs({ pin.Fill, pin.Hole, pin.Art }) do
+        texture:SetPoint("CENTER", pin, "CENTER", 0, 0)
+    end
+    Widgets.PaintTexture(pin.Fill, "accent")
+    Widgets.PaintTexture(pin.Hole, "black")
+    pin:EnableMouse(true)
+    pin:SetScript("OnEnter", ShowPinTooltip)
+    pin:SetScript("OnLeave", HideTooltip)
+
+    -- Not in combat: it sizes the pin.
+    function pin:SetLook(look, size, angle)
+        self:SetSize(size, size)
+        self.isEdge = look == "edge"
+        local atlas = GetAtlas(look == "edge" and "arrow" or look)
+        if look == "edge" and not CanRotate(self.Art) then
+            atlas = nil
+        end
+        SetShown(self.Art, atlas ~= nil)
+        SetShown(self.Fill, atlas == nil)
+        SetShown(self.Hole, atlas == nil and look ~= "current")
+        if atlas then
+            self.Art:SetAtlas(atlas)
+            self.Art:SetSize(size, size)
+            if look == "edge" then
+                self.Art:SetRotation(angle or 0)
+            elseif self.Art.SetRotation then
+                self.Art:SetRotation(0)
+            end
+        else
+            self.Fill:SetSize(size, size)
+            local hole = size - 2 * SIZES.markPinHole
+            self.Hole:SetSize(hole, hole)
+        end
+    end
+
+    -- Colour only, so it may change in combat.
+    function pin:SetClear(clear)
+        Widgets.PaintTexture(self.Fill, "accent", clear and 0 or nil)
+        Widgets.PaintTexture(self.Hole, "black", clear and 0 or nil)
+        SetArtClear(self.Art, clear)
+    end
+    return pin
+end
+
+--------------------------------------------------------------------------------
+-- World map
+--------------------------------------------------------------------------------
+
+-- UNVERIFIED NEW: WorldMapFrame (Blizzard's map) has GetCanvas(), the frame
+-- the map is drawn on, which takes the map's size, and GetMapID(), the map
+-- shown. The pins are children of the canvas. Without them: no map pins.
+local function GetWorldMap()
+    local map = WorldMapFrame
+    if type(map) ~= "table" or type(map.GetCanvas) ~= "function" or type(map.GetMapID) ~= "function" then
+        return nil
+    end
+    local called, canvas = pcall(map.GetCanvas, map)
+    if not (called and type(canvas) == "table" and canvas.GetWidth and canvas.GetHeight) then
+        return nil
+    end
+    return map, canvas
+end
+
+local function GetShownMap(map)
+    local called, mapID = pcall(map.GetMapID, map)
+    if called and not ns.IsSecret(mapID) and type(mapID) == "number" then
+        return mapID
+    end
+    return nil
+end
+
+local function SetMapPinsClear(clear)
+    if mapClear == clear then
+        return
+    end
+    mapClear = clear
+    for _, pin in ipairs(mapPins) do
+        pin:SetClear(clear)
+    end
+end
+
+-- Places a pin on the shown map for the current step and each other
+-- available step with a position on it. Not in combat.
+local function LayOutMap()
+    if not mapLayer or InCombatLockdown() then
+        return
+    end
+    local map, canvas = GetWorldMap()
+    if not map then
+        return
+    end
+    local mapID = GetShownMap(map)
+    local width, height = canvas:GetWidth(), canvas:GetHeight()
+    local entries = {}
+    if Marks.IsOn("map") and mapID then
+        local marks = ns.Locate.GetMarks()
+        for _, target in ipairs(marks.also) do
+            table.insert(entries, { target = target, look = "also", size = SIZES.markPinOther })
+        end
+        if marks.current and marks.current.x then -- last, so it stands over the others
+            table.insert(entries, { target = marks.current, look = "current", size = SIZES.markPinCurrent })
+        end
+    end
+    local used = 0
+    for _, entry in ipairs(entries) do
+        local x, y = ns.Locate.PlaceOnMap(entry.target, mapID)
+        if x then
+            used = used + 1
+            local pin = mapPins[used]
+            if not pin then
+                pin = CreatePin(mapLayer)
+                mapPins[used] = pin
+            end
+            pin.target, pin.isCurrent = entry.target, entry.look == "current"
+            pin:SetLook(entry.look, entry.size)
+            pin:SetClear(false)
+            pin:ClearAllPoints()
+            pin:SetPoint("CENTER", mapLayer, "TOPLEFT", x * width, -y * height)
+            pin:Show()
+        end
+    end
+    for index = used + 1, #mapPins do
+        mapPins[index]:Hide()
+    end
+    mapClear = false
+    mapShown = { mapID = mapID, width = width, height = height }
+    mapDirty = false
+end
+
+-- While the map is open: a new map, a new zoom or new targets lay the pins
+-- out again; in a fight the pins turn clear instead, until it ends.
+local function CheckMap()
+    local map, canvas = GetWorldMap()
+    if not map then
+        return
+    end
+    local changed = mapDirty or GetShownMap(map) ~= mapShown.mapID or canvas:GetWidth() ~= mapShown.width
+        or canvas:GetHeight() ~= mapShown.height
+    if not changed then
+        return
+    end
+    if InCombatLockdown() then
+        SetMapPinsClear(true)
+    else
+        LayOutMap()
+    end
+end
+
+local function StopMapWatch()
+    if mapTicker then
+        mapTicker:Cancel()
+        mapTicker = nil
+    end
+end
+
+local function StartMapWatch()
+    CheckMap()
+    if not mapTicker and C_Timer and C_Timer.NewTicker then
+        mapTicker = C_Timer.NewTicker(TIMING.mapCheck, CheckMap)
+    end
+end
+
+local function CreateMapLayer()
+    local map, canvas = GetWorldMap()
+    if not map then
+        return false
+    end
+    local layer = CreateFrame("Frame", "DressedToTheX9sMapPins", canvas)
+    layer:SetPoint("TOPLEFT", canvas, "TOPLEFT", 0, 0)
+    layer:SetPoint("BOTTOMRIGHT", canvas, "BOTTOMRIGHT", 0, 0)
+    if layer.SetFrameLevel and canvas.GetFrameLevel then
+        layer:SetFrameLevel(canvas:GetFrameLevel() + LEVELS.markMap)
+    end
+    -- The layer shows and hides with the map, so its own scripts tell when
+    -- the map opens and closes.
+    layer:SetScript("OnShow", StartMapWatch)
+    layer:SetScript("OnHide", StopMapWatch)
+    return layer
+end
+
+--------------------------------------------------------------------------------
+-- Minimap
+--------------------------------------------------------------------------------
+
+local function Number(value)
+    if ns.IsSecret(value) or type(value) ~= "number" then
+        return nil
+    end
+    return value
+end
+
+-- UNVERIFIED NEW: C_Minimap.GetViewRadius() returns how many yards the
+-- minimap shows from its middle to its edge. Without it: no minimap pin.
+local function GetMinimapRadius()
+    if not (C_Minimap and type(C_Minimap.GetViewRadius) == "function") then
+        return nil
+    end
+    local called, radius = pcall(C_Minimap.GetViewRadius)
+    radius = called and Number(radius)
+    return radius and radius > 0 and radius or nil
+end
+
+-- UNVERIFIED NEW: GetMinimapShape() (defined by addons that reshape the
+-- minimap) returns "SQUARE" for a square one; without it the minimap is
+-- round. GetCVar("rotateMinimap") returns "1" when the minimap turns with the
+-- character.
+local function IsMinimapSquare()
+    if type(GetMinimapShape) ~= "function" then
+        return false
+    end
+    local called, shape = pcall(GetMinimapShape)
+    return called and shape == "SQUARE"
+end
+
+local function IsMinimapTurning()
+    local getter = (C_CVar and C_CVar.GetCVar) or GetCVar
+    if type(getter) ~= "function" then
+        return false
+    end
+    local called, value = pcall(getter, "rotateMinimap")
+    return called and value == "1"
+end
+
+local function CreateMinimapPin()
+    if type(Minimap) ~= "table" or not (Minimap.GetWidth and Minimap.GetFrameLevel) then
+        return false
+    end
+    local pin = CreatePin(Minimap)
+    pin:Hide()
+    pin.isCurrent = true
+    if pin.SetFrameLevel then
+        pin:SetFrameLevel(Minimap:GetFrameLevel() + LEVELS.markMinimap)
+    end
+    return pin
+end
+
+-- Puts the pin where the target is on the minimap, or at its edge when the
+-- target is out of range. Returns false when it cannot be placed. Not in combat.
+local function PlaceMinimapPin(target, distance, bearing)
+    local radius = GetMinimapRadius()
+    if not (radius and distance and bearing) then
+        return false
+    end
+    local angle = bearing
+    if IsMinimapTurning() then
+        local facing = ns.Locate.GetFacing()
+        if not facing then
+            return false
+        end
+        angle = bearing - facing
+    end
+    local half = Minimap:GetWidth() / 2
+    local scale = half / radius
+    local x, y = -math.sin(angle) * distance * scale, math.cos(angle) * distance * scale
+    local limit = half - SIZES.minimapEdge
+    local reach = IsMinimapSquare() and math.max(math.abs(x), math.abs(y)) or math.sqrt(x * x + y * y)
+    local edge = reach > limit
+    if edge then
+        x, y = x * limit / reach, y * limit / reach
+    end
+    minimapPin.target = target
+    minimapPin:SetLook(edge and "edge" or "current", SIZES.minimapPin, angle)
+    minimapPin:SetClear(false)
+    minimapPin:ClearAllPoints()
+    minimapPin:SetPoint("CENTER", Minimap, "CENTER", x, y)
+    return true
+end
+
+--------------------------------------------------------------------------------
+-- Arrow
+--------------------------------------------------------------------------------
+
+local function CreateArrow()
+    local panel = Widgets.CreatePanel("arrow", nil, { title = L.MARK_ARROW_TITLE, lines = L.MARK_ARROW_HELP })
+    local top = PADDING + Widgets.PANEL_TITLE_HEIGHT + GAP
+    local textHeight = LINE_HEIGHT + 2 * SMALL_LINE_HEIGHT
+    local withArt = CanRotate(panel:CreateTexture(nil, "ARTWORK"))
+    local left = PADDING
+    if withArt then
+        panel.Art = panel:CreateTexture(nil, "ARTWORK")
+        panel.Art:SetSize(SIZES.arrowArt, SIZES.arrowArt)
+        panel.Art:SetPoint("TOPLEFT", panel, "TOPLEFT", PADDING, -top)
+        panel.Art:SetAtlas(GetAtlas("arrow"))
+        left = PADDING + SIZES.arrowArt + GAP
+    end
+    local height = top + math.max(textHeight, withArt and SIZES.arrowArt or 0) + PADDING
+    panel:SetSize(SIZES.arrowWidth, height)
+    panel:SetDefaultPoint("CENTER", UIParent, "CENTER", 0, SIZES.arrowDefaultY)
+
+    local width = SIZES.arrowWidth - left - PADDING
+    local function Line(font, y, role)
+        local line = panel:CreateFontString(nil, "OVERLAY", font)
+        line:SetPoint("TOPLEFT", panel, "TOPLEFT", left, y)
+        line:SetWidth(width)
+        line:SetJustifyH("LEFT")
+        line:SetWordWrap(false)
+        if role then
+            Widgets.PaintText(line, role)
+        end
+        return line
+    end
+    panel.Way = Line(Style.FONTS.body, -top)
+    panel.Step = Line(Style.FONTS.small, -top - LINE_HEIGHT, "title")
+    panel.Where = Line(Style.FONTS.small, -top - LINE_HEIGHT - SMALL_LINE_HEIGHT, "quiet")
+
+    -- The lines are cut at the panel's edge: the tooltip has them whole.
+    panel.AddTooltipContent = function(_, addLine)
+        for _, line in ipairs({ panel.Way, panel.Step, panel.Where }) do
+            local text = line:GetText()
+            if text and text ~= "" then
+                addLine(text)
+            end
+        end
+    end
+    return panel
+end
+
+-- The arrow's three lines and its art's turn. Text and texture only.
+local function FillArrow(target, distance, bearing)
+    if not arrow then
+        return
+    end
+    local way
+    local turn -- the art's turn in radians, nil to clear it
+    if paused then
+        way = L.MARK_PAUSED
+    elseif not target.x then
+        way = ns.Detect.GetZoneName() == target.zone and L.MARK_IN_ZONE:format(target.zone)
+            or L.MARK_GO_TO:format(target.zone or "")
+    elseif not bearing then
+        way = L.MARK_GO_TO:format(target.zone or "")
+    elseif distance and distance < SIZES.markArriveYards then
+        way = L.MARK_HERE
+    else
+        local facing = ns.Locate.GetFacing()
+        local word
+        if facing then
+            turn = bearing - facing
+            word = SectorWord(L.MARK_DIRECTIONS, turn)
+        else
+            word = SectorWord(L.MARK_COMPASS, bearing)
+        end
+        way = distance and L.MARK_WAY:format(word, L.MARK_DISTANCE:format(math.floor(distance + 0.5))) or word
+    end
+    arrow.Way:SetText(way)
+    arrow.Step:SetText((ns.Route.GetStepText(target.step)))
+    local point, place = DescribePoint(target), ns.Locate.DescribePlace(target)
+    arrow.Where:SetText(point and place and L.MARK_PLACE:format(point, place) or point or place or "")
+    if arrow.Art then
+        SetArtClear(arrow.Art, turn == nil)
+        if turn then
+            arrow.Art:SetRotation(turn)
+        end
+    end
+end
+
+--------------------------------------------------------------------------------
+-- Following the character
+--------------------------------------------------------------------------------
+
+local function StopTicker()
+    if ticker then
+        ticker:Cancel()
+        ticker = nil
+    end
+end
+
+-- In a fight: the art turns clear and the arrow says it waits. Text and
+-- colour only; the end of the fight puts everything back.
+local function Pause()
+    paused = true
+    StopTicker()
+    if minimapPin then
+        minimapPin:SetClear(true)
+    end
+    local target = ns.Locate.GetMarks().current
+    if arrow and target then
+        FillArrow(target)
+    end
+end
+
+-- Moves the minimap pin and turns the arrow. Runs on the ticker, outside
+-- combat and instances.
+local function Follow()
+    if InCombatLockdown() then
+        Pause()
+        return
+    end
+    local target = ns.Locate.GetMarks().current
+    if not target then
+        return
+    end
+    local distance, bearing = ns.Locate.GetDirection(target)
+    if minimapPin and Marks.IsOn("minimap") and target.x then
+        SetShown(minimapPin, PlaceMinimapPin(target, distance, bearing))
+    end
+    if arrow and Marks.IsOn("arrow") then
+        FillArrow(target, distance, bearing)
+    end
+end
+
+-- Builds, shows, hides and places every mark for the current settings and
+-- targets. In a fight it waits: the end of the fight calls it again.
+local function Apply()
+    if InCombatLockdown() then
+        return
+    end
+    paused = false
+    local target = ns.Locate.GetMarks().current
+    local outside = not IsInInstanceNow()
+
+    local wantArrow = Marks.IsOn("arrow") and target ~= nil and outside
+    if wantArrow and arrow == nil then
+        arrow = false -- one try: a failed build is not repeated on every change
+        arrow = Widgets.IsSupported() and CreateArrow() or false
+    end
+    if arrow then
+        arrow:SetLocked(ns.XPGuard.GetSettings().locked)
+        if wantArrow then
+            FillArrow(target, ns.Locate.GetDirection(target))
+        end
+        SetShown(arrow, wantArrow)
+    end
+
+    local wantPin = Marks.IsOn("minimap") and target ~= nil and target.x ~= nil and outside
+    if wantPin and minimapPin == nil then
+        minimapPin = CreateMinimapPin()
+    end
+    if minimapPin then
+        SetShown(minimapPin, wantPin and PlaceMinimapPin(target, ns.Locate.GetDirection(target)))
+    end
+
+    if mapLayer == nil then
+        mapLayer = CreateMapLayer()
+    end
+    mapDirty = true
+    if mapLayer and mapLayer:IsVisible() then
+        LayOutMap()
+    end
+
+    local follow = target ~= nil and target.x ~= nil and outside
+        and ((arrow and wantArrow) or (minimapPin and wantPin))
+    if follow and not ticker and C_Timer and C_Timer.NewTicker then
+        ticker = C_Timer.NewTicker(TIMING.markUpdate, Follow)
+    elseif not follow then
+        StopTicker()
+    end
+end
+Marks.Refresh = Apply
+
+-- Switches one kind of mark on or off, now or after the fight.
+function Marks.Set(kind, on)
+    if DEFAULTS[kind] == nil or not (ns.charDB and ns.charDB.marking) then
+        return
+    end
+    ns.charDB.marking[kind] = on and true or false
+    Widgets.AfterCombat("marks", Apply)
+    NotifySettings()
+end
+
+-- UNVERIFIED UI09 (as the animations): PLAYER_REGEN_DISABLED fires as a fight
+-- starts, before the lockdown, so the addon's own frames may still hide.
+-- Should the lockdown already hold, the marks pause instead.
+local function OnFightStart()
+    if InCombatLockdown() then
+        Pause()
+        return
+    end
+    StopTicker()
+    if arrow then
+        arrow:Hide()
+    end
+    if minimapPin then
+        minimapPin:Hide()
+    end
+end
+
+ns.XPGuard.OnEnterWorld(Apply)
+-- /x9 lock locks the arrow with the guard display (not in combat).
+ns.XPGuard.OnChange(function()
+    if arrow and not InCombatLockdown() then
+        arrow:SetLocked(ns.XPGuard.GetSettings().locked)
+    end
+end)
+ns.Locate.OnChange(function()
+    mapDirty = true
+    Apply()
+end)
+ns.On("PLAYER_REGEN_ENABLED", Apply)
+pcall(ns.On, "PLAYER_REGEN_DISABLED", OnFightStart)
+-- Blizzard's map may load after this addon: try the map pins again then.
+ns.On("ADDON_LOADED", function(_, loadedAddon)
+    if loadedAddon ~= addonName and mapLayer == false and GetWorldMap() then
+        mapLayer = nil
+        Widgets.AfterCombat("marks", Apply)
+    end
+end)

@@ -6,4 +6,5 @@ ignore:
   - .github
   - briefs
   - SPRINT-PLAN.md
+  - tools
   - Packs/Dev_Test.lua

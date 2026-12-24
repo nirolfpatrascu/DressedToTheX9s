@@ -185,6 +185,24 @@ local function BuildCanvas()
     end)
     AddScale(L.SETTINGS_TRACKER_SCALE, "tracker")
 
+    -- Step marks: one row, a button for each kind (map, minimap, arrow).
+    AddLabel(L.SETTINGS_MARKS)
+    local left = PADDING + LABEL_WIDTH
+    for _, kind in ipairs(ns.Marks.KINDS) do
+        local words = L.SETTINGS_MARK_CHOICES[kind]
+        local choice = Widgets.CreateChoiceButton(frame, function(value)
+            ns.Marks.Set(kind, value)
+        end)
+        choice:SetSize(SIZES.smallChoiceWidth, SIZES.buttonHeight)
+        choice:SetPoint("TOPLEFT", frame, "TOPLEFT", left, y)
+        choice:SetOptions({ { value = true, text = words.on }, { value = false, text = words.off } })
+        table.insert(refreshers, function()
+            choice:SetValue(ns.Marks.IsOn(kind))
+        end)
+        left = left + SIZES.smallChoiceWidth + SPACE.xs
+    end
+    y = y - ROW_HEIGHT
+
     if not editable then
         local note = frame:CreateFontString(nil, "OVERLAY", Style.FONTS.disabled)
         note:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING, y - SIZES.labelTop)
@@ -278,3 +296,4 @@ ns.XPGuard.OnChange(RefreshOpen)
 Style.OnThemeChange(RefreshOpen)
 Style.OnAnimationsChange(RefreshOpen)
 Widgets.OnCompactChange(RefreshOpen)
+ns.Marks.OnSettingsChange(RefreshOpen)

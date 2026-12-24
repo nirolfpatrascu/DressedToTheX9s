@@ -271,6 +271,23 @@ local Style = {
         cardModelHeight = 330,
         cardMaxPicks = 12,
         cardSetButtonWidth = 140,
+
+        markPinCurrent = 20, -- the current step's pin on the world map
+        markPinOther = 12, -- another available step's pin
+        markPinHole = 3, -- the edge of a hollow pin
+        minimapPin = 14,
+        minimapEdge = 8, -- an out-of-range pin stays this far inside the minimap's edge
+        markArriveYards = 10, -- closer than this, the arrow says you are there
+        arrowWidth = 240,
+        arrowArt = 36,
+        arrowDefaultY = 160, -- above the middle of the screen
+    },
+
+    -- Frame levels above the frame a layer sits on: the world map's pins
+    -- must stand over Blizzard's own map pins.
+    LEVELS = {
+        markMap = 2500,
+        markMinimap = 5,
     },
 
     -- Every animation duration and the pulse period, in seconds. None above 1,
@@ -292,6 +309,8 @@ local Style = {
         toastRetry = 1, -- how often a waiting toast looks again
         cardFade = 0.3,
         toastAfterWarning = 1, -- a toast never follows a turn-in warning within this
+        markUpdate = 0.1, -- how often the arrow and the minimap pin follow the character
+        mapCheck = 0.25, -- how often an open world map is checked for a new map or zoom
     },
 }
 ns.Style = Style

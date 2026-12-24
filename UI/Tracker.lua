@@ -121,7 +121,8 @@ function Tracker.GetWhere(step, pack)
             return item.source.dungeon
         end
     end
-    return nil
+    -- Else the zone (and place) of where the step points now.
+    return ns.Locate.DescribePlace(ns.Locate.GetTarget(step))
 end
 
 -- The XP line and the status for the tag (nil: no tag).
@@ -381,3 +382,4 @@ Widgets.OnCompactChange(ApplySettings)
 ns.Route.OnChange(Update)
 ns.XPGuard.OnChange(Update)
 ns.Packs.OnNameLoaded(Update)
+ns.Locate.OnChange(Update) -- the "Where" line follows the quest log and the zone

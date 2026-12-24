@@ -18,6 +18,7 @@
 - Training steps turn done by themselves once the spellbook has every ability they name (new step field `spells`), and the taming step once a pet is out. Done stays as a backup.
 - XP guard: "rested" stands at the right end of the title line, no longer over "... to level 19".
 - Steps that needed Done complete on evidence the game shows (new step field `doneWhen`): a profession learned, dropped or at a rank, a zone visited (with its flight map), a level reached, an item's tooltip read. Done stays as a backup.
+- Step marks: the current step's place on the world map (smaller pins for the other available steps), on the minimap (an arrow at the edge when out of range) and as a movable on-screen arrow with direction, distance and step name, outside fights and instances. Quests in the log use the game's own mark first, then the pack's position; with neither, the zone name. `/x9 marks`, and a settings row for each kind. New step field `location`; the hunter pack's filled from the research file by `tools\pack_locations.py`.
 
 ## 0.1.0
 
