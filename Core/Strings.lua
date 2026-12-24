@@ -239,6 +239,7 @@ ns.L = {
     PACK_FAULT_BROKEN = "could not be read at all",
     PACK_FAULT_COORDINATE = "should be 0 to 100",
     PACK_FAULT_COORDINATE_PAIR = "needs both x and y, or neither",
+    PACK_FAULT_STRICT_FROM = "should be a level from 1 to the target level (%d)",
     PACK_TYPE_NUMBER = "a number",
     PACK_TYPE_STRING = "text",
     PACK_TYPE_TABLE = "a table",

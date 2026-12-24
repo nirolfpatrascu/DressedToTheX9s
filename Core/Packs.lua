@@ -129,6 +129,12 @@ local function Validate(pack)
     Required("class", pack.class, "string")
     Required("faction", pack.faction, "string")
     Required("targetLevel", pack.targetLevel, "number")
+    -- Addition of 24 December 2026: the level from which the route is played step
+    -- by step; below it the character levels freely. Without it, it is computed.
+    if Optional("strictFrom", pack.strictFrom, "number") and type(pack.targetLevel) == "number"
+        and (pack.strictFrom < 1 or pack.strictFrom > pack.targetLevel) then
+        Fault("strictFrom", L.PACK_FAULT_STRICT_FROM:format(pack.targetLevel))
+    end
     Required("dataBuild", pack.dataBuild, "number")
     Required("dataDate", pack.dataDate, "string")
 

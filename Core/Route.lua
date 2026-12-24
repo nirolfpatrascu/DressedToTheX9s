@@ -68,14 +68,75 @@ end
 -- Order
 --------------------------------------------------------------------------------
 
--- A step's phase. A step left for the target level counts from the pack's
--- target level, wherever its phase says.
-function Route.GetPhase(step, pack)
+-- A step's phase as the pack writes it. A step left for the target level
+-- counts from the pack's target level, wherever its phase says.
+local function GetPackPhase(step, pack)
     local phase = step.phase or 0
     if step.atTarget and pack and pack.targetLevel and pack.targetLevel > phase then
         phase = pack.targetLevel
     end
     return phase
+end
+
+function Route.GetPhase(step, pack)
+    return GetPackPhase(step, pack)
+end
+
+--------------------------------------------------------------------------------
+-- The strict level
+--------------------------------------------------------------------------------
+
+-- Item sources a step can lead to gear from: a quest reward, a dungeon drop,
+-- a craft. A tame step leads to the pet. Vendors, reputation, PvP, world drops
+-- and events do not count.
+local GEAR_SOURCES = { quest = true, dungeon = true, craft = true }
+local strictLevels = setmetatable({}, { __mode = "k" }) -- pack -> its strict level (false: none)
+
+-- Whether a step leads to a gear item: a tame step; a dungeon or craft step
+-- with an item; a quest step whose quest is a pack item's source; any step
+-- whose item comes from a quest, a dungeon or a craft.
+local function LeadsToGear(step, questGear, itemSources)
+    if step.type == "tame" then
+        return true
+    elseif (step.type == "dungeon" or step.type == "craft") and step.item then
+        return true
+    elseif step.type == "quest" and step.quest and questGear[step.quest] then
+        return true
+    end
+    return step.item ~= nil and GEAR_SOURCES[itemSources[step.item]] == true
+end
+
+-- The level from which the route is played step by step: the pack's
+-- strictFrom, else the lowest phase of any step that leads to a gear item
+-- (steps of "any level" do not count). nil when the pack has neither: the
+-- whole route is strict, as before.
+function Route.GetStrictLevel(pack)
+    pack = pack or ns.Packs.GetActive()
+    if not pack then
+        return nil
+    end
+    if type(pack.strictFrom) == "number" then
+        return pack.strictFrom
+    end
+    if strictLevels[pack] == nil then
+        local questGear, itemSources = {}, {}
+        for _, item in ipairs(pack.items or EMPTY) do
+            local source = item.source or EMPTY
+            itemSources[item.id] = source.type
+            if source.type == "quest" and source.quest then
+                questGear[source.quest] = true
+            end
+        end
+        local lowest = false
+        for _, step in ipairs(pack.steps or EMPTY) do
+            local phase = GetPackPhase(step, pack)
+            if phase > 0 and (not lowest or phase < lowest) and LeadsToGear(step, questGear, itemSources) then
+                lowest = phase
+            end
+        end
+        strictLevels[pack] = lowest
+    end
+    return strictLevels[pack] or nil
 end
 
 -- The steps whose needs hold, by phase, then each after its after steps, then

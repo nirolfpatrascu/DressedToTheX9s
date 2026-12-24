@@ -105,6 +105,7 @@ The IDs in this example are placeholders that show the format only.
 | `class` | text | yes | The second value of `UnitClass("player")`, such as `"HUNTER"` |
 | `faction` | text | yes | The first value of `UnitFactionGroup("player")`, such as `"Horde"`. A pack names one faction: steps shared by both factions are written in both packs |
 | `targetLevel` | number | yes | Choosing the pack in setup sets the guard's target level to it |
+| `strictFrom` | number | | The level from which the route is played step by step; below it the character levels freely. 1 to `targetLevel`. Without it, it is computed. See "Additions to version 1" |
 | `specs` | list of text | | The specs the pack plans for. Setup offers them. A step can require one (`needs.spec`) |
 | `dataBuild` | number | yes | The client build the data was checked on |
 | `dataDate` | text | yes | The date the data was checked, `YYYY-MM-DD` |
@@ -332,6 +333,17 @@ Which point a step shows:
 - A quest step: the `giver` until the quest is in the log (always the giver for an `accept` step), the `objective` while it is open, the `turnin` once it is complete. While the quest is in the log, the game's own mark for it comes first; the pack's point is the fallback. A quest in the log without an `objective` point shows its zone when all its points share one.
 - Any other step: its first point with `x` and `y`, else its first point.
 - No `location`: no mark, and the tracker shows the dungeon as before, or nothing.
+
+### `strictFrom`: free levelling, then the steps
+
+Added on 24 December 2026. Optional header field, a level from 1 to `targetLevel`. The route has two phases:
+
+- **Free levelling**, below that level: the tracker shows one goal, "Level to <N> any way you like", with the character's progress. No step is current: no arrow, no pins, nothing that holds the player back (the turn-in guard stays active at every level). The pack's quest steps below that level are a levelling route the player can switch on in Setup ("Show a levelling route", off by default).
+- **Strict**, from that level: the route is played in order as before. Its first step is one training step with every ability of the pack's training steps up to that level (their `spells` and `ranks`), ticked one by one; it is done when every one of those training steps is done, or by Done. Training steps above that level stay at their own levels. Steps below that level that are neither quests nor training (a profession to learn, say) move to that level, after the training step.
+
+Reaching that level shows one warning, on screen and in chat, with the guard's alert sound, until the player acknowledges it (after the fight, never in one). A character already above that level when the addon loads goes straight to strict, without the warning.
+
+Without `strictFrom`, the level is the lowest phase of any step that leads to a gear item: a quest step whose quest is the `source` of a pack item, a `dungeon` or `craft` step with an `item`, a `tame` step (the pet), or any step whose `item` comes from a quest, a dungeon or a craft. Steps of "any level" (no phase) do not count. A pack with none of these has no free phase: the whole route is strict, as before.
 
 ### `steps[].ranks`, and a step's list of things to get
 
