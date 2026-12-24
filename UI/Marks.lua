@@ -1,7 +1,9 @@
 -- Step marks: where the route's current step is, on the world map (an x9s
 -- pin, and smaller pins for the other available steps), on the minimap (a pin
 -- that moves to the edge when the place is out of range) and on the screen
--- (an arrow panel with the direction, the distance and the step's name). The
+-- (an arrow panel with the direction, the distance, the step's name, its list
+-- of things to get and where it points; long lines wrap and the panel grows to
+-- fit, outside combat). The
 -- targets come from Core\Locate.lua; a target with a zone and no position
 -- gets no pin, and the arrow and the tracker show its zone name.
 --
@@ -486,10 +488,12 @@ end
 -- Arrow
 --------------------------------------------------------------------------------
 
+local ARROW_LINES = { "Way", "Step", "Items", "Where" } -- top to bottom
+local NEWLINE = "\n"
+
 local function CreateArrow()
     local panel = Widgets.CreatePanel("arrow", nil, { title = L.MARK_ARROW_TITLE, lines = L.MARK_ARROW_HELP })
     local top = PADDING + Widgets.PANEL_TITLE_HEIGHT + GAP
-    local textHeight = LINE_HEIGHT + 2 * SMALL_LINE_HEIGHT
     local withArt = CanRotate(panel:CreateTexture(nil, "ARTWORK"))
     local left = PADDING
     if withArt then
@@ -499,30 +503,39 @@ local function CreateArrow()
         panel.Art:SetAtlas(GetAtlas("arrow"))
         left = PADDING + SIZES.arrowArt + GAP
     end
-    local height = top + math.max(textHeight, withArt and SIZES.arrowArt or 0) + PADDING
-    panel:SetSize(SIZES.arrowWidth, height)
+    panel.x9Top, panel.x9Left = top, left
+    panel.x9TextWidth = SIZES.arrowWidth - left - PADDING
+    local textHeight = LINE_HEIGHT + 2 * SMALL_LINE_HEIGHT
+    panel:SetSize(SIZES.arrowWidth, top + math.max(textHeight, panel.Art and SIZES.arrowArt or 0) + PADDING)
     panel:SetDefaultPoint("CENTER", UIParent, "CENTER", 0, SIZES.arrowDefaultY)
 
-    local width = SIZES.arrowWidth - left - PADDING
-    local function Line(font, y, role)
-        local line = panel:CreateFontString(nil, "OVERLAY", font)
-        line:SetPoint("TOPLEFT", panel, "TOPLEFT", left, y)
-        line:SetWidth(width)
+    -- Way: which way and how far. Step: the step's name, or "Train 1/3". Items:
+    -- its list, one line per thing. Where: the point and the place.
+    local fonts = { Way = Style.FONTS.body }
+    local roles = { Step = "title", Items = "body", Where = "quiet" }
+    for _, key in ipairs(ARROW_LINES) do
+        local line = panel:CreateFontString(nil, "OVERLAY", fonts[key] or Style.FONTS.small)
+        line:SetPoint("TOPLEFT", panel, "TOPLEFT", left, -top)
+        line:SetWidth(panel.x9TextWidth)
         line:SetJustifyH("LEFT")
-        line:SetWordWrap(false)
-        if role then
-            Widgets.PaintText(line, role)
+        -- UNVERIFIED NEW (as on the tracker): SetJustifyV("TOP") keeps a cut
+        -- line's first lines. Without it the text sits in the middle.
+        if line.SetJustifyV then
+            line:SetJustifyV("TOP")
         end
-        return line
+        if roles[key] then
+            Widgets.PaintText(line, roles[key])
+        end
+        line.x9LineHeight = key == "Way" and LINE_HEIGHT or SMALL_LINE_HEIGHT
+        line.x9MaxLines = key == "Items" and SIZES.stepListMaxLines or SIZES.arrowMaxLines
+        panel[key] = line
     end
-    panel.Way = Line(Style.FONTS.body, -top)
-    panel.Step = Line(Style.FONTS.small, -top - LINE_HEIGHT, "title")
-    panel.Where = Line(Style.FONTS.small, -top - LINE_HEIGHT - SMALL_LINE_HEIGHT, "quiet")
 
-    -- The lines are cut at the panel's edge: the tooltip has them whole.
+    -- Every line wraps and the panel grows; the tooltip has the whole text of
+    -- a line that is longer than its most lines.
     panel.AddTooltipContent = function(_, addLine)
-        for _, line in ipairs({ panel.Way, panel.Step, panel.Where }) do
-            local text = line:GetText()
+        for _, key in ipairs(ARROW_LINES) do
+            local text = panel[key]:GetText()
             if text and text ~= "" then
                 addLine(text)
             end
@@ -531,7 +544,41 @@ local function CreateArrow()
     return panel
 end
 
--- The arrow's three lines and its art's turn. Text and texture only.
+-- Stacks the arrow's lines, each wrapped to its width, leaves an empty one
+-- out and sizes the panel to fit. Outside combat only, and only when a text
+-- changed since the last time (the ticker fills the text ten times a second).
+local function LayOutArrow()
+    if not arrow or InCombatLockdown() then
+        return
+    end
+    local texts = {}
+    for _, key in ipairs(ARROW_LINES) do
+        table.insert(texts, arrow[key]:GetText() or "")
+    end
+    local key = table.concat(texts, NEWLINE)
+    if key == arrow.x9LaidOut then
+        return
+    end
+    arrow.x9LaidOut = key
+    local y = -arrow.x9Top
+    for _, lineKey in ipairs(ARROW_LINES) do
+        local line = arrow[lineKey]
+        local text = line:GetText()
+        if text == nil or text == "" then
+            line:Hide()
+        else
+            line:ClearAllPoints()
+            line:SetPoint("TOPLEFT", arrow, "TOPLEFT", arrow.x9Left, y)
+            y = y - Widgets.FitWrapped(line, arrow.x9TextWidth, line.x9LineHeight, line.x9MaxLines)
+            line:Show()
+        end
+    end
+    local textHeight = -y - arrow.x9Top
+    arrow:SetHeight(arrow.x9Top + math.max(textHeight, arrow.Art and SIZES.arrowArt or 0) + PADDING)
+end
+
+-- The arrow's lines and its art's turn. Text and texture only; outside
+-- combat the lines are laid out again when a text changed.
 local function FillArrow(target, distance, bearing)
     if not arrow then
         return
@@ -559,7 +606,9 @@ local function FillArrow(target, distance, bearing)
         way = distance and L.MARK_WAY:format(word, L.MARK_DISTANCE:format(math.floor(distance + 0.5))) or word
     end
     arrow.Way:SetText(way)
-    arrow.Step:SetText((ns.Route.GetStepText(target.step)))
+    local text, items = ns.Route.GetStepDetail(target.step)
+    arrow.Step:SetText(text)
+    arrow.Items:SetText(items and table.concat(items, NEWLINE) or "")
     local point, place = DescribePoint(target), ns.Locate.DescribePlace(target)
     arrow.Where:SetText(point and place and L.MARK_PLACE:format(point, place) or point or place or "")
     if arrow.Art then
@@ -568,6 +617,7 @@ local function FillArrow(target, distance, bearing)
             arrow.Art:SetRotation(turn)
         end
     end
+    LayOutArrow()
 end
 
 --------------------------------------------------------------------------------

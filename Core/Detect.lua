@@ -26,6 +26,12 @@ local runTimer
 local running = false -- true during one run of the checks
 local runBook -- the spellbook's names, read once per run (false: cannot read)
 local runProfessions -- the profession list, read once per run (false: cannot read)
+-- The spellbook and the profession list are read in a run of the checks (on
+-- game events), outside combat. A run in a fight uses the last read and the
+-- end of the fight starts a new run; between runs the last read stands.
+local lastBook -- the spellbook's names at the last read (false: cannot read)
+local lastProfessions -- the profession list at the last read (false: cannot read)
+local checkAfterFight = false -- a run met a fight: run again when it ends
 
 local SPELL_BOOK = "spell" -- the value of BOOKTYPE_SPELL: the player's own spells
 
@@ -268,7 +274,16 @@ local function ListProfessions()
     if running and runProfessions ~= nil then
         return runProfessions or nil
     end
-    local list = ReadProfessions()
+    local list
+    if running and InCombatLockdown() then
+        checkAfterFight = true
+        runProfessions = lastProfessions or false
+        return runProfessions or nil
+    end
+    list = ReadProfessions()
+    if not InCombatLockdown() then
+        lastProfessions = list or false
+    end
     if list and ns.charDB then
         for _, entry in ipairs(list) do
             ns.charDB.seen.professions[entry.name] = true
@@ -384,18 +399,34 @@ local function ReadLinedSpellbook(names)
     return true
 end
 
--- name -> true for every spell in the player's spellbook, as the game names
--- it, or nil when the client cannot list the spellbook.
-function Detect.GetSpellbookNames()
-    if running and runBook ~= nil then
-        return runBook or nil
+-- Reads the spellbook, outside combat only (in a fight: the last read, and a
+-- run after it). The spellbook, never the action bars.
+local function ReadSpellbook()
+    if InCombatLockdown() then
+        checkAfterFight = true
+        return lastBook
     end
     local names = {}
     local read = ReadTabbedSpellbook(names) or ReadLinedSpellbook(names)
+    lastBook = read and names or false
+    return lastBook
+end
+
+-- name -> true for every spell in the player's spellbook, as the game names
+-- it, or nil when the client cannot list the spellbook. Read once per run of
+-- the checks; between runs, the last read (the first call before any run
+-- reads it, outside combat).
+function Detect.GetSpellbookNames()
     if running then
-        runBook = read and names or false
+        if runBook == nil then
+            runBook = ReadSpellbook() or false
+        end
+        return runBook or nil
     end
-    return read and names or nil
+    if lastBook == nil then
+        ReadSpellbook()
+    end
+    return lastBook or nil
 end
 
 -- true once the spellbook has every name, else nil: not yet, or the client
@@ -415,6 +446,61 @@ function Detect.KnowsSpells(spellNames)
         end
     end
     return true
+end
+
+-- What a step lists to get, each with its state, or nil for a step that lists
+-- nothing: a training step's spells (its ranks are listed too, never checked:
+-- a rank has the spell's name) or a doneWhen's learned professions. Reads only
+-- what the last run of the checks read (on game events, outside combat).
+--   kind      "spells" or "professions"
+--   items     list of { text, state }: state "known", "open", "unknown" (the
+--             game cannot tell) or "unchecked" (a rank)
+--   known     how many items are known; ranks are not counted
+--   total     how many items are counted
+--   readable  false when the game cannot tell (every counted item "unknown")
+function Detect.GetProgress(step)
+    local names, kind, has
+    if step.type == "train" and type(step.spells) == "table" and #step.spells > 0 then
+        names, kind = step.spells, "spells"
+        local book = Detect.GetSpellbookNames()
+        has = book and function(name)
+            return book[name] == true
+        end
+    elseif type(step.doneWhen) == "table" and type(step.doneWhen.learned) == "table"
+        and #step.doneWhen.learned > 0 then
+        names, kind = step.doneWhen.learned, "professions"
+        if lastProfessions == nil and not InCombatLockdown() then
+            ListProfessions()
+        end
+        local list = lastProfessions
+        has = list and function(name)
+            for _, entry in ipairs(list) do
+                if entry.name == name then
+                    return true
+                end
+            end
+            return false
+        end
+    else
+        return nil
+    end
+    local progress = { kind = kind, items = {}, known = 0, total = #names, readable = has ~= nil }
+    for _, name in ipairs(names) do
+        local state = "unknown"
+        if has then
+            state = has(name) and "known" or "open"
+        end
+        if state == "known" then
+            progress.known = progress.known + 1
+        end
+        table.insert(progress.items, { text = name, state = state })
+    end
+    if kind == "spells" and type(step.ranks) == "table" then
+        for _, rank in ipairs(step.ranks) do
+            table.insert(progress.items, { text = rank, state = "unchecked" })
+        end
+    end
+    return progress
 end
 
 -- UNVERIFIED NEW: UnitExists("pet") returns true while the character's pet
@@ -718,6 +804,13 @@ ns.On("ADDON_LOADED", function(_, loadedAddon)
     end
 end)
 ns.XPGuard.OnEnterWorld(Detect.Schedule)
+-- A run that met a fight reads the spellbook and the professions again after it.
+ns.On("PLAYER_REGEN_ENABLED", function()
+    if checkAfterFight then
+        checkAfterFight = false
+        Detect.Schedule()
+    end
+end)
 ns.On("QUEST_TURNED_IN", function(_, questID)
     questID = Plain(questID)
     if questID then

@@ -114,7 +114,8 @@ local function ShowStepGhost(item)
     end
 end
 
--- A step row's tooltip: the whole step text, its state and its note. A
+-- A step row's tooltip: the whole step text, its state, its list of things
+-- to get ("Train 1/3" and one line per thing, with its mark) and its note. A
 -- header or a filler row has none. Not in combat. AddLine's wrap is
 -- UNVERIFIED NEW (see UI\Widgets.lua); without it the tooltip is wider.
 local function ShowStepTooltip(row)
@@ -127,6 +128,13 @@ local function ShowStepTooltip(row)
     GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
     GameTooltip:SetText((ns.Route.GetStepText(step)))
     GameTooltip:AddLine(L.ROUTE_TIP_STATE:format(L.STEP_STATES[ns.Route.GetState(step)]), body.r, body.g, body.b)
+    local header, lines = ns.Route.GetProgressText(step)
+    if header then
+        GameTooltip:AddLine(header, body.r, body.g, body.b)
+        for _, line in ipairs(lines) do
+            GameTooltip:AddLine(line, body.r, body.g, body.b, true)
+        end
+    end
     local note = ns.Route.GetStepNote(step)
     if note then
         GameTooltip:AddLine(L.STEP_NOTE:format(note), quiet.r, quiet.g, quiet.b, true)

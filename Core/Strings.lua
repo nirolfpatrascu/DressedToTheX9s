@@ -351,6 +351,8 @@ ns.L = {
         "Drag it to move it. /x9 tracker lock locks or unlocks it.",
         "/x9 tracker hides or shows it, as does Options, AddOns, Dressed to the x9s.",
         "The pin at the top right turns every step mark off, and back on.",
+        "A training step lists what it teaches: [x] known, [ ] still to learn, [-] a rank the addon "
+            .. "cannot check, [?] the game cannot tell.",
     },
     TRACKER_STATE = "%s (%s)",
     TRACKER_WHERE = "Where: %s",
@@ -388,6 +390,20 @@ ns.L = {
     ROUTE_VIEWS = { road = "Show road", steps = "Show steps", ledger = "Show ledger", whatif = "Show what if" },
     STEP_NEXT = "next",
     STEP_NOTE = "Note: %s",
+    -- A training step's name, built from its abilities when it has no note
+    STEP_TRAIN = "Train: %s.",
+    STEP_TRAIN_SEPARATOR = ", ",
+    -- A step that lists things to get: "Train 1/3", then one line per thing.
+    -- The marks tell the states apart, not the colour.
+    PROGRESS_HEADER = "%s %d/%d",
+    PROGRESS_HEADER_UNKNOWN = "%s ?/%d", -- the game cannot tell
+    PROGRESS_LABELS = { spells = "Train", professions = "Learn" },
+    PROGRESS_MARKS = {
+        known = "[x] %s",
+        open = "[ ] %s",
+        unknown = "[?] %s",
+        unchecked = "[-] %s (rank not checked)",
+    },
     ROUTE_TIP_STATE = "State: %s",
     LEDGER_EMPTY = "No open step of the route carries XP.",
     LEDGER_SUMMARY = "The route ends at level %d with %d XP in the bar.",
@@ -649,6 +665,8 @@ ns.L = {
         "Points to the current step of your pack's route: which way, how far, and the step.",
         "Drag it to move it; /x9 lock locks or unlocks it with the guard display. It hides in fights and in dungeons.",
         "/x9 marks arrow off hides it, as does Options, AddOns, Dressed to the x9s.",
+        "A training step lists what it teaches: [x] known, [ ] still to learn, [-] a rank the addon "
+            .. "cannot check, [?] the game cannot tell.",
     },
     MARK_DISTANCE = "%d yd",
     MARK_WAY = "%s, %s", -- "ahead left, 120 yd"

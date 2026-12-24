@@ -2,6 +2,8 @@
 -- that shows the current route step, its note, what it gives and what it does
 -- to the XP bar, with Skip and Done buttons. Hidden while no pack is active, while
 -- the active pack's route has no steps, and while compact mode is on.
+-- A step that lists things to get (a training step's abilities) shows "Train
+-- 1/3" and one line per thing, each with its mark, ticked as it is learned.
 -- Long lines wrap (up to trackerMaxLines each, empty ones left out) and the
 -- panel grows to fit, outside combat; hovering the panel shows the full text.
 --
@@ -20,12 +22,15 @@ local PADDING = Widgets.PANEL_PADDING
 local LINE_HEIGHT = Style.SIZES.lineHeight
 local SMALL_LINE_HEIGHT = Style.SIZES.smallLineHeight
 local MAX_WRAP = Style.SIZES.trackerMaxLines
+local MAX_LIST = Style.SIZES.stepListMaxLines
+local NEWLINE = "\n"
 local TEXT_WIDTH = WIDTH - 2 * PADDING
 local GAP = Style.SPACE.xs
 local LINE_GAP = Style.SPACE.xxs
 local BUTTON_HEIGHT = Style.SIZES.buttonHeight
 local BUTTON_WIDTH = Style.SIZES.viewButtonWidth
-local LINES = { "What", "Note", "Where", "Why", "XP", "Also", "Next" } -- under the title
+-- Under the title. Items: a step's list of things to get, one per line.
+local LINES = { "What", "Items", "Note", "Where", "Why", "XP", "Also", "Next" }
 local MAX_ALSO = 2
 local DEFAULT_Y = Style.SIZES.trackerDefaultY
 
@@ -163,6 +168,8 @@ local function CreateTracker()
         local line = frame:CreateFontString(nil, "OVERLAY", font)
         if key == "Note" then
             Widgets.PaintText(line, "quiet")
+        elseif key == "Items" then
+            Widgets.PaintText(line, "body") -- the open ones stay as readable as the known ones
         elseif key ~= "What" then
             Widgets.PaintText(line, "title")
         end
@@ -176,6 +183,7 @@ local function CreateTracker()
             line:SetJustifyV("TOP")
         end
         line.x9LineHeight = key == "What" and LINE_HEIGHT or SMALL_LINE_HEIGHT
+        line.x9MaxLines = key == "Items" and MAX_LIST or MAX_WRAP
         -- The XP line ends where the tag starts.
         line.x9Width = key == "XP" and (TEXT_WIDTH - Style.SIZES.tagWidth - GAP) or TEXT_WIDTH
         frame[key] = line
@@ -255,12 +263,15 @@ local function FillText()
         local left = ns.Route.CountLeftInPhase(step)
         panel.Title:SetText(L.TRACKER_HEADER:format(left))
         local state = ns.Route.GetState(step)
-        local text = ns.Route.GetStepText(step)
+        -- A step that lists things shows "Train 1/3" and one line per thing.
+        local text, items, note = ns.Route.GetStepDetail(step)
         if state ~= "available" then
             text = L.TRACKER_STATE:format(text, L.STEP_STATES[state])
         end
         panel.What:SetText(text)
-        local note = ns.Route.GetStepNote(step)
+        if items then
+            panel.Items:SetText(table.concat(items, NEWLINE))
+        end
         if note then
             panel.Note:SetText(L.STEP_NOTE:format(note))
         end
@@ -320,7 +331,7 @@ local function Layout()
                 panel.Tag:ClearAllPoints()
                 panel.Tag:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -PADDING, y)
             end
-            local height = Widgets.FitWrapped(line, line.x9Width, line.x9LineHeight, MAX_WRAP)
+            local height = Widgets.FitWrapped(line, line.x9Width, line.x9LineHeight, line.x9MaxLines)
             line:Show()
             y = y - height - LINE_GAP
         end

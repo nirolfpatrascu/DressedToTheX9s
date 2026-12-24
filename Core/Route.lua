@@ -555,8 +555,48 @@ function Route.GetStepText(step)
         return L.STEP_SKILL:format(Route.GetSkillName(step.skillLine), step.skill or 0), true
     elseif step.type == "reputation" and step.faction then
         return L.STEP_REPUTATION:format(Route.GetFactionName(step.faction), step.standing or 0), true
+    elseif step.type == "train" and step.note == nil and type(step.spells) == "table" and #step.spells > 0 then
+        -- A training step without a note is named by its abilities, ranks last.
+        local names = {}
+        for _, name in ipairs(step.spells) do
+            table.insert(names, name)
+        end
+        for _, rank in ipairs(type(step.ranks) == "table" and step.ranks or EMPTY) do
+            table.insert(names, rank)
+        end
+        return L.STEP_TRAIN:format(table.concat(names, L.STEP_TRAIN_SEPARATOR)), true
     end
     return step.note or L.STEP_TYPES[step.type] or step.id, true
+end
+
+-- A step's list of things to get, in words: the header ("Train 1/3") and one
+-- line per thing with its mark ("[x] ...", "[ ] ..."). nil for a step that
+-- lists nothing. Reads only what the last check found.
+function Route.GetProgressText(step)
+    local progress = ns.Detect.GetProgress(step)
+    if not progress then
+        return nil
+    end
+    local label = L.PROGRESS_LABELS[progress.kind]
+    local header = progress.readable and L.PROGRESS_HEADER:format(label, progress.known, progress.total)
+        or L.PROGRESS_HEADER_UNKNOWN:format(label, progress.total)
+    local lines = {}
+    for _, item in ipairs(progress.items) do
+        table.insert(lines, L.PROGRESS_MARKS[item.state]:format(item.text))
+    end
+    return header, lines
+end
+
+-- The step as the tracker and the arrow show it: its text, or for a step that
+-- lists things the header ("Train 1/3"); the list's lines (nil when it lists
+-- nothing); and its note (nil when there is none or the text already has it).
+function Route.GetStepDetail(step)
+    local header, lines = Route.GetProgressText(step)
+    if not header then
+        return Route.GetStepText(step), nil, Route.GetStepNote(step)
+    end
+    local note = type(step.note) == "string" and step.note ~= "" and step.note or nil
+    return header, lines, note
 end
 
 -- The step's note, when its text does not already show it: a note stands in

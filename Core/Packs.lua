@@ -282,9 +282,14 @@ local function Validate(pack)
                 Optional(Path(path, "atTarget"), step.atTarget, "boolean")
                 Optional(Path(path, "note"), step.note, "string")
                 Optional(Path(path, "dungeon"), step.dungeon, "string")
-                if Optional(Path(path, "spells"), step.spells, "table") then
-                    for spellIndex, spellName in ipairs(step.spells) do
-                        IsType(Path(Path(path, "spells"), spellIndex), spellName, "string")
+                -- spells: the abilities a training step teaches, checked in the
+                -- spellbook; ranks (addition of 24 December 2026): higher ranks it
+                -- teaches, listed but never checked (a rank has the spell's name).
+                for _, field in ipairs({ "spells", "ranks" }) do
+                    if Optional(Path(path, field), step[field], "table") then
+                        for nameIndex, name in ipairs(step[field]) do
+                            IsType(Path(Path(path, field), nameIndex), name, "string")
+                        end
                     end
                 end
                 XPField(Path(path, "xp"), step.xp)

@@ -483,10 +483,12 @@ local pack = {
         -- Strike are known from the start (MEASURED), so there is no level 1 step. A
         -- step's phase is its level: it stays upcoming, never current, until the
         -- character reaches that level. It is done once the spellbook has every name in
-        -- its spells (check C25); Done stays as a backup. spells holds only the
-        -- abilities new at that level: a higher rank has the same spellbook name as
-        -- rank 1 and no verified function tells ranks apart, so ranks are named in the
-        -- note only. Tame Beast and the pet abilities are on the taming step (orc-tame).
+        -- its spells (check C25), each ticked as it is learned; Done stays as a backup.
+        -- spells holds only the abilities new at that level: a higher rank has the same
+        -- spellbook name as rank 1 and no verified function tells ranks apart, so the
+        -- ranks are in ranks, listed but never checked. With no note, a training step
+        -- is named by its spells and ranks ("Train: ..."). Tame Beast and the pet
+        -- abilities are on the taming step (orc-tame).
         { id = "orc-4641", type = "quest", quest = 4641, phase = 1, needs = { race = "Orc" },
             note = "Your Place in the World" },
         { id = "orc-788", type = "quest", quest = 788, phase = 1, needs = { race = "Orc" },
@@ -507,11 +509,9 @@ local pack = {
             note = "Thazz'ril's Pick" },
         -- Level 2, CONFLICTING: Track Beasts may already be known at level 1. If the
         -- character knows it, the step is simply complete.
-        { id = "train-2", type = "train", phase = 2, spells = { "Track Beasts" },
-            note = "Train: Track Beasts." },
+        { id = "train-2", type = "train", phase = 2, spells = { "Track Beasts" } },
         -- Level 4, CONFIRMED.
-        { id = "train-4", type = "train", phase = 4, spells = { "Aspect of the Monkey", "Serpent Sting" },
-            note = "Train: Aspect of the Monkey, Serpent Sting." },
+        { id = "train-4", type = "train", phase = 4, spells = { "Aspect of the Monkey", "Serpent Sting" } },
         { id = "orc-794", type = "quest", quest = 794, phase = 5, needs = { race = "Orc" },
             note = "Burning Blade Medallion" },
         { id = "orc-805", type = "quest", quest = 805, phase = 5, needs = { race = "Orc" },
@@ -519,8 +519,7 @@ local pack = {
         { id = "orc-2161", type = "quest", quest = 2161, phase = 5, needs = { race = "Orc" },
             note = "A Peon's Burden" },
         -- Level 6, CONFIRMED.
-        { id = "train-6", type = "train", phase = 6, spells = { "Arcane Shot", "Hunter's Mark" },
-            note = "Train: Arcane Shot, Hunter's Mark." },
+        { id = "train-6", type = "train", phase = 6, spells = { "Arcane Shot", "Hunter's Mark" } },
         { id = "orc-96821", type = "quest", quest = 96821, phase = 6, needs = { race = "Orc" },
             note = "Legging It" },
         { id = "orc-96825", type = "quest", quest = 96825, phase = 6, needs = { race = "Orc" },
@@ -539,9 +538,9 @@ local pack = {
             note = "A Solvent Spirit" },
         { id = "orc-823", type = "quest", quest = 823, phase = 6, needs = { race = "Orc" },
             note = "Report to Orgnil" },
-        -- Level 8, CONFIRMED. Raptor Strike rank 2 is in the note only.
+        -- Level 8, CONFIRMED.
         { id = "train-8", type = "train", phase = 8, spells = { "Concussive Shot" },
-            note = "Train: Concussive Shot, Raptor Strike rank 2." },
+            ranks = { "Raptor Strike rank 2" } },
         { id = "orc-786", type = "quest", quest = 786, phase = 8, needs = { race = "Orc" },
             note = "Thwarting Kolkar Aggression" },
         { id = "orc-99123", type = "quest", quest = 99123, phase = 8, needs = { race = "Orc" },
@@ -570,9 +569,9 @@ local pack = {
             note = "A Missing Hand" },
         { id = "orc-99049", type = "quest", quest = 99049, phase = 9, needs = { race = "Orc" },
             note = "Threat from Below" },
-        -- Level 10, CONFIRMED. Serpent Sting rank 2 is in the note only.
+        -- Level 10, CONFIRMED.
         { id = "train-10", type = "train", phase = 10, spells = { "Aspect of the Hawk", "Track Humanoids" },
-            note = "Train: Aspect of the Hawk, Serpent Sting rank 2, Track Humanoids." },
+            ranks = { "Serpent Sting rank 2" } },
         { id = "orc-826", type = "quest", quest = 826, phase = 10, needs = { race = "Orc" },
             note = "Zalazane" },
         { id = "orc-837", type = "quest", quest = 837, phase = 10, needs = { race = "Orc" },
@@ -605,10 +604,9 @@ local pack = {
             note = "Threat from Below" },
         { id = "orc-99052", type = "quest", quest = 99052, phase = 11, needs = { race = "Orc" },
             note = "Threat from Below" },
-        -- Level 12, CONFIRMED. Arcane Shot rank 2 is in the note only.
+        -- Level 12, CONFIRMED.
         { id = "train-12", type = "train", phase = 12,
-            spells = { "Mend Pet", "Distracting Shot", "Wing Clip" },
-            note = "Train: Mend Pet, Arcane Shot rank 2, Distracting Shot, Wing Clip." },
+            spells = { "Mend Pet", "Distracting Shot", "Wing Clip" }, ranks = { "Arcane Shot rank 2" } },
         { id = "orc-806", type = "quest", quest = 806, phase = 12, needs = { race = "Orc" },
             note = "Dark Storms" },
         { id = "orc-828", type = "quest", quest = 828, phase = 12, needs = { race = "Orc" },
@@ -673,8 +671,7 @@ local pack = {
             dungeon = "Hall of Thanes", needs = { carry = true } },
         -- Level 14, CONFIRMED.
         { id = "train-14", type = "train", phase = 14,
-            spells = { "Eagle Eye", "Eyes of the Beast", "Scare Beast" },
-            note = "Train: Eagle Eye, Eyes of the Beast, Scare Beast." },
+            spells = { "Eagle Eye", "Eyes of the Beast", "Scare Beast" } },
         { id = "bar-902", type = "quest", quest = 902, phase = 14, note = "Samophlange" },
         { id = "bar-880", type = "quest", quest = 880, phase = 14, after = { "bar-877" },
             note = "Altered Beings" },
@@ -711,9 +708,9 @@ local pack = {
         { id = "quest-in-nightmares", type = "quest", quest = 3369, phase = 15, after = { "quest-glowing-shard" } },
         { id = "dungeon-meathook-slicer", type = "dungeon", item = 271204, phase = 15,
             dungeon = "Ruins of Lordaeron", needs = { carry = true } },
-        -- Level 16, CONFIRMED. Raptor Strike rank 3 is in the note only.
+        -- Level 16, CONFIRMED.
         { id = "train-16", type = "train", phase = 16, spells = { "Immolation Trap", "Mongoose Bite" },
-            note = "Train: Immolation Trap, Mongoose Bite, Raptor Strike rank 3." },
+            ranks = { "Raptor Strike rank 3" } },
         { id = "bar-95508", type = "quest", quest = 95508, phase = 16, note = "Unwelcome Guests" },
         { id = "bar-3261", type = "quest", quest = 3261, phase = 16, note = "Jorn Skyseer" },
         { id = "bar-95494", type = "quest", quest = 95494, phase = 16,
@@ -776,10 +773,9 @@ local pack = {
         { id = "dungeon-blackened-defias-belt", type = "dungeon", item = 10403, phase = 17, dungeon = "DM",
             needs = { carry = true } },
 
-        -- Level 18, CONFIRMED. Aspect of the Hawk rank 2 and Serpent Sting rank 3 are in the
-        -- note only.
+        -- Level 18, CONFIRMED.
         { id = "train-18", type = "train", phase = 18, spells = { "Multi-Shot", "Track Undead" },
-            note = "Train: Multi-Shot, Track Undead, Aspect of the Hawk rank 2, Serpent Sting rank 3." },
+            ranks = { "Aspect of the Hawk rank 2", "Serpent Sting rank 3" } },
         { id = "dungeon-serpents-shoulders", type = "dungeon", item = 5404, phase = 18, dungeon = "WC",
             needs = { carry = true } },
         { id = "dungeon-glowing-lizardscale-cloak", type = "dungeon", item = 6449, phase = 18, dungeon = "WC",

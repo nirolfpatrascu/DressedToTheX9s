@@ -22,6 +22,8 @@
 - A map-pin switch on the guard display, the tracker and the compact strip: one click turns every step mark off, the next turns back on what was on. All three show the same state (pin filled and "on", or hollow and "off"); a click in a fight applies when it ends. Saved per character.
 - Report a bug (`/x9 bug`, or the button in the main window's title bar): your own words plus, shown before you copy, the addon version, game build, language, class, race, level, pack, current step, theme, open tab and this addon's last errors (never names, realm, guild, account or chat). "Create report" gives one block selected for Ctrl+C and says where to paste it. The last 10 reports are kept and can be deleted. Nothing is sent.
 - Hunter 19 (Horde) pack: one training step per even level from 2 to 18, each shown only from its level. No level 1 step (Auto Shot and Raptor Strike are known from the start). A step completes once the spellbook has the abilities new at that level; higher ranks are named in the step's text. Tame Beast stays on the taming step.
+- Training steps track each ability: the tracker, the step's tooltip and the arrow show "Train 1/3" and one line per ability, `[x]` once known and `[ ]` until then, ticked as soon as it is learned. Ranks are listed as "not checked" (new step field `ranks`). Read from the spellbook on game events, outside combat. The profession step lists its professions the same way ("Learn 1/2").
+- The arrow's lines wrap and the arrow grows to fit, so the whole step and the trainer line can be read.
 
 ## 0.1.0
 
