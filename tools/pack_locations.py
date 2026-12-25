@@ -24,6 +24,7 @@ import csv, os, re, sys
 ROOT = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CSV_PATH = os.path.join(ROOT, "briefs", "resources", "pack-data", "hunter-19-step-locations.csv")
 PACK_PATH = os.path.join(ROOT, "Packs", "Horde_Hunter_19.lua")
+COMMON_PATH = os.path.join(ROOT, "Packs", "Common.lua")
 BEGIN, END = "-- BEGIN LOCATIONS", "-- END LOCATIONS"
 
 POINTS = {"giver": "giver", "objective": "objective", "turnin": "turnin", "trainer": "trainer",
@@ -51,6 +52,14 @@ def read_pack(text):
                       "item": field("item", "n"), "dungeon": field("dungeon", "s"),
                       "phase": field("phase", "n")})
     quest_dungeon = {int(q): d for q, d in re.findall(r'\[(\d+)\] = \{[^}]*?dungeon = "([^"]+)"', text)}
+    # A quest the pack takes from the common pack ([id] = "common") has its dungeon there.
+    if os.path.exists(COMMON_PATH):
+        common_text = open(COMMON_PATH, encoding="utf-8").read()
+        common_dungeon = {int(q): d for q, d in
+                          re.findall(r'\[(\d+)\] = \{[^}]*?dungeon = "([^"]+)"', common_text)}
+        for q in re.findall(r'\[(\d+)\] = "common"', text):
+            if int(q) in common_dungeon:
+                quest_dungeon[int(q)] = common_dungeon[int(q)]
     items_text = text[text.index("    items = {"):text.index("\n    quests = {")]
     item_quest = {}
     for chunk in re.split(r"\n\s*\{ id = ", items_text)[1:]:

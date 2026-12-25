@@ -32,6 +32,7 @@
 - Roles: a pack can list the roles it offers (new header field `roles`), each with its sets. Setup asks for the role in row 8, before the set toggles, only when the pack offers more than one; choosing a role sets the sets you want. The Hunter 19 (Horde) pack offers no roles yet, so its setup is unchanged.
 - The common pack (`Packs\Common.lua`) holds what every class shares: level sizes, dungeons (with carry notes), the gear and dungeon quests, the Warsong Outriders items, enchants, consumables and profession caps. A class pack refers to these rows by ID, so a value corrected there is corrected in every pack. The Hunter 19 (Horde) pack now refers to them, with every value unchanged.
 - `Packs\Template.lua`: an empty class pack to copy. As shipped it registers nothing; it is not packaged.
+- Hunter 19 (Horde): the four hunter pet quests are steps for the Orc at level 10, in the order 6062, 6083, 6082, 6081 (REPORTED), before the tame. Their XP is not known yet, so the ledger shows the rows after them as unknown until they are turned in.
 
 ## 0.1.0
 

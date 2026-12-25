@@ -249,6 +249,15 @@ local pack = {
         [96875] = { level = 10, minLevel = 6, xp = { value = 850, status = "reported" } },
         -- Stormy Potential
         [97282] = { level = 10, minLevel = 6, xp = { value = 875, low = 850, status = "conflicting" } },
+        -- The hunter pet quests ("Taming the Beast", at the hunter trainer at 10): the IDs
+        -- and their order 6062, 6083, 6082, 6081 given by Florin on 25 December 2026,
+        -- REPORTED. Their level and XP are not known (check C19): the ledger shows the
+        -- rows after them as unknown until they are turned in, and the XP log records
+        -- the real values then.
+        [6062] = { xp = { status = "unknown" } },
+        [6083] = { xp = { status = "unknown" } },
+        [6082] = { xp = { status = "unknown" } },
+        [6081] = { xp = { status = "unknown" } },
         -- Lost But Not Forgotten
         [816] = { level = 11, minLevel = 8, xp = { value = 875, status = "reported" } },
         [835] = { level = 11, minLevel = 7, xp = { value = 875, status = "reported" } }, -- Securing the Lines
@@ -558,10 +567,19 @@ local pack = {
             note = "Beasts of Thunder Ridge" },
         { id = "orc-97282", type = "quest", quest = 97282, phase = 10, needs = { race = "Orc" },
             note = "Stormy Potential" },
-        { id = "orc-tame", type = "tame", phase = 10, needs = { race = "Orc" },
-            note = "Tame Beast and the pet abilities belong to this step. Do the hunter pet quests at "
-                .. "the trainer, then tame a pet. The pet quests have no IDs yet (check C19), so they are "
-                .. "not steps. Done once you have a pet out." },
+        -- The hunter pet quests, in the order Florin gave on 25 December 2026 (REPORTED),
+        -- then the tame.
+        { id = "orc-6062", type = "quest", quest = 6062, phase = 10, needs = { race = "Orc" },
+            note = "Hunter pet quest 1 of 4, from the hunter trainer." },
+        { id = "orc-6083", type = "quest", quest = 6083, phase = 10, needs = { race = "Orc" },
+            after = { "orc-6062" }, note = "Hunter pet quest 2 of 4." },
+        { id = "orc-6082", type = "quest", quest = 6082, phase = 10, needs = { race = "Orc" },
+            after = { "orc-6083" }, note = "Hunter pet quest 3 of 4." },
+        { id = "orc-6081", type = "quest", quest = 6081, phase = 10, needs = { race = "Orc" },
+            after = { "orc-6082" }, note = "Hunter pet quest 4 of 4." },
+        { id = "orc-tame", type = "tame", phase = 10, needs = { race = "Orc" }, after = { "orc-6081" },
+            note = "Tame Beast and the pet abilities belong to this step. After the four hunter pet "
+                .. "quests, tame a pet. Done once you have a pet out." },
         { id = "orc-orgrimmar", type = "note", phase = 10, needs = { race = "Orc" },
             doneWhen = { zone = "Orgrimmar", flightMap = true },
             note = "First visit to Orgrimmar: take the flight path." },
