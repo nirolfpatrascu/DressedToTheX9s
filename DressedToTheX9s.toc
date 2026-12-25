@@ -57,4 +57,5 @@ Packs\Common.lua
 Packs\Horde_Hunter_19.lua
 #@do-not-package@
 Packs\Dev_Test.lua
+Packs\Template.lua
 #@end-do-not-package@

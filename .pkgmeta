@@ -8,3 +8,4 @@ ignore:
   - SPRINT-PLAN.md
   - tools
   - Packs/Dev_Test.lua
+  - Packs/Template.lua

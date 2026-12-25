@@ -31,6 +31,7 @@
 - Steps can be limited to a faction (`needs.faction`), and items to a race or a faction (new item field `needs`), so one pack can hold Horde and Alliance rows side by side. A row without a limit is for everyone the pack serves.
 - Roles: a pack can list the roles it offers (new header field `roles`), each with its sets. Setup asks for the role in row 8, before the set toggles, only when the pack offers more than one; choosing a role sets the sets you want. The Hunter 19 (Horde) pack offers no roles yet, so its setup is unchanged.
 - The common pack (`Packs\Common.lua`) holds what every class shares: level sizes, dungeons (with carry notes), the gear and dungeon quests, the Warsong Outriders items, enchants, consumables and profession caps. A class pack refers to these rows by ID, so a value corrected there is corrected in every pack. The Hunter 19 (Horde) pack now refers to them, with every value unchanged.
+- `Packs\Template.lua`: an empty class pack to copy. As shipped it registers nothing; it is not packaged.
 
 ## 0.1.0
 
