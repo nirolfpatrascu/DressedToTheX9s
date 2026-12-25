@@ -19,6 +19,7 @@
 -- The target level and the reserves stay in ns.XPGuard, which setup writes.
 
 local addonName, ns = ...
+local L = ns.L
 
 local Profile = {}
 ns.Profile = Profile
@@ -123,19 +124,6 @@ end
 -- Conditions
 --------------------------------------------------------------------------------
 
--- UNVERIFIED NEW: the second value of UnitRace("player") is the race file name,
--- spelled as the pack's needs.race.
-local function GetPlayerRace()
-    if type(UnitRace) ~= "function" then
-        return nil
-    end
-    local _, race = UnitRace("player")
-    if ns.IsSecret(race) then
-        return nil
-    end
-    return race
-end
-
 -- Whether every condition of a step's needs holds for the answers.
 function Profile.NeedsHold(needs)
     if type(needs) ~= "table" then
@@ -153,7 +141,7 @@ function Profile.NeedsHold(needs)
         elseif key == "set" then
             holds = profile.sets[value] == true
         elseif key == "race" then
-            holds = GetPlayerRace() == value
+            holds = select(2, ns.Packs.GetCharacter()) == value -- nil when unknown: never holds
         elseif key == "spec" then
             holds = profile.spec == value
         else
@@ -167,18 +155,28 @@ function Profile.NeedsHold(needs)
 end
 
 --------------------------------------------------------------------------------
--- First pack
+-- The pack at login
 --------------------------------------------------------------------------------
 
--- The first time a pack matches this character, it becomes the plan until the
--- player chooses otherwise in setup. A target the player set stays.
+-- At login, a character without a plan it can use (none chosen yet, or the
+-- chosen pack is gone or does not match) gets the pack that serves it
+-- (Packs.GetBest) until the player chooses otherwise in setup. A target the
+-- player set stays, and so does "guard only" once chosen. When no pack serves
+-- the character, the addon runs as the guard only and one chat line says so,
+-- once, until a pack is active again (ns.charDB.noPackNoticed).
 ns.XPGuard.OnEnterWorld(function()
     local profile = ns.charDB.profile
-    if profile.packID ~= nil then
-        return
+    local chosen = profile.packID
+    if chosen == nil or (chosen ~= false and not ns.Packs.GetActive()) then
+        local best = ns.Packs.GetBest()
+        if best then
+            Profile.SelectPack(best.id, true)
+        end
     end
-    local first = ns.Packs.GetMatching()[1]
-    if first then
-        Profile.SelectPack(first.id, true)
+    if ns.Packs.GetActive() then
+        ns.charDB.noPackNoticed = nil
+    elseif not ns.Packs.GetBest() and not ns.charDB.noPackNoticed then
+        ns.charDB.noPackNoticed = true
+        print(L.NO_PACK_NOTICE)
     end
 end)

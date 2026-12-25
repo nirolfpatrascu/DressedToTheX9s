@@ -1,5 +1,7 @@
 -- Packs: plans as data. Registration, validation against schema version 1,
--- and matching to the character. The schema is in docs\PACK-SCHEMA.md.
+-- and matching to the character (class, faction or factions, races; the
+-- target level picks among the matching packs). The schema is in
+-- docs\PACK-SCHEMA.md.
 
 local addonName, ns = ...
 local L = ns.L
@@ -100,6 +102,18 @@ local function Validate(pack)
         return IsType(path, value, expected)
     end
 
+    -- A list of texts, not empty.
+    local function TextList(path, value)
+        if IsType(path, value, "table") then
+            if #value == 0 then
+                Fault(path, L.PACK_FAULT_EMPTY)
+            end
+            for index, entry in ipairs(value) do
+                IsType(Path(path, index), entry, "string")
+            end
+        end
+    end
+
     local function OneOf(path, value, allowed)
         if Optional(path, value, "string") and not allowed[value] then
             Fault(path, L.PACK_FAULT_UNKNOWN:format(value))
@@ -127,7 +141,16 @@ local function Validate(pack)
     end
     Required("title", pack.title, "string")
     Required("class", pack.class, "string")
-    Required("faction", pack.faction, "string")
+    -- Addition of 25 December 2026: faction may be a list of faction groups,
+    -- and races (optional) limits the pack to those races.
+    if type(pack.faction) == "table" then
+        TextList("faction", pack.faction)
+    else
+        Required("faction", pack.faction, "string")
+    end
+    if pack.races ~= nil then
+        TextList("races", pack.races)
+    end
     Required("targetLevel", pack.targetLevel, "number")
     -- Addition of 24 December 2026: the level from which the route is played step
     -- by step; below it the character levels freely. Without it, it is computed.
@@ -471,23 +494,75 @@ end)
 -- Matching
 --------------------------------------------------------------------------------
 
--- UNVERIFIED NEW: the second value of UnitClass("player") is the class file
--- name and the first value of UnitFactionGroup("player") is the faction group,
--- spelled as the class and faction fields of a pack.
-local function GetPlayerClassAndFaction()
-    if type(UnitClass) ~= "function" or type(UnitFactionGroup) ~= "function" then
+-- The character, as packs spell it. Each read is nil when its function is
+-- missing or the value is secret or not text: without a class or a faction no
+-- pack matches and the guard works alone; without a race, a pack limited to
+-- races does not match and a row limited to a race does not apply.
+
+-- UNVERIFIED ID01: the second value of UnitClass("player") is the class file
+-- name (in capitals, language-neutral), spelled as a pack's class.
+local function GetPlayerClass()
+    if type(UnitClass) ~= "function" then
         return nil
     end
     local _, class = UnitClass("player")
-    local faction = UnitFactionGroup("player")
-    if ns.IsSecret(class) or ns.IsSecret(faction) then
+    if ns.IsSecret(class) or type(class) ~= "string" then
         return nil
     end
-    return class, faction
+    return class
 end
 
-local function IsMatching(pack, class, faction)
-    return class ~= nil and pack.class == class and pack.faction == faction
+-- UNVERIFIED ID02: the second value of UnitRace("player") is the race file
+-- name (language-neutral), spelled as a pack's races and a row's needs.race.
+local function GetPlayerRace()
+    if type(UnitRace) ~= "function" then
+        return nil
+    end
+    local _, race = UnitRace("player")
+    if ns.IsSecret(race) or type(race) ~= "string" then
+        return nil
+    end
+    return race
+end
+
+-- UNVERIFIED ID03: the first value of UnitFactionGroup("player") is the
+-- faction group (language-neutral), spelled as a pack's faction and a row's
+-- needs.faction.
+local function GetPlayerFaction()
+    if type(UnitFactionGroup) ~= "function" then
+        return nil
+    end
+    local faction = UnitFactionGroup("player")
+    if ns.IsSecret(faction) or type(faction) ~= "string" then
+        return nil
+    end
+    return faction
+end
+
+-- The character's class, race and faction, each nil when it cannot be read.
+function Packs.GetCharacter()
+    return GetPlayerClass(), GetPlayerRace(), GetPlayerFaction()
+end
+
+-- Whether value is the text allowed, or one of the list of texts allowed.
+local function IsAmong(value, allowed)
+    if type(allowed) == "table" then
+        for _, entry in ipairs(allowed) do
+            if entry == value then
+                return true
+            end
+        end
+        return false
+    end
+    return value == allowed
+end
+
+-- Whether a pack serves this character: its class, one of its factions, and
+-- one of its races when it names races. The target level is not part of it,
+-- so a pack the player chose stays theirs past its target level.
+local function IsMatching(pack, class, race, faction)
+    return class ~= nil and faction ~= nil and pack.class == class and IsAmong(faction, pack.faction)
+        and (pack.races == nil or (race ~= nil and IsAmong(race, pack.races)))
 end
 
 -- Every registered pack, in order.
@@ -499,16 +574,41 @@ function Packs.Get(id)
     return byID[id]
 end
 
--- The registered packs for this character's class and faction, in order.
+-- The registered packs that serve this character, in order.
 function Packs.GetMatching()
-    local class, faction = GetPlayerClassAndFaction()
+    local class, race, faction = Packs.GetCharacter()
     local matching = {}
     for _, pack in ipairs(registered) do
-        if IsMatching(pack, class, faction) then
+        if IsMatching(pack, class, race, faction) then
             table.insert(matching, pack)
         end
     end
     return matching
+end
+
+-- The pack to start with when none is chosen: among the matching packs, the
+-- one whose target level is the guard's target; else the one with the lowest
+-- target level at or above the character's level (the first matching pack
+-- when the level cannot be read). nil when no pack serves the character.
+function Packs.GetBest()
+    local matching = Packs.GetMatching()
+    local target = ns.XPGuard.GetSettings().target
+    for _, pack in ipairs(matching) do
+        if target and pack.targetLevel == target then
+            return pack
+        end
+    end
+    local level = UnitLevel("player")
+    if ns.IsSecret(level) or type(level) ~= "number" then
+        return matching[1]
+    end
+    local best
+    for _, pack in ipairs(matching) do
+        if pack.targetLevel >= level and (best == nil or pack.targetLevel < best.targetLevel) then
+            best = pack
+        end
+    end
+    return best
 end
 
 -- The pack chosen in setup, while it is registered and matches this
@@ -516,7 +616,7 @@ end
 function Packs.GetActive()
     local profile = ns.charDB and ns.charDB.profile
     local pack = profile and profile.packID and byID[profile.packID]
-    if pack and IsMatching(pack, GetPlayerClassAndFaction()) then
+    if pack and IsMatching(pack, Packs.GetCharacter()) then
         return pack
     end
     return nil

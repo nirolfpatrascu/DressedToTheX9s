@@ -133,6 +133,8 @@ local function RunPacks()
         matching[pack] = true
     end
 
+    local class, race, faction = ns.Packs.GetCharacter()
+    print(L.PACKS_CHARACTER:format(class or L.PACKS_UNKNOWN, race or L.PACKS_UNKNOWN, faction or L.PACKS_UNKNOWN))
     print(#all > 0 and L.PACKS_HEADER:format(#all) or L.PACKS_NONE)
     for _, pack in ipairs(all) do
         print(L.PACKS_LINE:format(pack.id, pack.title,

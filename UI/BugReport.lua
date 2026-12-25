@@ -68,8 +68,9 @@ local function Call(func, ...)
 end
 
 -- UNVERIFIED NEW: GetLocale() returns the client's language code ("enUS").
--- UnitClass and UnitRace return the class and race file names second
--- (language-neutral); the report uses those. A missing value reads "unknown".
+-- Class, race and faction are what the addon reads for pack matching
+-- (ns.Packs.GetCharacter, UNVERIFIED ID01 to ID03: the language-neutral file
+-- names). A missing value reads "unknown".
 local function GetInfo()
     local info = {}
     local function Add(key, value)
@@ -82,10 +83,10 @@ local function GetInfo()
     local version, build = Call(GetBuildInfo)
     Add("build", version and L.BUG_BUILD:format(tostring(version), tostring(build or L.BUG_UNKNOWN)))
     Add("language", (Call(GetLocale)))
-    local _, class = Call(UnitClass, "player")
+    local class, race, faction = ns.Packs.GetCharacter()
     Add("class", class)
-    local _, race = Call(UnitRace, "player")
     Add("race", race)
+    Add("faction", faction)
     Add("level", (Call(UnitLevel, "player")))
     local pack = ns.Packs.GetActive()
     Add("pack", pack and pack.id or L.BUG_NONE)

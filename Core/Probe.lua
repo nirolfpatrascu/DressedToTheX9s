@@ -113,11 +113,11 @@ local GLOBALS = {
     { name = "PlaySound" },
     { name = "SOUNDKIT.RAID_WARNING", sample = true },
 
-    -- Packs (S5)
+    -- Packs (S5): UNVERIFIED ID01 (class, second value) and ID03 (faction, first value)
     { name = "UnitClass", sample = true, unit = "player" },
     { name = "UnitFactionGroup", sample = true, unit = "player" },
 
-    -- Setup and route (S6)
+    -- Setup and route (S6): UNVERIFIED ID02 (race, second value)
     { name = "UnitRace", sample = true, unit = "player" },
 
     -- Gear (S8)

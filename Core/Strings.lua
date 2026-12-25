@@ -203,6 +203,8 @@ ns.L = {
     EXPORT_KIND_UNKNOWN = "unknown",
 
     -- Packs
+    PACKS_CHARACTER = "This character, as the addon reads it: class %s, race %s, faction %s.",
+    PACKS_UNKNOWN = "unknown",
     PACKS_HEADER = "Registered packs: %d.",
     PACKS_NONE = "No pack is registered.",
     PACKS_LINE = "  %s: %s%s%s",
@@ -240,6 +242,7 @@ ns.L = {
     PACK_FAULT_COORDINATE = "should be 0 to 100",
     PACK_FAULT_COORDINATE_PAIR = "needs both x and y, or neither",
     PACK_FAULT_STRICT_FROM = "should be a level from 1 to the target level (%d)",
+    PACK_FAULT_EMPTY = "is an empty list",
     PACK_TYPE_NUMBER = "a number",
     PACK_TYPE_STRING = "text",
     PACK_TYPE_TABLE = "a table",
@@ -264,6 +267,8 @@ ns.L = {
     SETUP_NONE_IN_PLAN = "None in this plan",
     SETUP_FINISH = "Finish setup",
     SETUP_FINISHED = "x9s: setup is finished. Change any answer here later.",
+    NO_PACK_NOTICE = "x9s: no plan fits this character, so the addon runs as the XP guard only. The guard and the "
+        .. "turn-in warning work as usual; /x9 packs shows the plans and what the addon reads for this character.",
     SETUP_NO_PACK = "No pack matches this character, so there is nothing to set up here: the guard, the XP log "
         .. "and the turn-in warning work without one, and /x9 target <level> sets your target level.",
     CHOICE_YES = "Yes",
@@ -766,6 +771,7 @@ ns.L = {
         language = "Language",
         class = "Class",
         race = "Race",
+        faction = "Faction",
         level = "Level",
         pack = "Active pack",
         step = "Current step",
