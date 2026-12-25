@@ -193,6 +193,32 @@ local function Validate(pack)
         end
     end
 
+    -- Addition of 25 December 2026: the roles the pack offers, each with the
+    -- sets that belong to it.
+    if Optional("roles", pack.roles, "table") then
+        local roleIDs = {}
+        for index, role in ipairs(pack.roles) do
+            local path = Path("roles", index)
+            if IsType(path, role, "table") then
+                if Required(Path(path, "id"), role.id, "string") then
+                    if roleIDs[role.id] then
+                        Fault(Path(path, "id"), L.PACK_FAULT_DUPLICATE_ROLE:format(role.id))
+                    end
+                    roleIDs[role.id] = true
+                end
+                Required(Path(path, "title"), role.title, "string")
+                if Required(Path(path, "sets"), role.sets, "table") then
+                    if #role.sets == 0 then
+                        Fault(Path(path, "sets"), L.PACK_FAULT_EMPTY)
+                    end
+                    for setIndex, setID in ipairs(role.sets) do
+                        SetID(Path(Path(path, "sets"), setIndex), setID)
+                    end
+                end
+            end
+        end
+    end
+
     if Optional("xpPerLevel", pack.xpPerLevel, "table") then
         for level, xp in pairs(pack.xpPerLevel) do
             local path = Path("xpPerLevel", level)

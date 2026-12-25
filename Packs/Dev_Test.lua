@@ -134,8 +134,15 @@ if ITEM_ID then
 end
 -- The second set holds the third item (also a variant in the dev set) and the
 -- second item.
+-- With two sets the pack offers three roles, so setup asks for the role:
+-- both sets first (the default, as before roles), then one set each.
 if ITEM2_ID or ITEM3_ID then
     table.insert(pack.sets, { id = "dev2", title = "Dev set 2" })
+    pack.roles = {
+        { id = "dev-both", title = "Dev both", sets = { "dev", "dev2" } },
+        { id = "dev-one", title = "Dev one", sets = { "dev" } },
+        { id = "dev-two", title = "Dev two", sets = { "dev2" } },
+    }
 end
 if ITEM3_ID then
     table.insert(pack.items, { id = ITEM3_ID, slot = ITEM_SLOT or "TEST", sets = { "dev", "dev2" }, tier = "want",

@@ -1,5 +1,5 @@
--- Fills the Setup tab: the ten setup questions, then the target level and
--- the reserves, and a "Finish setup" button until setup is finished. Opens
+-- Fills the Setup tab: the ten setup questions (row 8 also asks for the role
+-- when the pack offers more than one), then the target level and the reserves, and a "Finish setup" button until setup is finished. Opens
 -- the main window on this tab at login while setup is not finished.
 
 local addonName, ns = ...
@@ -33,6 +33,7 @@ local levellingChoice
 local helperField, targetField, hardField, reserveField
 local crafterRow, setRow
 local crafterToggles, setToggles = {}, {}
+local roleChoice -- first in the set row, shown when the pack offers more than one role
 local finishButton
 
 local function YesNo()
@@ -151,6 +152,12 @@ local function BuildRows()
     setRow = CreateRow(L.SETUP_SETS, true)
     setRow.controls = setToggles
     AddNoneText(setRow)
+    -- The role: a pack's roles each bring their sets. Asked only when there
+    -- is a choice; the set toggles after it still change one set at a time.
+    roleChoice = Widgets.CreateChoiceButton(setRow, function(value)
+        ns.Profile.SelectRole(value)
+    end)
+    roleChoice:Hide()
 
     variantChoice = AddYesNo(CreateRow(L.SETUP_EVERY_VARIANT, true), "everyVariant")
 
@@ -315,6 +322,27 @@ local function FillPackRows(pack)
     levellingChoice:SetValue(profile.levellingRoute == true)
     FillToggles(crafterRow, crafterToggles, GetCrafterEntries(pack), "crafters")
     FillToggles(setRow, setToggles, GetSetEntries(pack), "sets")
+
+    -- The role button leads the set row when the pack offers two roles or more.
+    local roles = pack.roles or {}
+    setRow.controls = setToggles
+    if #roles > 1 then
+        local options = {}
+        for _, role in ipairs(roles) do
+            table.insert(options, { value = role.id, text = L.SETUP_ROLE:format(role.title) })
+        end
+        roleChoice:SetOptions(options)
+        roleChoice:SetValue(profile.role)
+        roleChoice:Show()
+        setRow.controls = { roleChoice }
+        for _, toggle in ipairs(setToggles) do
+            table.insert(setRow.controls, toggle)
+        end
+        setRow.Label:SetText(L.SETUP_ROLE_AND_SETS)
+    else
+        roleChoice:Hide()
+        setRow.Label:SetText(L.SETUP_SETS)
+    end
 end
 
 local function FillGuardRows()

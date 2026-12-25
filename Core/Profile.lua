@@ -12,6 +12,8 @@
 --   materials     materials are ready
 --   crafters      set of profession names whose crafters the player can use
 --   extraTalents  extra talent points
+--   role          the id of the pack role chosen (pack.roles), nil for a pack
+--                 without roles; choosing a role sets the sets answer
 --   sets          set of set IDs the player wants
 --   everyVariant  collect every variant of an item, not only the pick
 --   levellingRoute  show the pack's quest steps below the strict level (the
@@ -93,18 +95,34 @@ function Profile.SetMember(key, name, on)
     Notify(key)
 end
 
+-- The sets answer for a role: its sets.
+local function SetsOf(role)
+    local sets = {}
+    for _, setID in ipairs(role.sets) do
+        sets[setID] = true
+    end
+    return sets
+end
+
 -- Chooses a pack by id, or false for "guard only". A pack brings its first
--- spec and all its sets, and its target level unless keepTarget is set and the
--- guard already has a target.
+-- spec, its first role with that role's sets (all its sets when it offers no
+-- roles), and its target level unless keepTarget is set and the guard
+-- already has a target.
 function Profile.SelectPack(id, keepTarget)
     local profile = ns.charDB.profile
     local pack = id and ns.Packs.Get(id)
     profile.packID = pack and pack.id or false
     if pack then
         profile.spec = pack.specs and pack.specs[1] or nil
-        profile.sets = {}
-        for _, set in ipairs(pack.sets or {}) do
-            profile.sets[set.id] = true
+        local role = pack.roles and pack.roles[1]
+        profile.role = role and role.id or nil
+        if role then
+            profile.sets = SetsOf(role)
+        else
+            profile.sets = {}
+            for _, set in ipairs(pack.sets or {}) do
+                profile.sets[set.id] = true
+            end
         end
         if not (keepTarget and ns.XPGuard.GetSettings().target) then
             local accepted, reason = ns.XPGuard.SetTarget(pack.targetLevel)
@@ -114,6 +132,21 @@ function Profile.SelectPack(id, keepTarget)
         end
     end
     Notify("packID")
+end
+
+-- Chooses one of the active pack's roles by id: the sets answer becomes that
+-- role's sets (the set toggles can still change them one by one).
+function Profile.SelectRole(id)
+    local pack = ns.Packs.GetActive()
+    for _, role in ipairs(pack and pack.roles or {}) do
+        if role.id == id then
+            local profile = ns.charDB.profile
+            profile.role = id
+            profile.sets = SetsOf(role)
+            Notify("sets")
+            return
+        end
+    end
 end
 
 function Profile.Finish()
