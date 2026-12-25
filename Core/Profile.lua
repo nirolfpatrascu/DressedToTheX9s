@@ -124,7 +124,8 @@ end
 -- Conditions
 --------------------------------------------------------------------------------
 
--- Whether every condition of a step's needs holds for the answers.
+-- Whether every condition of a step's needs holds for the answers and for the
+-- character (race and faction, as ns.Packs.GetCharacter reads them).
 function Profile.NeedsHold(needs)
     if type(needs) ~= "table" then
         return true
@@ -142,6 +143,8 @@ function Profile.NeedsHold(needs)
             holds = profile.sets[value] == true
         elseif key == "race" then
             holds = select(2, ns.Packs.GetCharacter()) == value -- nil when unknown: never holds
+        elseif key == "faction" then
+            holds = select(3, ns.Packs.GetCharacter()) == value
         elseif key == "spec" then
             holds = profile.spec == value
         else

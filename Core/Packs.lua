@@ -29,11 +29,15 @@ local SOURCE_TYPES = Set({ "quest", "dungeon", "world", "craft", "vendor", "repu
 local ENCHANT_KINDS = Set({ "spell", "item" })
 local GOLD = Set({ "some", "plenty" })
 
--- needs key -> what its value must be
+-- needs key -> what its value must be (faction: addition of 25 December 2026)
 local NEEDS = {
     carry = "boolean", gold = "gold", materials = "boolean", crafter = "string",
-    extraTalents = "boolean", set = "set", race = "string", spec = "spec",
+    extraTalents = "boolean", set = "set", race = "string", faction = "string", spec = "spec",
 }
+
+-- The needs keys an item can have (addition of 25 December 2026): the
+-- character's race and faction, each -> its place in Packs.GetCharacter().
+local ITEM_NEEDS = { race = 2, faction = 3 }
 
 -- doneWhen key -> what its value must be (addition of 24 December 2026)
 local DONE_WHEN = {
@@ -241,6 +245,17 @@ local function Validate(pack)
                 end
                 Optional(Path(path, "count"), item.count, "number")
                 OneOf(Path(path, "status"), item.status, STATUSES)
+                -- Addition of 25 December 2026: the characters the item is for.
+                if Optional(Path(path, "needs"), item.needs, "table") then
+                    local needsPath = Path(path, "needs")
+                    for key, value in pairs(item.needs) do
+                        if ITEM_NEEDS[key] then
+                            IsType(Path(needsPath, key), value, "string")
+                        else
+                            Fault(needsPath, L.PACK_FAULT_UNKNOWN_KEY:format(tostring(key)))
+                        end
+                    end
+                end
             end
         end
     end
@@ -611,13 +626,57 @@ function Packs.GetBest()
     return best
 end
 
+-- One pack can hold rows for several races and factions. The character's
+-- copy of a pack is the pack itself, or, when some of its items are limited
+-- (needs.race, needs.faction) to another race or faction, a table that reads
+-- as the pack with only the items that apply. A limit that cannot be checked
+-- (the race unknown) does not hold. Steps are limited the same way in the
+-- route (ns.Profile.NeedsHold). Built once per pack and character.
+local views = setmetatable({}, { __mode = "k" }) -- pack -> { race, faction, view }
+
+local function ItemApplies(item, character)
+    if type(item.needs) ~= "table" then
+        return true
+    end
+    for key, value in pairs(item.needs) do
+        if character[ITEM_NEEDS[key]] ~= value then
+            return false
+        end
+    end
+    return true
+end
+
+local function GetView(pack, class, race, faction)
+    local cached = views[pack]
+    if cached and cached.race == race and cached.faction == faction then
+        return cached.view
+    end
+    local character = { class, race, faction }
+    local items, leftOut = {}, false
+    for _, item in ipairs(pack.items or {}) do
+        if ItemApplies(item, character) then
+            table.insert(items, item)
+        else
+            leftOut = true
+        end
+    end
+    local view = pack
+    if leftOut then
+        view = setmetatable({ items = items }, { __index = pack })
+    end
+    views[pack] = { race = race, faction = faction, view = view }
+    return view
+end
+
 -- The pack chosen in setup, while it is registered and matches this
--- character. nil for none, or for "guard only".
+-- character, as this character's copy (see above). nil for none, or for
+-- "guard only".
 function Packs.GetActive()
     local profile = ns.charDB and ns.charDB.profile
     local pack = profile and profile.packID and byID[profile.packID]
-    if pack and IsMatching(pack, Packs.GetCharacter()) then
-        return pack
+    local class, race, faction = Packs.GetCharacter()
+    if pack and IsMatching(pack, class, race, faction) then
+        return GetView(pack, class, race, faction)
     end
     return nil
 end

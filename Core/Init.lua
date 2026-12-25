@@ -138,7 +138,7 @@ local function RunPacks()
     print(#all > 0 and L.PACKS_HEADER:format(#all) or L.PACKS_NONE)
     for _, pack in ipairs(all) do
         print(L.PACKS_LINE:format(pack.id, pack.title,
-            matching[pack] and L.PACKS_MATCHING or "", pack == active and L.PACKS_ACTIVE or ""))
+            matching[pack] and L.PACKS_MATCHING or "", active and pack.id == active.id and L.PACKS_ACTIVE or ""))
     end
     print(active and L.PACKS_ACTIVE_LINE:format(active.title) or L.PACKS_NO_ACTIVE)
     if ns.Packs.GetRefusedCount() > 0 then

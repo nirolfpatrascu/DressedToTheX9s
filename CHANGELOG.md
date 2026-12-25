@@ -28,6 +28,7 @@
 - Reaching the strict level shows one warning, on screen, in chat and with the alert sound: "Stop levelling freely. Train your abilities and follow the steps in order from here." It stays until you press Understood (also after a reload) and never shows in a fight; it waits for the end of it. A character already past that level when the addon loads goes straight to the steps, without it.
 - Route tab: the road shows the free levels as one stop ("Levels 1-9"), now while you are in them and done once past them; its tooltip and list give the goal. The steps view puts the levelling route under one header.
 - Pack selection: a pack names the class, the faction or factions and (optionally) the races it serves; at login the addon picks the matching pack (by target level when several match) and keeps the player's choice. With no matching pack it runs as the XP guard only and says so once in chat. `/x9 packs` and `/x9 bug` show the class, race and faction the addon reads.
+- Steps can be limited to a faction (`needs.faction`), and items to a race or a faction (new item field `needs`), so one pack can hold Horde and Alliance rows side by side. A row without a limit is for everyone the pack serves.
 
 ## 0.1.0
 
