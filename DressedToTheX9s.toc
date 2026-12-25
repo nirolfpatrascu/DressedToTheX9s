@@ -53,6 +53,7 @@ UI\TwinkCard.lua
 UI\Marks.lua
 UI\BugReport.lua
 UI\Settings.lua
+Packs\Common.lua
 Packs\Horde_Hunter_19.lua
 #@do-not-package@
 Packs\Dev_Test.lua

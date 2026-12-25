@@ -30,6 +30,12 @@
 -- Sets: damage (max damage), utility (utility and sustain), flag (flag
 -- carrying). Within a slot, best items come first, then the runner-up the
 -- research names, then the rest.
+--
+-- Common rows (25 December 2026): the class-neutral data (level sizes,
+-- dungeons, the gear and dungeon quests, the Warsong Outriders items, the
+-- enchants, the consumables and the profession caps) lives in Packs\Common.lua
+-- with its values unchanged. This pack refers to it by ID ("common", or
+-- common = true); the rows are copied in when the pack registers.
 
 local addonName, ns = ...
 
@@ -50,31 +56,10 @@ local pack = {
         { id = "utility", title = "Utility and sustain" },
     },
 
-    xpPerLevel = {
-        -- Levels 1 to 17: the Classic curve. 1 to 13 from the Orc file, section 3;
-        -- 14 to 17 given by Florin on 24 December 2026 (12 to 17 add up to 82,500,
-        -- the gap between 44,000 and 126,500 in the Barrens file). The client's own
-        -- size replaces each one on reaching that level.
-        [1] = { value = 400, status = "baseline" },
-        [2] = { value = 900, status = "baseline" },
-        [3] = { value = 1400, status = "baseline" },
-        [4] = { value = 2100, status = "baseline" },
-        [5] = { value = 2800, status = "baseline" },
-        [6] = { value = 3600, status = "baseline" },
-        [7] = { value = 4500, status = "baseline" },
-        [8] = { value = 5400, status = "baseline" },
-        [9] = { value = 6500, status = "baseline" },
-        [10] = { value = 7600, status = "baseline" },
-        [11] = { value = 8800, status = "baseline" },
-        [12] = { value = 10100, status = "baseline" },
-        [13] = { value = 11400, status = "baseline" },
-        [14] = { value = 12900, status = "baseline" },
-        [15] = { value = 14400, status = "baseline" },
-        [16] = { value = 16000, status = "baseline" },
-        [17] = { value = 17700, status = "baseline" },
-        [18] = { value = 19400, status = "reported" },
-        [19] = { value = 21300, status = "reported" },
-    },
+    -- Levels 1 to 19: the common level sizes (1 to 13 from the Orc file, section 3;
+    -- 14 to 17 given by Florin on 24 December 2026, adding up to the gap between
+    -- 44,000 and 126,500 in the Barrens file; 18 and 19 from batch 1).
+    xpPerLevel = "common",
 
     items = {
         -- Head
@@ -84,12 +69,11 @@ local pack = {
             tier = "must", source = { type = "quest", quest = 8221 }, status = "reported" },
 
         -- Neck
-        { id = 20442, slot = "NECK", sets = { "damage", "utility" }, best = { "damage", "utility" },
-            tier = "must", source = { type = "reputation" },
-            enchant = { kind = "spell", id = 1249059, status = "reported" }, status = "confirmed" },
+        { id = 20442, common = true, sets = { "damage", "utility" }, best = { "damage", "utility" },
+            tier = "must", enchant = { id = 1249059, common = true } },
         { id = 277204, slot = "NECK", sets = { "flag" }, best = { "flag" },
             tier = "optional", source = { type = "quest", quest = 78150 },
-            enchant = { kind = "spell", id = 1249059, status = "reported" }, status = "reported" },
+            enchant = { id = 1249059, common = true }, status = "reported" },
 
         -- Shoulder
         { id = 5404, slot = "SHOULDER", sets = { "damage" }, best = { "damage" },
@@ -105,16 +89,16 @@ local pack = {
             tier = "must", source = { type = "world" }, status = "confirmed" },
         { id = 6629, slot = "BACK", sets = { "flag" }, best = { "flag" },
             tier = "want", source = { type = "dungeon", dungeon = "WC" }, status = "reported" },
-        { id = 20427, slot = "BACK", tier = "optional", source = { type = "reputation" }, status = "reported" },
+        { id = 20427, common = true, tier = "optional" },
         { id = 5193, slot = "BACK", source = { type = "dungeon", dungeon = "DM" }, status = "reported" },
 
         -- Chest
         { id = 252491, slot = "CHEST", sets = { "damage", "utility" }, best = { "damage", "utility" },
             tier = "must", source = { type = "craft", profession = "Leatherworking" },
-            enchant = { kind = "spell", id = 20025, status = "reported" }, status = "reported" },
+            enchant = { id = 20025, common = true }, status = "reported" },
         { id = 10399, slot = "CHEST", sets = { "flag" }, best = { "flag" },
             tier = "want", source = { type = "dungeon", dungeon = "DM" },
-            enchant = { kind = "spell", id = 20025, status = "reported" }, status = "reported" },
+            enchant = { id = 20025, common = true }, status = "reported" },
 
         -- Wrist
         { id = 270032, slot = "WRIST", sets = { "damage", "utility", "flag" }, best = { "damage", "utility", "flag" },
@@ -123,9 +107,9 @@ local pack = {
         -- Hands
         { id = 10413, slot = "HANDS", sets = { "damage", "utility" }, best = { "damage", "utility" },
             tier = "must", source = { type = "world" },
-            enchant = { kind = "spell", id = 25080, status = "reported" }, status = "reported" },
+            enchant = { id = 25080, common = true }, status = "reported" },
         { id = 6586, slot = "HANDS", sets = { "flag" }, best = { "flag" },
-            enchant = { kind = "spell", id = 25080, status = "reported" }, status = "reported" },
+            enchant = { id = 25080, common = true }, status = "reported" },
 
         -- Waist
         { id = 10403, slot = "WAIST", sets = { "damage" }, best = { "damage" },
@@ -145,18 +129,18 @@ local pack = {
         -- Feet
         { id = 10411, slot = "FEET", sets = { "damage", "utility" }, best = { "damage" },
             tier = "must", source = { type = "dungeon", dungeon = "WC" },
-            enchant = { kind = "spell", id = 1328948, status = "reported" }, status = "reported" },
+            enchant = { id = 1328948, common = true }, status = "reported" },
         { id = 19969, slot = "FEET", sets = { "utility", "flag" }, best = { "flag" },
             tier = "want", source = { type = "quest", quest = 8225 },
-            enchant = { kind = "spell", id = 1328948, status = "reported" }, status = "reported" },
+            enchant = { id = 1328948, common = true }, status = "reported" },
 
         -- Finger (worn twice: both rings can be best in one set)
         { id = 6414, slot = "FINGER", sets = { "damage", "utility", "flag" }, best = { "utility", "flag" },
             tier = "must", source = { type = "quest", quest = 1014 }, status = "reported" },
         { id = 284715, slot = "FINGER", sets = { "damage", "utility", "flag" }, best = { "utility", "flag" },
             tier = "want", source = { type = "dungeon", dungeon = "DM" }, status = "reported" },
-        { id = 20429, slot = "FINGER", tier = "optional", source = { type = "reputation" }, status = "reported" },
-        { id = 20426, slot = "FINGER", tier = "optional", source = { type = "reputation" }, status = "reported" },
+        { id = 20429, common = true, tier = "optional" },
+        { id = 20426, common = true, tier = "optional" },
 
         -- Trinket (worn twice)
         { id = 274444, slot = "TRINKET", sets = { "damage", "utility", "flag" }, best = { "damage", "utility", "flag" },
@@ -177,13 +161,12 @@ local pack = {
         -- Ranged
         { id = 13136, slot = "RANGED", sets = { "damage" }, best = { "damage" },
             source = { type = "world" },
-            enchant = { kind = "spell", id = 1217206, status = "reported" }, status = "reported" },
+            enchant = { id = 1217206, common = true }, status = "reported" },
         { id = 6469, slot = "RANGED", sets = { "utility" }, best = { "utility" },
             tier = "must", source = { type = "dungeon", dungeon = "WC" },
-            enchant = { kind = "spell", id = 1217206, status = "reported" }, status = "reported" },
-        { id = 20437, slot = "RANGED", sets = { "flag" }, best = { "flag" },
-            tier = "optional", source = { type = "reputation" },
-            enchant = { kind = "spell", id = 1217206, status = "reported" }, status = "reported" },
+            enchant = { id = 1217206, common = true }, status = "reported" },
+        { id = 20437, common = true, sets = { "flag" }, best = { "flag" },
+            tier = "optional", enchant = { id = 1217206, common = true } },
 
         -- Quiver and ammunition
         { id = 5439, slot = "QUIVER", sets = { "damage", "utility", "flag" },
@@ -193,16 +176,14 @@ local pack = {
     },
 
     quests = {
-        [1014] = { level = 27, minLevel = 18, dungeon = "SFK",
-            xp = { value = 8850, low = 3300, status = "conflicting" } },
-        [6561] = { level = 27, minLevel = 18, dungeon = "BFD",
-            xp = { value = 7850, low = 3300, status = "conflicting" } },
-        [6981] = { level = 26, minLevel = 15, dungeon = "WC",
-            xp = { value = 7700, low = 2650, status = "conflicting" } },
-        [3369] = { level = 25, minLevel = 15, dungeon = "WC", xp = { value = 2000, status = "reported" } },
-        [8221] = { xp = { value = 0, status = "reported" } },
-        [8225] = { xp = { value = 0, status = "reported" } },
-        [78150] = { level = 20, xp = { status = "unknown" } },
+        -- The gear quests: common rows (Packs\Common.lua)
+        [1014] = "common", -- Arugal Must Die
+        [6561] = "common", -- Blackfathom Villainy
+        [6981] = "common", -- The Glowing Shard
+        [3369] = "common", -- In Nightmares
+        [8221] = "common", -- Keefer's Angelfish
+        [8225] = "common", -- Brownell's Blue Striped Racer
+        [78150] = "common", -- Friend of the Library
 
         -- Durotar (Orc file, section 4)
         -- Your Place in the World
@@ -408,33 +389,28 @@ local pack = {
         -- Cry of the Thunderhawk
         [913] = { level = 20, minLevel = 10, xp = { value = 1950, status = "reported" } },
 
-        -- Wailing Caverns (Barrens file, section 3; 6981 and 3369 are above)
-        [1489] = { level = 16, minLevel = 12, xp = { value = 290, status = "reported" } }, -- Hamuul Runetotem
-        [1490] = { level = 16, minLevel = 12, xp = { value = 120, status = "reported" } }, -- Nara Wildmane
-        -- Leaders of the Fang
-        [914] = { level = 22, minLevel = 15, dungeon = "WC", xp = { value = 2200, status = "reported" } },
-        [1486] = { level = 17, minLevel = 13, dungeon = "WC", -- Deviate Hides
-            xp = { value = 3100, low = 1600, status = "conflicting" } },
-        -- Smart Drinks
-        [1491] = { level = 18, minLevel = 13, dungeon = "WC", xp = { value = 1350, status = "reported" } },
-        -- Serpentbloom
-        [962] = { level = 18, minLevel = 14, dungeon = "WC", xp = { value = 1350, status = "reported" } },
-        -- Trouble at the Docks
-        [959] = { level = 18, minLevel = 14, dungeon = "WC", xp = { value = 1350, status = "reported" } },
-        -- Deviate Eradication
-        [1487] = { level = 21, minLevel = 15, dungeon = "WC", xp = { value = 2050, status = "reported" } },
+        -- Wailing Caverns (Barrens file, section 3; 6981 and 3369 are above): common rows
+        [1489] = "common", -- Hamuul Runetotem
+        [1490] = "common", -- Nara Wildmane
+        [914] = "common", -- Leaders of the Fang
+        [1486] = "common", -- Deviate Hides
+        [1491] = "common", -- Smart Drinks
+        [962] = "common", -- Serpentbloom
+        [959] = "common", -- Trouble at the Docks
+        [1487] = "common", -- Deviate Eradication
     },
 
     neverTurnIn = {},
 
+    -- Every dungeon: common rows (Packs\Common.lua)
     dungeons = {
-        RFC = { enemyMaxLevel = 16, status = "reported" },
-        WC = { enemyMaxLevel = 24, status = "conflicting" },
-        DM = { enemyMaxLevel = 21, status = "conflicting" },
-        SFK = { enemyMaxLevel = 26, status = "reported" },
-        BFD = { enemyMaxLevel = 28, status = "reported" },
-        ["Hall of Thanes"] = { enemyMaxLevel = 20, status = "conflicting" },
-        ["Ruins of Lordaeron"] = { enemyMaxLevel = 20, status = "conflicting" },
+        RFC = "common",
+        WC = "common",
+        DM = "common",
+        SFK = "common",
+        BFD = "common",
+        ["Hall of Thanes"] = "common",
+        ["Ruins of Lordaeron"] = "common",
     },
 
     steps = {
@@ -447,7 +423,7 @@ local pack = {
                 .. "Leatherworking is only for the Trapper's chest and is dropped later; Skinning stays. "
                 .. "The route learns First Aid, Fishing and Cooking at the same time." },
         { id = "prof-lw-50", type = "note", phase = 10, after = { "prof-learn-lw-skinning" },
-            doneWhen = { profession = "Leatherworking", rank = 50, maxRank = 150 },
+            doneWhen = { profession = "Leatherworking", rank = 50, maxRank = "journeyman" },
             note = "Leatherworking to 50, then train Journeyman Leatherworking (needs character level 10)." },
         { id = "prof-trapper-pattern", type = "item", item = 252772, after = { "prof-lw-50" },
             note = "Pattern: Trapper's Leather Armor. Sources disagree: Sneed in the Deadmines (Wowhead "
@@ -471,7 +447,7 @@ local pack = {
             doneWhen = { learned = { "Engineering" } },
             note = "Learn Engineering, and keep it: the Engineering items need the skill to be used." },
         { id = "prof-engineering-150", type = "note", phase = 15, after = { "prof-learn-engineering" },
-            doneWhen = { profession = "Engineering", rank = 150 },
+            doneWhen = { profession = "Engineering", rank = "journeyman" },
             note = "Engineering to 150. Journeyman needs level 10; Expert needs level 20, so 150 is the "
                 .. "cap at 19." },
 
@@ -816,15 +792,16 @@ local pack = {
 
     prep = {
         professions = {},
+        -- The consumables: common rows (Packs\Common.lua), with this pack's counts
         consumables = {
-            { item = 929, count = 5 },
-            { item = 3385, count = 5 },
-            { item = 2459, count = 5 },
-            { item = 21151, count = 5 },
-            { item = 3390, count = 5 },
-            { item = 3389, count = 5 },
-            { item = 2454, count = 5 },
-            { item = 7676, count = 5 },
+            { item = 929, count = 5, common = true },
+            { item = 3385, count = 5, common = true },
+            { item = 2459, count = 5, common = true },
+            { item = 21151, count = 5, common = true },
+            { item = 3390, count = 5, common = true },
+            { item = 3389, count = 5, common = true },
+            { item = 2454, count = 5, common = true },
+            { item = 7676, count = 5, common = true },
         },
         ammo = { { item = 3464, count = 1000 } },
         petFood = {},

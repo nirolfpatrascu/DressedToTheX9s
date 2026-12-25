@@ -1,6 +1,7 @@
 -- Packs: plans as data. Registration, validation against schema version 1,
--- and matching to the character (class, faction or factions, races; the
--- target level picks among the matching packs). The schema is in
+-- the common pack (rows every class shares, copied into the class packs that
+-- refer to them), and matching to the character (class, faction or factions,
+-- races; the target level picks among the matching packs). The schema is in
 -- docs\PACK-SCHEMA.md.
 
 local addonName, ns = ...
@@ -314,6 +315,10 @@ local function Validate(pack)
                 Optional(Path(path, "enemyMaxLevel"), dungeon.enemyMaxLevel, "number")
                 Optional(Path(path, "instanceID"), dungeon.instanceID, "number")
                 OneOf(Path(path, "status"), dungeon.status, STATUSES)
+                -- Addition of 25 December 2026: the level to enter, and a note on
+                -- carrying (data only; nothing shows them yet).
+                Optional(Path(path, "entryLevel"), dungeon.entryLevel, "number")
+                Optional(Path(path, "carryNote"), dungeon.carryNote, "string")
             end
         end
     end
@@ -483,8 +488,35 @@ local function Validate(pack)
                     if IsType(path, entry, "table") then
                         Required(Path(path, idField), entry[idField], "number")
                         Optional(Path(path, "count"), entry.count, "number")
+                        -- Addition of 25 December 2026 (data only): the level to use it.
+                        Optional(Path(path, "minLevel"), entry.minLevel, "number")
+                        OneOf(Path(path, "status"), entry.status, STATUSES)
                     end
                 end
+            end
+        end
+    end
+
+    -- The common pack's own tables (addition of 25 December 2026): enchants by
+    -- their ID, and profession caps by their ID.
+    if Optional("enchants", pack.enchants, "table") then
+        for key, enchant in pairs(pack.enchants) do
+            local path = Path("enchants", key)
+            if IsType(path, key, "number") and IsType(path, enchant, "table") then
+                OneOf(Path(path, "kind"), enchant.kind, ENCHANT_KINDS)
+                Required(Path(path, "id"), enchant.id, "number")
+                OneOf(Path(path, "status"), enchant.status, STATUSES)
+            end
+        end
+    end
+    if Optional("professionCaps", pack.professionCaps, "table") then
+        for key, cap in pairs(pack.professionCaps) do
+            local path = Path("professionCaps", key)
+            if IsType(path, key, "string") and IsType(path, cap, "table") then
+                Required(Path(path, "maxRank"), cap.maxRank, "number")
+                Optional(Path(path, "minLevel"), cap.minLevel, "number")
+                Optional(Path(path, "minSkill"), cap.minSkill, "number")
+                OneOf(Path(path, "status"), cap.status, STATUSES)
             end
         end
     end
@@ -493,15 +525,207 @@ local function Validate(pack)
 end
 
 --------------------------------------------------------------------------------
+-- The common pack
+--------------------------------------------------------------------------------
+
+-- Rows that are the same for every class (Packs\Common.lua): level sizes,
+-- dungeons, quests, items, enchants, prep entries and profession caps. A class
+-- pack refers to a row by its ID instead of repeating it:
+--   xpPerLevel = "common"                  the common level sizes
+--   quests[id] = "common", dungeons[key] = "common"
+--   an item, an item's enchant or a prep entry with common = true: the fields
+--   it does not have come from the common row with the same id (item id,
+--   enchant id, prep item or spell)
+--   a doneWhen rank or maxRank that is text: the maxRank of that profession cap
+-- The rows are copied into the class pack when it registers, before it is
+-- checked, so the rest of the addon reads one complete pack.
+local REFERENCE = "common"
+local COMMON_ID = "common"
+local common -- the common pack once it registered
+local commonItems = {} -- item id -> common item row
+local commonPrep = {} -- prep list name -> id -> common entry
+
+local function Copy(value)
+    if type(value) ~= "table" then
+        return value
+    end
+    local copy = {}
+    for key, inner in pairs(value) do
+        copy[key] = Copy(inner)
+    end
+    return copy
+end
+
+-- The row's own fields come first; the fields it does not have come from the
+-- common row.
+local function FillFrom(row, shared)
+    for key, value in pairs(shared) do
+        if row[key] == nil then
+            row[key] = Copy(value)
+        end
+    end
+    row.common = nil
+end
+
+-- Replaces a class pack's references with copies of the common rows. Returns
+-- the faults: each reference to a row the common pack does not have, or one
+-- fault (the first reference) while the common pack is not loaded.
+local function Resolve(pack)
+    local faults = {}
+    if type(pack) ~= "table" then
+        return faults
+    end
+    local shared = common or {}
+
+    local function Fault(path, id)
+        if common then
+            table.insert(faults, L.PACK_FAULT:format(path, L.PACK_FAULT_NO_COMMON:format(tostring(id))))
+        elseif #faults == 0 then
+            table.insert(faults, L.PACK_FAULT:format(path, L.PACK_FAULT_NO_COMMON_PACK))
+        end
+    end
+
+    local function Path(parent, key)
+        if type(key) == "number" then
+            return ("%s[%d]"):format(parent, key)
+        end
+        return ("%s.%s"):format(parent, tostring(key))
+    end
+
+    if pack.xpPerLevel == REFERENCE then
+        if shared.xpPerLevel then
+            pack.xpPerLevel = Copy(shared.xpPerLevel)
+        else
+            Fault("xpPerLevel", REFERENCE)
+        end
+    end
+
+    for _, field in ipairs({ "quests", "dungeons" }) do
+        local rows = type(pack[field]) == "table" and pack[field]
+        for key, row in pairs(rows or {}) do
+            if row == REFERENCE then
+                local found = shared[field] and shared[field][key]
+                if found then
+                    rows[key] = Copy(found)
+                else
+                    Fault(Path(field, key), key)
+                end
+            end
+        end
+    end
+
+    for index, item in ipairs(type(pack.items) == "table" and pack.items or {}) do
+        if type(item) == "table" then
+            local path = Path("items", index)
+            if item.common == true then
+                local found = commonItems[item.id]
+                if found then
+                    FillFrom(item, found)
+                else
+                    Fault(path, item.id)
+                end
+            end
+            local enchant = item.enchant
+            if type(enchant) == "table" and enchant.common == true then
+                local found = shared.enchants and shared.enchants[enchant.id]
+                if found then
+                    FillFrom(enchant, found)
+                else
+                    Fault(Path(path, "enchant"), enchant.id)
+                end
+            end
+        end
+    end
+
+    local prep = type(pack.prep) == "table" and pack.prep or {}
+    for listName, idField in pairs(PREP_LISTS) do
+        for index, entry in ipairs(type(prep[listName]) == "table" and prep[listName] or {}) do
+            if type(entry) == "table" and entry.common == true then
+                local found = commonPrep[listName] and commonPrep[listName][entry[idField]]
+                if found then
+                    FillFrom(entry, found)
+                else
+                    Fault(Path("prep." .. listName, index), entry[idField])
+                end
+            end
+        end
+    end
+
+    for index, step in ipairs(type(pack.steps) == "table" and pack.steps or {}) do
+        local doneWhen = type(step) == "table" and type(step.doneWhen) == "table" and step.doneWhen
+        for _, key in ipairs(doneWhen and { "rank", "maxRank" } or {}) do
+            local cap = doneWhen[key]
+            if type(cap) == "string" then
+                local found = shared.professionCaps and shared.professionCaps[cap]
+                if found then
+                    doneWhen[key] = found.maxRank
+                else
+                    Fault(Path(Path("steps", index), "doneWhen") .. "." .. key, cap)
+                end
+            end
+        end
+    end
+    return faults
+end
+
+-- The common pack is checked as a pack would be (with placeholders for the
+-- header fields it does not have), then indexed.
+local function ValidateCommon(data)
+    if type(data) ~= "table" then
+        return { L.PACK_FAULT:format(L.PACK_PATH_PACK, L.PACK_FAULT_TYPE:format(TYPE_WORDS.table)) }
+    end
+    return Validate({
+        id = COMMON_ID, schema = data.schema, title = COMMON_ID, class = COMMON_ID, faction = COMMON_ID,
+        targetLevel = 1, dataBuild = data.dataBuild, dataDate = data.dataDate,
+        xpPerLevel = data.xpPerLevel, dungeons = data.dungeons, quests = data.quests, items = data.items,
+        prep = data.prep, enchants = data.enchants, professionCaps = data.professionCaps,
+    })
+end
+
+-- Registers the common pack (once, before the class packs in the TOC). A
+-- faulty one is refused like a pack, and the packs that refer to it are then
+-- refused too. Returns whether it registered.
+function ns.RegisterCommon(data)
+    local checked, faults = pcall(ValidateCommon, data)
+    if not checked then
+        faults = { L.PACK_FAULT_BROKEN }
+    end
+    if #faults == 0 and common then
+        faults = { L.PACK_FAULT_DUPLICATE_PACK:format(COMMON_ID) }
+    end
+    if #faults > 0 then
+        table.insert(refusals, { id = COMMON_ID, faults = faults })
+        return false
+    end
+    common = data
+    for _, item in ipairs(data.items or {}) do
+        commonItems[item.id] = commonItems[item.id] or item
+    end
+    for listName, idField in pairs(PREP_LISTS) do
+        commonPrep[listName] = {}
+        for _, entry in ipairs(data.prep and data.prep[listName] or {}) do
+            commonPrep[listName][entry[idField]] = entry
+        end
+    end
+    return true
+end
+
+--------------------------------------------------------------------------------
 -- Registration
 --------------------------------------------------------------------------------
 
--- Validates a pack and registers it. A faulty pack is refused: its faults are
--- printed after login, one chat line each. Returns whether it registered.
+-- Copies in the common rows the pack refers to, validates it and registers
+-- it. A faulty pack is refused: its faults are printed after login, one chat
+-- line each. Returns whether it registered.
 function ns.RegisterPack(pack)
-    local checked, faults = pcall(Validate, pack)
+    local checked, faults = pcall(Resolve, pack)
     if not checked then
         faults = { L.PACK_FAULT_BROKEN }
+    elseif #faults == 0 then
+        checked, faults = pcall(Validate, pack)
+        if not checked then
+            faults = { L.PACK_FAULT_BROKEN }
+        end
     end
 
     local id = type(pack) == "table" and type(pack.id) == "string" and pack.id or nil
