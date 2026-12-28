@@ -78,7 +78,8 @@ local pack = {
         { id = 10657, common = true, sets = { "healer" }, tier = "must",
             needs = HORDE, source = { type = "quest", quest = 3369 } }, -- Talbar Mantle (H); tier proposed
         { id = 6189, common = true, sets = { "flag" }, tier = "want" }, -- Durable Chain Shoulders (A); tier proposed
-        { id = 270024, common = true, sets = { "flag" }, tier = "want" }, -- Bronzed Shoulderguards (H); tier proposed
+        -- Bronzed Shoulderguards (H): optional since 28 December 2026, no step (see the route)
+        { id = 270024, common = true, sets = { "flag" }, tier = "optional" },
         -- Back
         { id = 5444, common = true, sets = { "damage" }, tier = "must",
             enchant = { id = 20014, common = true } }, -- Miner's Cape; tier proposed
@@ -199,8 +200,9 @@ local pack = {
         -- Lookie's Spyglass; tier proposed
         { id = 273298, common = true, sets = { "damage", "healer", "flag" }, tier = "optional" },
         -- Main hand and two-hand. Two-hand enchant CONFLICTING: Crusader, Fiery Weapon or one without an ID (X8)
-        { id = 5815, common = true, sets = { "damage" }, tier = "must",
-            enchant = { id = 20034, common = true } }, -- Glacial Stone (A), two-hand; tier proposed
+        -- Glacial Stone (A), two-hand: optional since 28 December 2026, no steps (17,385 XP at 18)
+        { id = 5815, common = true, sets = { "damage" }, tier = "optional",
+            enchant = { id = 20034, common = true } },
         { id = 270018, common = true, sets = { "damage" }, tier = "must",
             enchant = { id = 20034, common = true } }, -- Hammerbone (H), two-hand; tier proposed
         { id = 3822, common = true, sets = { "damage" }, tier = "optional",
@@ -213,6 +215,11 @@ local pack = {
         { id = 272996, common = true, tier = "optional", needs = ALLIANCE,
             enchant = { id = 22750, common = true } },
         -- Decapitating Sword of Stamina; tier proposed
+        -- Stout Battlehammer (A): the researcher's candidate for the Alliance healer main hand
+        -- (missing-data-batch1.md, section 3; proposed there as want). Requires 17, bind on
+        -- equip, world drop or auction house. Optional and in no set until Florin decides
+        { id = 789, slot = "MAINHAND", source = { type = "world" }, status = "reported",
+            tier = "optional", needs = ALLIANCE },
         { id = 3740, slot = "MAINHAND", source = { type = "world" }, status = "reported",
             sets = { "flag" }, tier = "want", enchant = { id = 23800, common = true } },
         { id = 1482, common = true, sets = { "damage" }, tier = "optional" }, -- Shadowfang, one-hand; tier proposed
@@ -247,12 +254,35 @@ local pack = {
         [1489] = "common", [1490] = "common",
         [550] = "common", [78150] = "common", [8221] = "common", [8225] = "common",
 
-        -- The class quests (section 2.3). No file has a Forever XP for any of them.
-        [90902] = { level = 2, xp = { status = "unknown" } }, -- Rediscovering the Light
-        [1641] = { minLevel = 12, xp = { status = "unknown" } }, -- The Tome of Divinity (Human), first
-        [1645] = { minLevel = 12, xp = { status = "unknown" } }, -- The Tome of Divinity (Dwarf), first
-        [1785] = { minLevel = 12, xp = { status = "unknown" } }, -- The Tome of Divinity (Dwarf), last
-        [94427] = { minLevel = 12, xp = { status = "unknown" } }, -- A Lesson in Divinity, first
+        -- The class quests (section 2.3). IDs and XP of the whole Redemption chains:
+        -- missing-data-batch1.md, section 1.4 ([OOG], game data 1.60.1), REPORTED. Quest
+        -- level: no file gives one; read as the minimum level, 12
+        [90902] = { level = 2, xp = { value = 85, status = "reported" } }, -- Rediscovering the Light
+        [1641] = { level = 12, minLevel = 12, xp = { value = 0, status = "reported" } }, -- Redemption (Human), quest 1 of 9
+        [1642] = { level = 12, minLevel = 12, xp = { value = 90, status = "reported" } }, -- Redemption (Human), quest 2 of 9
+        [1643] = { level = 12, minLevel = 12, xp = { value = 460, status = "reported" } }, -- Redemption (Human), quest 3 of 9
+        [1644] = { level = 12, minLevel = 12, xp = { value = 900, status = "reported" } }, -- Redemption (Human), quest 4 of 9
+        [1780] = { level = 12, minLevel = 12, xp = { value = 230, status = "reported" } }, -- Redemption (Human), quest 5 of 9
+        [1781] = { level = 12, minLevel = 12, xp = { value = 0, status = "reported" } }, -- Redemption (Human), quest 6 of 9
+        [1786] = { level = 12, minLevel = 12, xp = { value = 675, status = "reported" } }, -- Redemption (Human), quest 7 of 9
+        [1787] = { level = 12, minLevel = 12, xp = { value = 675, status = "reported" } }, -- Redemption (Human), quest 8 of 9
+        [1788] = { level = 12, minLevel = 12, xp = { value = 1150, status = "reported" } }, -- Redemption (Human), quest 9 of 9
+        [1645] = { level = 12, minLevel = 12, xp = { value = 0, status = "reported" } }, -- Redemption (Dwarf), quest 1 of 9
+        [1646] = { level = 12, minLevel = 12, xp = { value = 90, status = "reported" } }, -- Redemption (Dwarf), quest 2 of 9
+        [1647] = { level = 12, minLevel = 12, xp = { value = 460, status = "reported" } }, -- Redemption (Dwarf), quest 3 of 9
+        [1648] = { level = 12, minLevel = 12, xp = { value = 900, status = "reported" } }, -- Redemption (Dwarf), quest 4 of 9
+        [1778] = { level = 12, minLevel = 12, xp = { value = 230, status = "reported" } }, -- Redemption (Dwarf), quest 5 of 9
+        [1779] = { level = 12, minLevel = 12, xp = { value = 0, status = "reported" } }, -- Redemption (Dwarf), quest 6 of 9
+        [1783] = { level = 12, minLevel = 12, xp = { value = 675, status = "reported" } }, -- Redemption (Dwarf), quest 7 of 9
+        [1784] = { level = 12, minLevel = 12, xp = { value = 675, status = "reported" } }, -- Redemption (Dwarf), quest 8 of 9
+        [1785] = { level = 12, minLevel = 12, xp = { value = 1150, status = "reported" } }, -- Redemption (Dwarf), quest 9 of 9
+        [94427] = { level = 12, minLevel = 12, xp = { value = 230, status = "reported" } }, -- Redemption (Undead), quest 1 of 7
+        [94434] = { level = 12, minLevel = 12, xp = { value = 900, status = "reported" } }, -- Redemption (Undead), quest 2 of 7
+        [94435] = { level = 12, minLevel = 12, xp = { value = 230, status = "reported" } }, -- Redemption (Undead), quest 3 of 7
+        [94436] = { level = 12, minLevel = 12, xp = { value = 90, status = "reported" } }, -- Redemption (Undead), quest 4 of 7
+        [94438] = { level = 12, minLevel = 12, xp = { value = 900, status = "reported" } }, -- Redemption (Undead), quest 5 of 7
+        [94440] = { level = 12, minLevel = 12, xp = { value = 675, status = "reported" } }, -- Redemption (Undead), quest 6 of 7
+        [94441] = { level = 12, minLevel = 12, xp = { value = 230, status = "reported" } }, -- Redemption (Undead), quest 7 of 7
     },
 
     -- The quests that give a Warsong Gulch Mark of Honor: 8567 and 8569 for the Alliance,
@@ -285,8 +315,9 @@ local pack = {
         -- Training (section 2.1) is added below, once per faction.
 
         -- The class quests, by race (section 2.3). The race words are what UnitRace should give
-        -- (UNVERIFIED ID02). Redemption: the quests between the first and the last have only
-        -- Classic IDs or none, so they are not here; do them as the game offers them.
+        -- (UNVERIFIED ID02). Redemption: the whole chain of each race, in order
+        -- (missing-data-batch1.md, section 1.4). The place of the last turn-in is the first
+        -- quest's giver, as before.
         -- level proposed:
         { id = "undead-90902", type = "quest", quest = 90902, phase = 2,
             needs = { race = "Scourge" },
@@ -302,11 +333,39 @@ local pack = {
                 { point = "giver", zone = "Stormwind City", x = 50.5, y = 47.5, status = "reported",
                     place = "Cathedral of Light", npc = "Duthorian Rall" },
             } },
-        { id = "human-redemption", type = "train", phase = 12, spells = { "Redemption" }, xp = { status = "unknown" },
+        { id = "human-1642", type = "quest", quest = 1642, phase = 12,
             needs = { race = "Human" },
             after = { "human-1641" },
-            note = "Finish The Tome of Divinity: it teaches Redemption. Do not abandon any quest "
-                .. "of this chain: it cannot be picked up again (reported).",
+            note = "Redemption chain, quest 2 of 9" },
+        { id = "human-1643", type = "quest", quest = 1643, phase = 12,
+            needs = { race = "Human" },
+            after = { "human-1642" },
+            note = "Redemption chain, quest 3 of 9" },
+        { id = "human-1644", type = "quest", quest = 1644, phase = 12,
+            needs = { race = "Human" },
+            after = { "human-1643" },
+            note = "Redemption chain, quest 4 of 9" },
+        { id = "human-1780", type = "quest", quest = 1780, phase = 12,
+            needs = { race = "Human" },
+            after = { "human-1644" },
+            note = "Redemption chain, quest 5 of 9" },
+        { id = "human-1781", type = "quest", quest = 1781, phase = 12,
+            needs = { race = "Human" },
+            after = { "human-1780" },
+            note = "Redemption chain, quest 6 of 9" },
+        { id = "human-1786", type = "quest", quest = 1786, phase = 12,
+            needs = { race = "Human" },
+            after = { "human-1781" },
+            note = "Redemption chain, quest 7 of 9" },
+        { id = "human-1787", type = "quest", quest = 1787, phase = 12,
+            needs = { race = "Human" },
+            after = { "human-1786" },
+            note = "Redemption chain, quest 8 of 9" },
+        { id = "human-1788", type = "quest", quest = 1788, phase = 12,
+            needs = { race = "Human" },
+            after = { "human-1787" },
+            note = "Redemption chain, quest 9 of 9 (teaches Redemption). Do not abandon any "
+                .. "quest of this chain: it cannot be picked up again (reported).",
             location = {
                 { point = "turnin", zone = "Stormwind City", x = 50.5, y = 47.5, status = "reported",
                     place = "Cathedral of Light", npc = "Duthorian Rall" },
@@ -318,10 +377,38 @@ local pack = {
                 { point = "giver", zone = "Ironforge", x = 27.6, y = 12.2, status = "reported",
                     place = "Mystic Ward", npc = "Tiza Battleforge" },
             } },
-        { id = "dwarf-1785", type = "quest", quest = 1785, phase = 12,
+        { id = "dwarf-1646", type = "quest", quest = 1646, phase = 12,
             needs = { race = "Dwarf" },
             after = { "dwarf-1645" },
-            note = "The Tome of Divinity, last quest (teaches Redemption). Do not abandon any "
+            note = "Redemption chain, quest 2 of 9" },
+        { id = "dwarf-1647", type = "quest", quest = 1647, phase = 12,
+            needs = { race = "Dwarf" },
+            after = { "dwarf-1646" },
+            note = "Redemption chain, quest 3 of 9" },
+        { id = "dwarf-1648", type = "quest", quest = 1648, phase = 12,
+            needs = { race = "Dwarf" },
+            after = { "dwarf-1647" },
+            note = "Redemption chain, quest 4 of 9" },
+        { id = "dwarf-1778", type = "quest", quest = 1778, phase = 12,
+            needs = { race = "Dwarf" },
+            after = { "dwarf-1648" },
+            note = "Redemption chain, quest 5 of 9" },
+        { id = "dwarf-1779", type = "quest", quest = 1779, phase = 12,
+            needs = { race = "Dwarf" },
+            after = { "dwarf-1778" },
+            note = "Redemption chain, quest 6 of 9" },
+        { id = "dwarf-1783", type = "quest", quest = 1783, phase = 12,
+            needs = { race = "Dwarf" },
+            after = { "dwarf-1779" },
+            note = "Redemption chain, quest 7 of 9" },
+        { id = "dwarf-1784", type = "quest", quest = 1784, phase = 12,
+            needs = { race = "Dwarf" },
+            after = { "dwarf-1783" },
+            note = "Redemption chain, quest 8 of 9" },
+        { id = "dwarf-1785", type = "quest", quest = 1785, phase = 12,
+            needs = { race = "Dwarf" },
+            after = { "dwarf-1784" },
+            note = "Redemption chain, quest 9 of 9 (teaches Redemption). Do not abandon any "
                 .. "quest of this chain: it cannot be picked up again (reported).",
             location = {
                 { point = "turnin", zone = "Ironforge", x = 27.6, y = 12.2, status = "reported",
@@ -334,11 +421,31 @@ local pack = {
                 { point = "giver", zone = "Tirisfal Glades", x = 22.1, y = 44.7, status = "reported",
                     place = "Bandarion Keep, upstairs", npc = "Danitha Morr" },
             } },
-        { id = "undead-redemption", type = "train", phase = 12, spells = { "Redemption" }, xp = { status = "unknown" },
+        { id = "undead-94434", type = "quest", quest = 94434, phase = 12,
             needs = { race = "Scourge" },
             after = { "undead-94427" },
-            note = "Finish A Lesson in Divinity: it teaches Redemption. Do not abandon any quest "
-                .. "of this chain: it cannot be picked up again (reported).",
+            note = "Redemption chain, quest 2 of 7" },
+        { id = "undead-94435", type = "quest", quest = 94435, phase = 12,
+            needs = { race = "Scourge" },
+            after = { "undead-94434" },
+            note = "Redemption chain, quest 3 of 7" },
+        { id = "undead-94436", type = "quest", quest = 94436, phase = 12,
+            needs = { race = "Scourge" },
+            after = { "undead-94435" },
+            note = "Redemption chain, quest 4 of 7" },
+        { id = "undead-94438", type = "quest", quest = 94438, phase = 12,
+            needs = { race = "Scourge" },
+            after = { "undead-94436" },
+            note = "Redemption chain, quest 5 of 7" },
+        { id = "undead-94440", type = "quest", quest = 94440, phase = 12,
+            needs = { race = "Scourge" },
+            after = { "undead-94438" },
+            note = "Redemption chain, quest 6 of 7" },
+        { id = "undead-94441", type = "quest", quest = 94441, phase = 12,
+            needs = { race = "Scourge" },
+            after = { "undead-94440" },
+            note = "Redemption chain, quest 7 of 7 (teaches Redemption). Do not abandon any "
+                .. "quest of this chain: it cannot be picked up again (reported).",
             location = {
                 { point = "turnin", zone = "Tirisfal Glades", x = 22.1, y = 44.7, status = "reported",
                     place = "Bandarion Keep, upstairs", npc = "Danitha Morr" },
@@ -874,13 +981,10 @@ local pack = {
                 { point = "turnin", zone = "Thunder Bluff", x = 71, y = 34, status = "baseline",
                     place = "Elder Rise", npc = "Bashana Runetotem" },
             } },
-        { id = "silverpine-1098", type = "quest", quest = 1098, phase = 18,
-            needs = { faction = "Horde", carry = true, set = "flag" },
-            note = "Deathstalkers in Shadowfang",
-            location = {
-                { point = "giver", zone = "Silverpine Forest", status = "reported",
-                    place = "The Sepulcher", npc = "High Executor Hadrec" },
-            } },
+        -- Deathstalkers in Shadowfang (1098, Bronzed Shoulderguards) has no step: at 5,350 XP
+        -- (CONFLICTING with 2,000) it does not fit in level 18 with Arugal Must Die and
+        -- Blackfathom Villainy: 8,850 + 7,850 + 5,350 = 22,050 of 19,400. The Gear tab shows
+        -- the cost. If it is measured at 2,000, the three fit again (18,700).
         { id = "bfd-1198", type = "quest", quest = 1198, phase = 18,
             needs = { faction = "Alliance", carry = true },
             note = "In Search of Thaelrid",
@@ -896,61 +1000,11 @@ local pack = {
                 { point = "turnin", zone = "Darnassus", x = 56.2, y = 24.4, status = "reported",
                     npc = "Dawnwatcher Selgorm" },
             } },
-        { id = "ashenvale-991", type = "quest", quest = 991, phase = 18, -- level proposed
-            needs = { faction = "Alliance", set = "damage" },
-            note = "Raene's Cleansing, quest 1 of 11",
-            location = {
-                { point = "giver", zone = "Ashenvale", status = "reported",
-                    place = "Astranaar", npc = "Raene Wolfrunner" },
-            } },
-        { id = "ashenvale-1023", type = "quest", quest = 1023, phase = 18, -- level proposed
-            needs = { faction = "Alliance", set = "damage" },
-            after = { "ashenvale-991" },
-            note = "Raene's Cleansing, quest 2 of 11" },
-        { id = "ashenvale-1024", type = "quest", quest = 1024, phase = 18, -- level proposed
-            needs = { faction = "Alliance", set = "damage" },
-            after = { "ashenvale-1023" },
-            note = "Raene's Cleansing, quest 3 of 11" },
-        { id = "ashenvale-1026", type = "quest", quest = 1026, phase = 18, -- level proposed
-            needs = { faction = "Alliance", set = "damage" },
-            after = { "ashenvale-1024" },
-            note = "Raene's Cleansing, quest 4 of 11" },
-        { id = "ashenvale-1027", type = "quest", quest = 1027, phase = 18, -- level proposed
-            needs = { faction = "Alliance", set = "damage" },
-            after = { "ashenvale-1026" },
-            note = "Raene's Cleansing, quest 5 of 11" },
-        { id = "ashenvale-1028", type = "quest", quest = 1028, phase = 18, -- level proposed
-            needs = { faction = "Alliance", set = "damage" },
-            after = { "ashenvale-1027" },
-            note = "Raene's Cleansing, quest 6 of 11" },
-        { id = "ashenvale-1055", type = "quest", quest = 1055, phase = 18, -- level proposed
-            needs = { faction = "Alliance", set = "damage" },
-            after = { "ashenvale-1028" },
-            note = "Raene's Cleansing, quest 7 of 11" },
-        { id = "ashenvale-1029", type = "quest", quest = 1029, phase = 18, -- level proposed
-            needs = { faction = "Alliance", set = "damage" },
-            after = { "ashenvale-1055" },
-            note = "Raene's Cleansing, quest 8 of 11" },
-        { id = "ashenvale-1030", type = "quest", quest = 1030, phase = 18, -- level proposed
-            needs = { faction = "Alliance", set = "damage" },
-            after = { "ashenvale-1029" },
-            note = "Raene's Cleansing, quest 9 of 11" },
-        { id = "ashenvale-1045", type = "quest", quest = 1045, phase = 18, -- level proposed
-            needs = { faction = "Alliance", set = "damage" },
-            after = { "ashenvale-1030" },
-            note = "Raene's Cleansing, quest 10 of 11" },
-        { id = "ashenvale-1046", type = "quest", quest = 1046, phase = 18,
-            needs = { faction = "Alliance", set = "damage" },
-            after = { "ashenvale-1045" },
-            note = "Raene's Cleansing, quest 11 of 11",
-            location = {
-                { point = "giver", zone = "Ashenvale", status = "reported",
-                    place = "Astranaar", npc = "Raene Wolfrunner" },
-                { point = "turnin", zone = "Ashenvale", status = "reported",
-                    place = "Astranaar", npc = "Raene Wolfrunner" },
-            } },
+        -- Raene's Cleansing (Glacial Stone) has no steps: its eleven quests need level 18 and
+        -- give 17,385 XP (missing-data-batch1.md, section 1.2), so they cannot share level 18
+        -- with Blackfathom Villainy (7,850). The Gear tab shows the cost.
         { id = "level-19", type = "level", level = 19, phase = 18,
-            after = { "silverpine-1014", "bfd-6561", "silverpine-1098", "bfd-1200", "ashenvale-1046" } },
+            after = { "silverpine-1014", "bfd-6561", "bfd-1200" } },
 
         -- Left for the target level: the ones that need 19 to equip. Battle of Hillsbrad (550,
         -- Runic Darkblade) must be turned in at 19, so it has no steps (Florin, 28 December
