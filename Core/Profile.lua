@@ -213,6 +213,7 @@ ns.XPGuard.OnEnterWorld(function()
         ns.charDB.noPackNoticed = nil
     elseif not ns.Packs.GetBest() and not ns.charDB.noPackNoticed then
         ns.charDB.noPackNoticed = true
-        print(L.NO_PACK_NOTICE)
+        -- Without a pack nothing brings a target, and without one the warning only previews.
+        print(L.NO_PACK_NOTICE .. (ns.XPGuard.GetSettings().target and "" or L.NO_PACK_NOTICE_TARGET))
     end
 end)

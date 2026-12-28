@@ -274,6 +274,9 @@ ns.L = {
     SETUP_FINISHED = "x9s: setup is finished. Change any answer here later.",
     NO_PACK_NOTICE = "x9s: no plan fits this character, so the addon runs as the XP guard only. The guard and the "
         .. "turn-in warning work as usual; /x9 packs shows the plans and what the addon reads for this character.",
+    -- After the line above, while no target level is set
+    NO_PACK_NOTICE_TARGET = " No target level is set yet, so turn-ins are only previewed, not held or blocked: "
+        .. "set yours with /x9 target <level>.",
     SETUP_NO_PACK = "No pack matches this character, so there is nothing to set up here: the guard, the XP log "
         .. "and the turn-in warning work without one, and /x9 target <level> sets your target level.",
     CHOICE_YES = "Yes",
