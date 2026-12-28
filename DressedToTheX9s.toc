@@ -55,6 +55,7 @@ UI\Marks.lua
 UI\BugReport.lua
 UI\Settings.lua
 Packs\Common.lua
+Packs\Horde_Hunter_19_Tauren_Troll.lua
 Packs\Horde_Hunter_19.lua
 Packs\Warrior_19.lua
 Packs\Paladin_19.lua
@@ -64,6 +65,7 @@ Packs\Shaman_19.lua
 Packs\Mage_19.lua
 Packs\Warlock_19.lua
 Packs\Druid_19.lua
+Packs\Alliance_Hunter_19.lua
 #@do-not-package@
 Packs\Dev_Test.lua
 Packs\Template.lua

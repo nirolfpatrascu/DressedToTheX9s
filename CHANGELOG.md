@@ -45,6 +45,7 @@
 - Mage 19 (Horde and Alliance): a pack from research with five sets, Frost, Fire and Arcane damage, Utility and Flag carrying. Crafted cloth for each school, training per faction.
 - Warlock 19 (Horde and Alliance): a pack from research with two sets, Shadow damage and Utility. The Voidwalker quests by race, crafted Shadow cloth, and a warning that refilling Soul Shards at 19 is an XP risk.
 - Druid 19 (Horde and Alliance): a pack from research with three roles, Healer (Restoration), Damage (Balance) and Damage (Bear), and flag carrying in each. Bear Form by race, Aquatic Form and its relic, crafted leather and cloth.
+- Hunter 19 (Alliance) and Hunter 19 (Tauren and Troll): two packs from research, with the pet quests by race. The Alliance plan takes Cultist's Armguards (13,550 XP at 18) and lists the Night Watch quiver as optional without steps (6,000 XP and 64 kills). A Tauren or Troll is offered the new plan first and can still choose Hunter 19 (Horde).
 
 ## 0.1.0
 
