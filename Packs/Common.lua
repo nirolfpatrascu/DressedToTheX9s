@@ -204,6 +204,8 @@ ns.RegisterCommon({
         [92401] = { minLevel = 15, xp = { status = "unknown" } }, -- A Frightened Request
         [1013] = { minLevel = 16, dungeon = "SFK", xp = { status = "unknown" } }, -- The Book of Ur
         [981] = { minLevel = 13, xp = { status = "unknown" } }, -- The Tower of Althalaxx, the last quest
+        -- Allegiance to the Old Gods, part 2 (warlock file, section 5): no minimum level, no XP
+        [6565] = { level = 26, xp = { status = "unknown" } },
     },
 
     -- Warsong Gulch reputation items: the Warsong Outriders (batch2, section 2; vendor
@@ -452,6 +454,23 @@ ns.RegisterCommon({
             status = "confirmed" }, -- Wisdom's Leather Boots
         { id = 252442, slot = "FEET", source = { type = "craft", profession = "Leatherworking" },
             status = "reported" }, -- Totemic Leather Boots
+
+        -- Added from mage-19-pack-data.md, section 4, on 28 December 2026: gear that other
+        -- classes' research files name too. Files that differ on a label: the lower one.
+        -- ID and quest: warlock-19 (the mage file has the name only)
+        { id = 17695, slot = "SHOULDER", source = { type = "quest", quest = 6565 },
+            needs = { faction = "Horde" }, status = "reported" }, -- Chestnut Mantle
+        -- Base ID: warlock-19. The suffix is random
+        { id = 14179, slot = "BACK", source = { type = "world" }, status = "reported" }, -- Watcher's Cape
+        -- Its dungeon: druid-19
+        { id = 6226, slot = "CHEST", source = { type = "dungeon", dungeon = "SFK" },
+            status = "reported" }, -- Bloody Apron
+        { id = 9768, slot = "WRIST", source = { type = "world" },
+            status = "reported" }, -- Greenweave Bracers (random suffix)
+        { id = 286979, slot = "HANDS", source = { type = "world" }, status = "reported" }, -- Rotmender's Gloves
+        { id = 12987, slot = "LEGS", source = { type = "world" }, status = "reported" }, -- Darkweave Breeches
+        { id = 5201, slot = "MAINHAND", source = { type = "dungeon", dungeon = "DM" },
+            status = "reported" }, -- Emberstone Staff
     },
 
     -- Enchants by spell ID ([Mocha], REPORTED). Whether each applies to level 19 gear

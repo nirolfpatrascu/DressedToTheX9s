@@ -42,6 +42,7 @@
 - Rogue 19 (Horde and Alliance): a pack from research for every rogue race, with max damage, utility and flag carrying sets. The level 10 class quests have no steps, because their reward is in no set. Not checked in game.
 - Priest 19 (Horde and Alliance): a pack from research, for every race, with two roles: Healer (max healing, utility) and Damage (Shadow). The level 10 quest for the racial spell by race, training per faction, crafted cloth. The XP of the class quests is not known yet, so the ledger does not show it.
 - Shaman 19 (Horde and Alliance): a pack from research with three roles, Damage (Elemental), Damage (Enhancement) and Healer (Restoration), and flag carrying in each. The totem quests by race, training per faction, crafted leather.
+- Mage 19 (Horde and Alliance): a pack from research with five sets, Frost, Fire and Arcane damage, Utility and Flag carrying. Crafted cloth for each school, training per faction.
 
 ## 0.1.0
 
