@@ -462,9 +462,13 @@ end
 
 -- At login, while setup is not finished and a pack matches: the main window
 -- on this tab, once per session. After "Finish setup" it does not open by
--- itself again.
+-- itself again. A plan already in use gets the where you left off card
+-- instead, which asks to finish setup (with the card switched off: this tab).
 local function AutoOpen()
     if autoOpened or ns.Profile.Get().done or #ns.Packs.GetMatching() == 0 then
+        return
+    end
+    if ns.Session.IsCardOn() and ns.Session.IsPlanInUse() then
         return
     end
     autoOpened = true

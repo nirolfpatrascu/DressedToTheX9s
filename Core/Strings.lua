@@ -729,6 +729,7 @@ ns.L = {
     SESSION_NEXT = "Next:",
     SESSION_STEP = "%d. %s",
     SESSION_NOTHING_OPEN = "No step is open in the route.",
+    SESSION_SETUP_OPEN = "Setup is not finished: check your answers on the Setup tab and press Finish setup.",
     SESSION_NO_PLAN = "No plan is set up on this character.",
     SESSION_ON = "The where you left off card shows after each login.",
     SESSION_OFF = "The where you left off card no longer shows at login. /x9 last still opens it.",

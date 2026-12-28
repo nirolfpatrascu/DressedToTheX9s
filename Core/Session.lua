@@ -103,18 +103,31 @@ local function Note()
     end
 end
 
+-- Whether the character plays the active plan although "Finish setup" was never
+-- pressed (the addon picks a plan at the first login, so its steps count from
+-- then on): a session before this one was on this plan, and a step is done.
+function Session.IsPlanInUse()
+    local pack = ns.Packs.GetActive()
+    local saved = GetSaved()
+    local previous = saved and saved.previous
+    return pack ~= nil and previous ~= nil and previous.pack == pack.id and CountDone() > 0
+end
+
 -- What the card says:
 --   previous  nil, or { at, done (steps done in that session), startLevel,
 --             level, samePlan }
 --   freeGoal  the level to reach freely, when the route has no steps yet
 --   next      up to three steps: the current one, the others available, the
 --             upcoming ones
---   hasPlan   a pack is active and setup is finished
+--   hasPlan   a pack is active, and setup is finished or the plan is in use
+--   setupOpen the plan is in use, but "Finish setup" was never pressed
 function Session.GetSummary()
     local summary = { next = {} }
     local pack = ns.Packs.GetActive()
     local profile = ns.Profile.Get()
-    summary.hasPlan = pack ~= nil and profile ~= nil and profile.done == true
+    local finished = profile ~= nil and profile.done == true
+    summary.hasPlan = pack ~= nil and (finished or Session.IsPlanInUse())
+    summary.setupOpen = summary.hasPlan and not finished
     local saved = GetSaved()
     local previous = saved and saved.previous
     if previous and previous.at then

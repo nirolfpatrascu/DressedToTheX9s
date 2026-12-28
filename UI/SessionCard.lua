@@ -1,8 +1,9 @@
 -- The "where you left off" card: after a login (not a reload), what the last
 -- session did and the next three steps of the plan. Core\Session.lua keeps
 -- the numbers. It is information only: it holds nothing back and confirms
--- nothing. It opens left of the guard display and sits in the LOW strata: the
--- guard display, the compact strip (both MEDIUM) and the warnings are drawn
+-- nothing. While "Finish setup" was not pressed, a plan in use still gets the
+-- card, with a line that says so. It opens left of the guard display and sits
+-- in the LOW strata: the guard display, the compact strip (both MEDIUM) and the warnings are drawn
 -- over it wherever they or the card are dragged, so it never covers them. It
 -- is never shown or hidden in a fight: a login into a fight shows it when the
 -- fight ends. /x9 last shows it again.
@@ -79,6 +80,9 @@ function SessionCard.GetLines()
         for index, step in ipairs(summary.next) do
             table.insert(lines, L.SESSION_STEP:format(index, ns.Undo.Short(ns.Route.GetStepText(step), SIZES.sessionStepBytes)))
         end
+    end
+    if summary.setupOpen then
+        table.insert(lines, L.SESSION_SETUP_OPEN)
     end
     return lines
 end
