@@ -51,7 +51,7 @@ The same settings are on the addon's page under Options, AddOns.
 
 ## Packs
 
-The pack schema is in `docs/PACK-SCHEMA.md`. A pack is one Lua file under `Packs\` that calls `ns.RegisterPack`. A faulty pack is refused at load with one chat line per fault, and the guard keeps working. The Hunter 19 (Horde) pack and the Warrior 19, Paladin 19, Rogue 19, Priest 19, Shaman 19, Mage 19 and Warlock 19 packs (Horde and Alliance) are research data that has not been checked in game yet: run `/x9 packcheck` before trusting it.
+The pack schema is in `docs/PACK-SCHEMA.md`. A pack is one Lua file under `Packs\` that calls `ns.RegisterPack`. A faulty pack is refused at load with one chat line per fault, and the guard keeps working. The Hunter 19 (Horde) pack and the Warrior 19, Paladin 19, Rogue 19, Priest 19, Shaman 19, Mage 19, Warlock 19 and Druid 19 packs (Horde and Alliance) are research data that has not been checked in game yet: run `/x9 packcheck` before trusting it.
 
 ## Licence
 

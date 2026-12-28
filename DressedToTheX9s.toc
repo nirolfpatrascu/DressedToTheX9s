@@ -63,6 +63,7 @@ Packs\Priest_19.lua
 Packs\Shaman_19.lua
 Packs\Mage_19.lua
 Packs\Warlock_19.lua
+Packs\Druid_19.lua
 #@do-not-package@
 Packs\Dev_Test.lua
 Packs\Template.lua
