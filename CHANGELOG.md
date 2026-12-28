@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Release preparation (files only, nothing published): `.pkgmeta` uses `CHANGELOG.md` as the changelog, the workflow no longer passes a game flag (the packager reads the TOC's interface number), and `docs/RELEASE.md` and `docs/CURSEFORGE.md` hold the steps and a draft description.
 - Packs: an item can name another enchant for some sets (`enchantFor`), so a role sees its own; a step's `needs.set` can be a list of sets; a set can be a switch only (`switch`, with `needs`), left out of the Gear tab, the twink card and the celebrations, and hidden in Setup while its needs fail. The Priest 19 pack's Shadow role shows its own neck, wrist and glove enchants (the warlock research's IDs, a proposal). The Hunter 19 (Horde) pack's "Held quests" is such a switch, shown only with a carry.
 - A dungeon's carry note ("A helper at level 34 or higher keeps your kill XP at zero") shows under the tracker's note and in the Route tab's tooltip.
 - Fixed: the chat line that says a quest gave another XP than planned was missing for a quest with two steps (a planned one and a held one).

@@ -1,9 +1,13 @@
+# Packages the addon and uploads it when a version tag is pushed.
+# Nothing runs until the repository exists on GitHub, the secret CF_API_KEY is
+# set and the TOC has the CurseForge project ID: see docs/RELEASE.md.
+# Checked against the packager's README and wiki on 28 December 2026.
 name: Release
 
 on:
   push:
     tags:
-      - "v*"
+      - "v*" # annotated tags: git tag -a v0.1.0 -m "0.1.0"
 
 permissions:
   contents: write
@@ -12,15 +16,21 @@ jobs:
   release:
     runs-on: ubuntu-latest
     env:
+      # The packager's wiki names CF_API_KEY and GITHUB_OAUTH, its README
+      # CF_API_TOKEN and GH_API_TOKEN (CONFLICTING, 28 December 2026). Both
+      # are set from the same secrets, so either reading works.
       CF_API_KEY: ${{ secrets.CF_API_KEY }}
+      CF_API_TOKEN: ${{ secrets.CF_API_KEY }}
       GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
+      GH_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - name: Check out the repository
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 0 # the whole history, for the version from the tag
 
+      # No -g option: the packager reads the game version from the TOC's
+      # "## Interface: 16001" line. Its README documents no "forever" value
+      # for -g (28 December 2026).
       - name: Package and release
         uses: BigWigsMods/packager@v2
-        with:
-          args: -g forever

@@ -1,4 +1,12 @@
+# For the BigWigs packager (https://github.com/BigWigsMods/packager).
+# Read against its README and wiki on 28 December 2026: read them again at
+# release time (docs/RELEASE.md).
 package-as: DressedToTheX9s
+
+# The changelog shown on CurseForge is this file, not the commit list.
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
 
 ignore:
   - README.md
@@ -9,3 +17,5 @@ ignore:
   - tools
   - Packs/Dev_Test.lua
   - Packs/Template.lua
+  - "*.zip"
+  - "*.xlsx"
