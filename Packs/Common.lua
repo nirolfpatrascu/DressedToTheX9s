@@ -325,6 +325,94 @@ ns.RegisterCommon({
         [6083] = { level = 10, minLevel = 10, xp = { value = 850, status = "reported" } }, -- Taming the Beast
         [6082] = { level = 10, minLevel = 10, xp = { value = 850, status = "reported" } }, -- Taming the Beast
         [6081] = { level = 10, minLevel = 10, xp = { value = 420, status = "reported" } }, -- Training the Beast
+
+        -- Durotar, levels 1 to 12: hunter-19-orc-route-1-to-12.md, section 4. Moved here from the
+        -- Orc hunter pack on 28 December 2026, unchanged, for the Troll route of the other
+        -- Horde hunter pack (hunter-19-tauren-troll-route-1-to-12.md: a Troll plays the Orc route)
+        -- Your Place in the World
+        [4641] = { level = 1, minLevel = 1, xp = { value = 40, status = "reported" } },
+        [787] = { level = 1, minLevel = 1, xp = { value = 40, status = "reported" } }, -- The New Horde
+        [788] = { level = 2, minLevel = 1, xp = { value = 170, status = "reported" } }, -- Cutting Teeth
+        [97279] = { level = 2, minLevel = 1, xp = { value = 170, status = "measured" } }, -- Wayward Weapons
+        -- Sting of the Scorpid
+        [789] = { level = 3, minLevel = 1, xp = { value = 250, status = "reported" } },
+        -- Galgar's Cactus Apple Surprise
+        [4402] = { level = 3, minLevel = 1, xp = { value = 380, status = "reported" } },
+        [6394] = { level = 4, minLevel = 3, xp = { value = 450, status = "reported" } }, -- Thazz'ril's Pick
+        [5441] = { level = 4, minLevel = 3, xp = { value = 450, status = "reported" } }, -- Lazy Peons
+        [792] = { level = 4, minLevel = 2, xp = { value = 450, status = "reported" } }, -- Vile Familiars
+        [790] = { level = 5, minLevel = 1, xp = { value = 450, status = "reported" } }, -- Sarkoth
+        [804] = { level = 5, minLevel = 1, xp = { value = 110, status = "reported" } }, -- Sarkoth (report)
+        -- Burning Blade Medallion
+        [794] = { level = 5, minLevel = 1, xp = { value = 675, status = "reported" } },
+        -- Report to Sen'jin Village
+        [805] = { level = 5, minLevel = 1, xp = { value = 230, status = "reported" } },
+        [2161] = { level = 5, minLevel = 1, xp = { value = 110, status = "reported" } }, -- A Peon's Burden
+        -- Legging It
+        [96821] = { level = 6, minLevel = 1, xp = { value = 550, low = 410, status = "conflicting" } },
+        -- This Fruit Could Bite Back
+        [96825] = { level = 6, minLevel = 3, xp = { value = 550, low = 410, status = "conflicting" } },
+        -- For Honor
+        [96822] = { level = 7, minLevel = 3, xp = { value = 480, low = 410, status = "conflicting" } },
+        [823] = { level = 7, minLevel = 4, xp = { value = 320, status = "reported" } }, -- Report to Orgnil
+        -- The Admiral's Orders
+        [830] = { level = 7, minLevel = 1, xp = { value = 625, status = "reported" } },
+        -- The Admiral's Orders
+        [831] = { level = 7, minLevel = 1, xp = { value = 625, status = "reported" } },
+        [791] = { level = 7, minLevel = 4, xp = { value = 625, status = "reported" } }, -- Carry Your Weight
+        [818] = { level = 7, minLevel = 5, xp = { value = 625, status = "reported" } }, -- A Solvent Spirit
+        -- Vanquish the Betrayers
+        [784] = { level = 7, minLevel = 3, xp = { value = 625, status = "reported" } },
+        [96876] = { level = 8, minLevel = 5, xp = { value = 875, status = "reported" } }, -- Ukor's Lost Pack
+        [815] = { level = 8, minLevel = 6, xp = { value = 700, status = "reported" } }, -- Break a Few Eggs
+        -- From The Wreckage....
+        [825] = { level = 8, minLevel = 3, xp = { value = 700, status = "reported" } },
+        [817] = { level = 8, minLevel = 5, xp = { value = 700, status = "reported" } }, -- Practical Prey
+        -- A Pain in the Neck
+        [96873] = { level = 8, minLevel = 5, xp = { value = 525, status = "reported" } },
+        -- Thwarting Kolkar Aggression
+        [786] = { level = 8, minLevel = 5, xp = { value = 700, status = "reported" } },
+        -- Lost in the Shadows
+        [99123] = { level = 8, minLevel = 4, xp = { value = 700, status = "reported" } },
+        [99049] = { level = 9, minLevel = 8, xp = { value = 390, status = "reported" } }, -- Threat from Below
+        -- A Missing Hand
+        [99048] = { level = 9, minLevel = 8, xp = { value = 90, low = 80, status = "conflicting" } },
+        [812] = { level = 9, minLevel = 7, xp = { value = 975, status = "reported" } }, -- Need for a Cure
+        [808] = { level = 9, minLevel = 4, xp = { value = 775, status = "reported" } }, -- Minshina's Skull
+        [834] = { level = 9, minLevel = 7, xp = { value = 775, status = "reported" } }, -- Winds in the Desert
+        -- Bloodtalon Matriarch
+        [97223] = { level = 9, minLevel = 5, xp = { value = 775, low = 700, status = "conflicting" } },
+        -- Forgotten Loa Idols
+        [97225] = { level = 9, minLevel = 4, xp = { value = 775, status = "reported" } },
+        [826] = { level = 10, minLevel = 4, xp = { value = 850, status = "reported" } }, -- Zalazane
+        -- This Is Spinal Axe
+        [96874] = { level = 10, minLevel = 6, xp = { value = 850, status = "reported" } },
+        [837] = { level = 10, minLevel = 6, xp = { value = 625, status = "reported" } }, -- Encroachment
+        -- Beasts of Thunder Ridge
+        [96875] = { level = 10, minLevel = 6, xp = { value = 850, status = "reported" } },
+        -- Stormy Potential
+        [97282] = { level = 10, minLevel = 6, xp = { value = 875, low = 850, status = "conflicting" } },
+        -- Lost But Not Forgotten
+        [816] = { level = 11, minLevel = 8, xp = { value = 875, status = "reported" } },
+        [835] = { level = 11, minLevel = 7, xp = { value = 875, status = "reported" } }, -- Securing the Lines
+        -- Threat from Below
+        [99051] = { level = 11, minLevel = 8, xp = { value = 875, status = "reported" } },
+        -- Threat from Below
+        [99052] = { level = 11, minLevel = 8, xp = { value = 1100, low = 900, status = "conflicting" } },
+        -- A Simmering Storm
+        [97281] = { level = 11, minLevel = 7, xp = { value = 875, status = "reported" } },
+        -- Crossroads Conscription
+        [842] = { level = 12, minLevel = 10, xp = { value = 900, status = "reported" } },
+        [96877] = { level = 12, minLevel = 6, xp = { value = 1150, status = "reported" } }, -- Halikor's Hoof
+        [829] = { level = 12, minLevel = 4, xp = { value = 460, status = "reported" } }, -- Neeru Fireblade
+        [832] = { level = 12, minLevel = 4, xp = { value = 675, status = "reported" } }, -- Burning Shadows
+        [828] = { level = 12, minLevel = 4, xp = { value = 90, status = "reported" } }, -- Margoz
+        -- Conscript of the Horde
+        [840] = { level = 12, minLevel = 10, xp = { value = 460, status = "reported" } },
+        [827] = { level = 12, minLevel = 4, xp = { value = 900, status = "reported" } }, -- Skull Rock
+        [806] = { level = 12, minLevel = 4, xp = { value = 900, status = "reported" } }, -- Dark Storms
+        [809] = { level = 13, minLevel = 4, xp = { value = 460, status = "reported" } }, -- Ak'Zeloth
+        [924] = { level = 14, minLevel = 9, xp = { value = 1250, status = "reported" } }, -- The Demon Seed
     },
 
     -- Warsong Gulch reputation items: the Warsong Outriders (batch2, section 2; vendor

@@ -185,96 +185,69 @@ local pack = {
         [8225] = "common", -- Brownell's Blue Striped Racer
         [78150] = "common", -- Friend of the Library
 
-        -- Durotar (Orc file, section 4)
-        -- Your Place in the World
-        [4641] = { level = 1, minLevel = 1, xp = { value = 40, status = "reported" } },
-        [787] = { level = 1, minLevel = 1, xp = { value = 40, status = "reported" } }, -- The New Horde
-        [788] = { level = 2, minLevel = 1, xp = { value = 170, status = "reported" } }, -- Cutting Teeth
-        [97279] = { level = 2, minLevel = 1, xp = { value = 170, status = "measured" } }, -- Wayward Weapons
-        -- Sting of the Scorpid
-        [789] = { level = 3, minLevel = 1, xp = { value = 250, status = "reported" } },
-        -- Galgar's Cactus Apple Surprise
-        [4402] = { level = 3, minLevel = 1, xp = { value = 380, status = "reported" } },
-        [6394] = { level = 4, minLevel = 3, xp = { value = 450, status = "reported" } }, -- Thazz'ril's Pick
-        [5441] = { level = 4, minLevel = 3, xp = { value = 450, status = "reported" } }, -- Lazy Peons
-        [792] = { level = 4, minLevel = 2, xp = { value = 450, status = "reported" } }, -- Vile Familiars
-        [790] = { level = 5, minLevel = 1, xp = { value = 450, status = "reported" } }, -- Sarkoth
-        [804] = { level = 5, minLevel = 1, xp = { value = 110, status = "reported" } }, -- Sarkoth (report)
-        -- Burning Blade Medallion
-        [794] = { level = 5, minLevel = 1, xp = { value = 675, status = "reported" } },
-        -- Report to Sen'jin Village
-        [805] = { level = 5, minLevel = 1, xp = { value = 230, status = "reported" } },
-        [2161] = { level = 5, minLevel = 1, xp = { value = 110, status = "reported" } }, -- A Peon's Burden
-        -- Legging It
-        [96821] = { level = 6, minLevel = 1, xp = { value = 550, low = 410, status = "conflicting" } },
-        -- This Fruit Could Bite Back
-        [96825] = { level = 6, minLevel = 3, xp = { value = 550, low = 410, status = "conflicting" } },
-        -- For Honor
-        [96822] = { level = 7, minLevel = 3, xp = { value = 480, low = 410, status = "conflicting" } },
-        [823] = { level = 7, minLevel = 4, xp = { value = 320, status = "reported" } }, -- Report to Orgnil
-        -- The Admiral's Orders
-        [830] = { level = 7, minLevel = 1, xp = { value = 625, status = "reported" } },
-        -- The Admiral's Orders
-        [831] = { level = 7, minLevel = 1, xp = { value = 625, status = "reported" } },
-        [791] = { level = 7, minLevel = 4, xp = { value = 625, status = "reported" } }, -- Carry Your Weight
-        [818] = { level = 7, minLevel = 5, xp = { value = 625, status = "reported" } }, -- A Solvent Spirit
-        -- Vanquish the Betrayers
-        [784] = { level = 7, minLevel = 3, xp = { value = 625, status = "reported" } },
-        [96876] = { level = 8, minLevel = 5, xp = { value = 875, status = "reported" } }, -- Ukor's Lost Pack
-        [815] = { level = 8, minLevel = 6, xp = { value = 700, status = "reported" } }, -- Break a Few Eggs
-        -- From The Wreckage....
-        [825] = { level = 8, minLevel = 3, xp = { value = 700, status = "reported" } },
-        [817] = { level = 8, minLevel = 5, xp = { value = 700, status = "reported" } }, -- Practical Prey
-        -- A Pain in the Neck
-        [96873] = { level = 8, minLevel = 5, xp = { value = 525, status = "reported" } },
-        -- Thwarting Kolkar Aggression
-        [786] = { level = 8, minLevel = 5, xp = { value = 700, status = "reported" } },
-        -- Lost in the Shadows
-        [99123] = { level = 8, minLevel = 4, xp = { value = 700, status = "reported" } },
-        [99049] = { level = 9, minLevel = 8, xp = { value = 390, status = "reported" } }, -- Threat from Below
-        -- A Missing Hand
-        [99048] = { level = 9, minLevel = 8, xp = { value = 90, low = 80, status = "conflicting" } },
-        [812] = { level = 9, minLevel = 7, xp = { value = 975, status = "reported" } }, -- Need for a Cure
-        [808] = { level = 9, minLevel = 4, xp = { value = 775, status = "reported" } }, -- Minshina's Skull
-        [834] = { level = 9, minLevel = 7, xp = { value = 775, status = "reported" } }, -- Winds in the Desert
-        -- Bloodtalon Matriarch
-        [97223] = { level = 9, minLevel = 5, xp = { value = 775, low = 700, status = "conflicting" } },
-        -- Forgotten Loa Idols
-        [97225] = { level = 9, minLevel = 4, xp = { value = 775, status = "reported" } },
-        [826] = { level = 10, minLevel = 4, xp = { value = 850, status = "reported" } }, -- Zalazane
-        -- This Is Spinal Axe
-        [96874] = { level = 10, minLevel = 6, xp = { value = 850, status = "reported" } },
-        [837] = { level = 10, minLevel = 6, xp = { value = 625, status = "reported" } }, -- Encroachment
-        -- Beasts of Thunder Ridge
-        [96875] = { level = 10, minLevel = 6, xp = { value = 850, status = "reported" } },
-        -- Stormy Potential
-        [97282] = { level = 10, minLevel = 6, xp = { value = 875, low = 850, status = "conflicting" } },
+        -- Durotar (Orc file, section 4): common rows
+        [4641] = "common", -- Your Place in the World
+        [787] = "common", -- The New Horde
+        [788] = "common", -- Cutting Teeth
+        [97279] = "common", -- Wayward Weapons
+        [789] = "common", -- Sting of the Scorpid
+        [4402] = "common", -- Galgar's Cactus Apple Surprise
+        [6394] = "common", -- Thazz'ril's Pick
+        [5441] = "common", -- Lazy Peons
+        [792] = "common", -- Vile Familiars
+        [790] = "common", -- Sarkoth
+        [804] = "common", -- Sarkoth (report)
+        [794] = "common", -- Burning Blade Medallion
+        [805] = "common", -- Report to Sen'jin Village
+        [2161] = "common", -- A Peon's Burden
+        [96821] = "common", -- Legging It
+        [96825] = "common", -- This Fruit Could Bite Back
+        [96822] = "common", -- For Honor
+        [823] = "common", -- Report to Orgnil
+        [830] = "common", -- The Admiral's Orders
+        [831] = "common", -- The Admiral's Orders
+        [791] = "common", -- Carry Your Weight
+        [818] = "common", -- A Solvent Spirit
+        [784] = "common", -- Vanquish the Betrayers
+        [96876] = "common", -- Ukor's Lost Pack
+        [815] = "common", -- Break a Few Eggs
+        [825] = "common", -- From The Wreckage....
+        [817] = "common", -- Practical Prey
+        [96873] = "common", -- A Pain in the Neck
+        [786] = "common", -- Thwarting Kolkar Aggression
+        [99123] = "common", -- Lost in the Shadows
+        [99049] = "common", -- Threat from Below
+        [99048] = "common", -- A Missing Hand
+        [812] = "common", -- Need for a Cure
+        [808] = "common", -- Minshina's Skull
+        [834] = "common", -- Winds in the Desert
+        [97223] = "common", -- Bloodtalon Matriarch
+        [97225] = "common", -- Forgotten Loa Idols
+        [826] = "common", -- Zalazane
+        [96874] = "common", -- This Is Spinal Axe
+        [837] = "common", -- Encroachment
+        [96875] = "common", -- Beasts of Thunder Ridge
+        [97282] = "common", -- Stormy Potential
         -- The hunter pet quests ("Taming the Beast", at the hunter trainer at 10), in the order
         -- 6062, 6083, 6082, 6081. Level 10; XP 850, 850, 850 and 420, REPORTED, from
         -- hunter-19-alliance-pack-data.md, section 2.3 ([OOG], game data 1.60.1). Common rows.
         -- Not read in game yet (check C19): the XP log records the real values.
         [6062] = "common", [6083] = "common", [6082] = "common", [6081] = "common",
-        -- Lost But Not Forgotten
-        [816] = { level = 11, minLevel = 8, xp = { value = 875, status = "reported" } },
-        [835] = { level = 11, minLevel = 7, xp = { value = 875, status = "reported" } }, -- Securing the Lines
-        -- Threat from Below
-        [99051] = { level = 11, minLevel = 8, xp = { value = 875, status = "reported" } },
-        -- Threat from Below
-        [99052] = { level = 11, minLevel = 8, xp = { value = 1100, low = 900, status = "conflicting" } },
-        -- A Simmering Storm
-        [97281] = { level = 11, minLevel = 7, xp = { value = 875, status = "reported" } },
-        -- Crossroads Conscription
-        [842] = { level = 12, minLevel = 10, xp = { value = 900, status = "reported" } },
-        [96877] = { level = 12, minLevel = 6, xp = { value = 1150, status = "reported" } }, -- Halikor's Hoof
-        [829] = { level = 12, minLevel = 4, xp = { value = 460, status = "reported" } }, -- Neeru Fireblade
-        [832] = { level = 12, minLevel = 4, xp = { value = 675, status = "reported" } }, -- Burning Shadows
-        [828] = { level = 12, minLevel = 4, xp = { value = 90, status = "reported" } }, -- Margoz
-        -- Conscript of the Horde
-        [840] = { level = 12, minLevel = 10, xp = { value = 460, status = "reported" } },
-        [827] = { level = 12, minLevel = 4, xp = { value = 900, status = "reported" } }, -- Skull Rock
-        [806] = { level = 12, minLevel = 4, xp = { value = 900, status = "reported" } }, -- Dark Storms
-        [809] = { level = 13, minLevel = 4, xp = { value = 460, status = "reported" } }, -- Ak'Zeloth
-        [924] = { level = 14, minLevel = 9, xp = { value = 1250, status = "reported" } }, -- The Demon Seed
+        [816] = "common", -- Lost But Not Forgotten
+        [835] = "common", -- Securing the Lines
+        [99051] = "common", -- Threat from Below
+        [99052] = "common", -- Threat from Below
+        [97281] = "common", -- A Simmering Storm
+        [842] = "common", -- Crossroads Conscription
+        [96877] = "common", -- Halikor's Hoof
+        [829] = "common", -- Neeru Fireblade
+        [832] = "common", -- Burning Shadows
+        [828] = "common", -- Margoz
+        [840] = "common", -- Conscript of the Horde
+        [827] = "common", -- Skull Rock
+        [806] = "common", -- Dark Storms
+        [809] = "common", -- Ak'Zeloth
+        [924] = "common", -- The Demon Seed
 
         -- The Barrens (Barrens file, section 2): common rows
         [6361] = "common", -- A Bundle of Hides
