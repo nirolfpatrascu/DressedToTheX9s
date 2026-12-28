@@ -104,6 +104,11 @@ local pack = {
             enchant = { id = 25080, common = true } }, -- Red Whelp Gloves; tier proposed
         { id = 6586, common = true, sets = { "flag" }, tier = "want",
             enchant = { id = 25080, common = true } }, -- Scouting Gloves of Stamina; tier proposed
+        -- Brawler's Leather Gloves, the file's optional utility hands: ID from missing-data-
+        -- batch1.md, section 2. Bind on pickup, Leatherworking 75; the pattern is sold (Redridge,
+        -- the Barrens) and drops in dungeons. No step; tier proposed
+        { id = 252494, common = true, sets = { "utility" }, tier = "optional",
+            enchant = { id = 25080, common = true } },
         -- Waist
         -- Deviate Scale Belt; tier proposed
         { id = 6468, common = true, sets = { "damage", "utility", "flag" }, tier = "must" },
@@ -143,6 +148,12 @@ local pack = {
         -- Protector's Band (A); tier proposed
         { id = 20439, common = true, sets = { "damage", "utility" }, tier = "want" },
         { id = 284715, common = true, sets = { "flag" }, tier = "want" }, -- First Mate Band; tier proposed
+        -- Signet of the Zhevra and Band of the Fist (H), damage picks of one guide: IDs from
+        -- missing-data-batch1.md, section 2. No steps: the Signet drops from a level 21 rare in
+        -- the open world (kill XP), Band of the Fist is from a quest without a known XP (6565).
+        -- After the others, so no pick changes; tier proposed
+        { id = 285330, common = true, sets = { "damage" }, tier = "optional" },
+        { id = 17694, common = true, sets = { "damage" }, tier = "optional" },
         -- Trinket (worn twice)
         -- Greater Insignia of the Alliance; tier proposed
         { id = 274445, common = true, sets = { "damage", "utility", "flag" }, tier = "must" },
@@ -197,6 +208,7 @@ local pack = {
         [914] = "common", [886] = "common", [870] = "common", [877] = "common", [880] = "common",
         [1489] = "common", [1490] = "common",
         [78150] = "common", [8221] = "common", [8225] = "common",
+        [6565] = "common", -- Allegiance to the Old Gods (Band of the Fist): no step, XP unknown
 
         -- The level 10 class quests (section 2.3). Optional: their reward, Blade of Cunning, is in
         -- no set, so they have no steps. No file has an XP. Skyborne have no such quest.
