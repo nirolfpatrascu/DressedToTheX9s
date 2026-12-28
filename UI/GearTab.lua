@@ -117,6 +117,16 @@ local function InitDetail(row, entry)
         text = text .. L.GEAR_XP_COST:format(cost, L["STATUS_" .. string.upper(status or "unknown")] or L.UNKNOWN)
     elseif ns.Gear.GetUnknownCostLevel(item) then
         text = text .. L.GEAR_XP_COST_UNKNOWN:format(ns.Gear.GetUnknownCostLevel(item))
+    else
+        local unplanned, unplannedStatus, atLevel = ns.Gear.GetUnplannedCost(item)
+        if unplanned then
+            local label = L["STATUS_" .. string.upper(unplannedStatus or "unknown")] or L.UNKNOWN
+            if atLevel then
+                text = text .. L.GEAR_XP_COST_UNPLANNED_AT:format(unplanned, atLevel, label)
+            else
+                text = text .. L.GEAR_XP_COST_UNPLANNED:format(unplanned, label)
+            end
+        end
     end
     row:SetLeft(text)
     row:SetRight(ns.Gear.GetEnchantText(item) or "")

@@ -229,6 +229,51 @@ function Gear.GetUnknownCostLevel(item)
     return pack.targetLevel
 end
 
+-- For a quest reward no step of the pack plans: what its quest and the quests
+-- before it (source.chain) give, at the pack's planned values. Returns the
+-- XP, the least trusted status among them, and the target level when the
+-- quest can only be turned in there. nil when a step plans it, or when one
+-- of the values is not known.
+local STATUS_TRUST = { unknown = 1, conflicting = 2, baseline = 3, reported = 4, confirmed = 5, measured = 6 }
+function Gear.GetUnplannedCost(item)
+    local pack = ns.Packs.GetActive()
+    local source = item.source or EMPTY
+    local questID = source.type == "quest" and source.quest
+    if not (pack and questID and pack.quests and pack.quests[questID]) then
+        return nil
+    end
+    for _, step in ipairs(pack.steps or EMPTY) do
+        if step.item == item.id or (step.type == "quest" and step.quest == questID) then
+            return nil
+        end
+    end
+    local total, worst = 0, nil
+    local function Add(id)
+        local quest = pack.quests[id]
+        local value = quest and ns.Packs.PlannedXP(quest.xp)
+        if not value then
+            return false
+        end
+        total = total + value
+        local status = quest.xp.status or "unknown"
+        if not worst or (STATUS_TRUST[status] or 0) < (STATUS_TRUST[worst] or 0) then
+            worst = status
+        end
+        return true
+    end
+    for _, id in ipairs(type(source.chain) == "table" and source.chain or EMPTY) do
+        if not Add(id) then
+            return nil
+        end
+    end
+    if not Add(questID) then
+        return nil
+    end
+    local quest = pack.quests[questID]
+    local atTarget = quest.minLevel and pack.targetLevel and quest.minLevel >= pack.targetLevel
+    return total, worst, atTarget and pack.targetLevel or nil
+end
+
 -- The pack's sets that hold gear: every set but the ones that are only a
 -- switch in Setup.
 function Gear.GetGearSets(pack)

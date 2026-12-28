@@ -204,6 +204,13 @@ function Profile.NeedsHold(needs)
             end
         elseif key == "race" then
             holds = select(2, ns.Packs.GetCharacter()) == value -- nil when unknown: never holds
+        elseif key == "notRace" then
+            -- Every race but the listed ones. Unknown race: never holds.
+            local race = select(2, ns.Packs.GetCharacter())
+            holds = race ~= nil
+            for _, other in ipairs(type(value) == "table" and value or {}) do
+                holds = holds and race ~= other
+            end
         elseif key == "faction" then
             holds = select(3, ns.Packs.GetCharacter()) == value
         elseif key == "spec" then

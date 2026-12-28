@@ -34,6 +34,7 @@ local GOLD = Set({ "some", "plenty" })
 local NEEDS = {
     carry = "boolean", gold = "gold", materials = "boolean", crafter = "string",
     extraTalents = "boolean", set = "set", race = "string", faction = "string", spec = "spec",
+    notRace = "races", -- addition of 28 December 2026 (second): every race but these
 }
 
 -- The needs keys an item can have (addition of 25 December 2026): the
@@ -274,6 +275,12 @@ local function Validate(pack)
                     Optional(Path(sourcePath, "quest"), source.quest, "number")
                     Optional(Path(sourcePath, "dungeon"), source.dungeon, "string")
                     Optional(Path(sourcePath, "profession"), source.profession, "string")
+                    -- Addition of 28 December 2026 (second): the quests before the source quest.
+                    if Optional(Path(sourcePath, "chain"), source.chain, "table") then
+                        for chainIndex, questID in ipairs(source.chain) do
+                            IsType(Path(Path(sourcePath, "chain"), chainIndex), questID, "number")
+                        end
+                    end
                 end
                 local enchant = item.enchant
                 if Optional(Path(path, "enchant"), enchant, "table") then
@@ -469,6 +476,15 @@ local function Validate(pack)
                                 end
                             else
                                 SetID(keyPath, value)
+                            end
+                        elseif kind == "races" then
+                            if IsType(keyPath, value, "table") then
+                                if #value == 0 then
+                                    Fault(keyPath, L.PACK_FAULT_EMPTY)
+                                end
+                                for raceIndex, race in ipairs(value) do
+                                    IsType(Path(keyPath, raceIndex), race, "string")
+                                end
                             end
                         elseif kind == "spec" then
                             if IsType(keyPath, value, "string") and not specs[value] then

@@ -506,3 +506,18 @@ A set with `switch = true` is only an answer in Setup row 8 (for steps that name
 ```lua
 { id = "held", title = "Held quests (level 18)", switch = true, needs = { carry = true } },
 ```
+
+## Additions of 28 December 2026 (second)
+
+### `steps[].needs.notRace`
+
+A list of race words: the step is for every race the pack serves except these. For a race whose word is not known yet (Skyborne): the step names the pack's other races instead. A character whose race cannot be read gets no such step.
+
+```lua
+{ id = "skyborne-94006", type = "quest", quest = 94006, phase = 10,
+    needs = { notRace = { "NightElf", "Tauren" } } },
+```
+
+### `items[].source.chain`
+
+For a quest reward: the quest IDs that must be done before the source quest, in order. Each should be a key of `quests`. Only the Gear tab reads it: when no step of the pack plans the reward, its line ends with what the chain and the quest give together at the pack's planned values, "not planned: its quests give 17385 XP (reported)", with "at level 19" when the quest can only be turned in at the target level. Nothing is shown when one of the values is unknown, or when a step of the pack has the quest or the item (the route then shows the cost).
