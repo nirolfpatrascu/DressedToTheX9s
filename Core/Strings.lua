@@ -205,6 +205,7 @@ ns.L = {
     -- Under the bug report and the export, once there is an address (UI\Feedback.lua)
     FEEDBACK_PASTE_AT = "Paste this at:",
     FEEDBACK_COPY = "Click an address, then press Ctrl+C to copy it.",
+    EXPORT_SELECTED = "All of the text is selected: press Ctrl+C to copy it. Escape closes.",
     EXPORT_HEADER_TITLE = "# Dressed to the x9s: measured values",
     EXPORT_HEADER_ADDON = "# addon",
     EXPORT_HEADER_CLIENT = "# client",
