@@ -217,3 +217,42 @@ ns.XPGuard.OnEnterWorld(function()
         print(L.NO_PACK_NOTICE .. (ns.XPGuard.GetSettings().target and "" or L.NO_PACK_NOTICE_TARGET))
     end
 end)
+
+--------------------------------------------------------------------------------
+-- The target question
+--------------------------------------------------------------------------------
+
+-- A pack brings a target level; a character no pack serves is asked for one
+-- (UI\TargetPrompt.lua), until it is answered once: ns.charDB.targetAsked.
+-- Setting a target in any way is an answer too, so "/x9 target off" later
+-- does not bring the question back.
+local DEFAULT_TARGET = 19
+
+local function NoteTarget()
+    if ns.XPGuard.GetSettings().target then
+        ns.charDB.targetAsked = true
+    end
+end
+ns.XPGuard.OnEnterWorld(NoteTarget)
+ns.XPGuard.OnChange(NoteTarget)
+
+function Profile.IsTargetQuestionOpen()
+    return not ns.charDB.targetAsked and not ns.XPGuard.GetSettings().target
+        and not ns.Packs.GetActive() and not ns.Packs.GetBest()
+end
+
+-- The player wants no target: the question does not come back.
+function Profile.CloseTargetQuestion()
+    ns.charDB.targetAsked = true
+    Notify("targetAsked")
+end
+
+-- 19, or for a character past it the next level that ends in 9 (a target
+-- below the character's level is refused).
+function Profile.GetSuggestedTarget()
+    local level = UnitLevel("player")
+    if ns.IsSecret(level) or type(level) ~= "number" or level <= DEFAULT_TARGET then
+        return DEFAULT_TARGET
+    end
+    return math.floor(level / 10) * 10 + 9
+end

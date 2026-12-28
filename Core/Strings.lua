@@ -277,6 +277,21 @@ ns.L = {
     -- After the line above, while no target level is set
     NO_PACK_NOTICE_TARGET = " No target level is set yet, so turn-ins are only previewed, not held or blocked: "
         .. "set yours with /x9 target <level>.",
+    -- The target question, for a character no pack serves
+    TARGET_PROMPT_PANEL = "x9s: your target level",
+    TARGET_PROMPT_TEXT = "No plan fits this character, so no target level is set. Which level do you want to stay "
+        .. "at? At that level the guard holds quest turn-ins that come close to levelling you past it. You can "
+        .. "change it later with /x9 target <level>.",
+    TARGET_PROMPT_OK = "Set target",
+    TARGET_PROMPT_OK_LEVEL = "Set target %d", -- when the level cannot be typed
+    TARGET_PROMPT_NONE = "No target",
+    TARGET_PROMPT_DECLINED = "x9s: no target level, so turn-ins are only previewed. Set one any time with "
+        .. "/x9 target <level>.",
+    TARGET_PROMPT_HELP = {
+        "Asked once, for a character without a plan: a plan would bring its own target level.",
+        "It stays until you choose, also after a reload. It never shows in a fight: it waits for the end of it.",
+        "Drag it to move it.",
+    },
     SETUP_NO_PACK = "No pack matches this character, so there is nothing to set up here: the guard, the XP log "
         .. "and the turn-in warning work without one, and /x9 target <level> sets your target level.",
     CHOICE_YES = "Yes",

@@ -49,6 +49,7 @@ UI\PrepTab.lua
 UI\ReadyView.lua
 UI\Toast.lua
 UI\PhaseWarning.lua
+UI\TargetPrompt.lua
 UI\TwinkCard.lua
 UI\Marks.lua
 UI\BugReport.lua

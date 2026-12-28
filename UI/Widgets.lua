@@ -1161,6 +1161,7 @@ end
 -- A number field: an edit box for numbers between a minus and a plus button.
 --   field:SetValue(number)
 --   field:GetValue()
+--   field:Commit()   takes a number still being typed
 -- maximum may be nil for no upper bound. onChange(value) runs when the player
 -- changes the number. When it returns false the value is refused and the
 -- field shows the old one again.
@@ -1218,6 +1219,15 @@ function Widgets.CreateNumberField(parent, minimum, maximum, step, onChange)
 
     function field:GetValue()
         return value
+    end
+
+    -- Takes a number still being typed: a click on another button does not
+    -- take the keyboard from the box.
+    function field:Commit()
+        if box.typing then
+            Apply(tonumber(box:GetText()) or value)
+            box:ClearFocus()
+        end
     end
 
     ShowValue()
