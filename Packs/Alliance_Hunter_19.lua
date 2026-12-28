@@ -118,6 +118,12 @@ local pack = {
         { id = 2933, common = true, sets = { "damage", "utility" }, tier = "want" }, -- Seal of Wrynn; tier proposed
         { id = 20439, common = true, sets = { "damage" }, tier = "want" }, -- Protector's Band; tier proposed
         { id = 284715, common = true, sets = { "flag" }, tier = "want" }, -- First Mate Band; tier proposed
+        -- Found on 28 December 2026 (missing-data-batch1.md, section 2, REPORTED), optional and
+        -- after the other rings, so no pick changes. Signet of the Zhevra: requires 18, +6
+        -- Agility, +2 Spirit, bind on pickup, from Swiftmane, a rare in the Barrens. Lavishly
+        -- Jeweled Ring: requires 17, the Deadmines; its stats are not in the file, so no set
+        { id = 285330, common = true, sets = { "damage" }, tier = "optional" },
+        { id = 1156, common = true, tier = "optional" },
         -- Trinket (worn twice)
         -- Greater Insignia of the Alliance; tier proposed
         { id = 274445, common = true, sets = { "damage", "utility", "flag" }, tier = "must" },

@@ -145,6 +145,12 @@ local pack = {
             tier = "want" },
         { id = 20429, common = true, tier = "optional" },
         { id = 20426, common = true, tier = "optional" },
+        -- Found on 28 December 2026 (missing-data-batch1.md, section 2, REPORTED), optional and
+        -- after the other rings, so no pick changes. Signet of the Zhevra: requires 18, +6
+        -- Agility, +2 Spirit, bind on pickup, from Swiftmane, a rare in the Barrens. Lavishly
+        -- Jeweled Ring: requires 17, the Deadmines; its stats are not in the file, so no set
+        { id = 285330, common = true, sets = { "damage" }, tier = "optional" },
+        { id = 1156, common = true, tier = "optional" },
 
         -- Trinket (worn twice)
         -- Reported in the hunter's research, confirmed in the common row: the lower label stays
