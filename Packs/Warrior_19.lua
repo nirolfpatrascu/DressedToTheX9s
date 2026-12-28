@@ -140,9 +140,6 @@ local pack = {
         -- tier proposed:
         { id = 4381, common = true, sets = { "damage", "utility", "flag" }, tier = "want" }, -- Minor Recombobulator
         -- Main hand and two-hand. Two-hand enchant CONFLICTING: Crusader, or one without an ID (X9)
-        -- Glacial Stone (A), two-hand: optional since 28 December 2026, no steps (17,385 XP at 18)
-        { id = 5815, common = true, sets = { "damage" }, tier = "optional",
-            enchant = { id = 20034, common = true } },
         { id = 270018, common = true, sets = { "damage" }, tier = "must",
             enchant = { id = 20034, common = true } }, -- Hammerbone (H), two-hand; tier proposed
         { id = 1482, common = true, sets = { "damage", "utility" }, tier = "must",
@@ -150,6 +147,10 @@ local pack = {
         { id = 271204, common = true, sets = { "flag" }, tier = "must" }, -- Meathook Slicer; tier proposed
         { id = 3822, common = true, sets = { "damage" }, tier = "optional",
             enchant = { id = 20034, common = true } }, -- Runic Darkblade (H), two-hand; tier proposed
+        -- Glacial Stone (A), two-hand: optional since 28 December 2026, no steps (17,385 XP at 18).
+        -- After the others, so it is no longer the pick
+        { id = 5815, common = true, sets = { "damage" }, tier = "optional",
+            enchant = { id = 20034, common = true } },
         -- Ironforge Greathammer (A) and Axe of Orgrimmar (H), two-hand: IDs from
         -- missing-data-batch1.md, section 2. No steps: which quest of the chain gives them is
         -- not known; tier proposed

@@ -214,12 +214,12 @@ local pack = {
         -- main hand needs research: briefs\P-missing.md, part 3.
         { id = 272996, common = true, tier = "optional", needs = ALLIANCE,
             enchant = { id = 22750, common = true } },
-        -- Decapitating Sword of Stamina; tier proposed
         -- Stout Battlehammer (A): the researcher's candidate for the Alliance healer main hand
         -- (missing-data-batch1.md, section 3; proposed there as want). Requires 17, bind on
         -- equip, world drop or auction house. Optional and in no set until Florin decides
         { id = 789, slot = "MAINHAND", source = { type = "world" }, status = "reported",
             tier = "optional", needs = ALLIANCE },
+        -- Decapitating Sword of Stamina; tier proposed
         { id = 3740, slot = "MAINHAND", source = { type = "world" }, status = "reported",
             sets = { "flag" }, tier = "want", enchant = { id = 23800, common = true } },
         { id = 1482, common = true, sets = { "damage" }, tier = "optional" }, -- Shadowfang, one-hand; tier proposed
