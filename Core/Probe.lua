@@ -8,6 +8,15 @@ local L = ns.L
 -- sample = true  print the value, or what the function returns
 -- unit           argument for the sample call
 local GLOBALS = {
+    -- The foundation: used by every window or command, not probed until 28 December 2026
+    { name = "CreateFrame" },
+    { name = "UIParent" },
+    { name = "SlashCmdList" },
+    { name = "C_AddOns.GetAddOnMetadata" },
+    { name = "GameTooltip.IsOwned" },
+    { name = "Minimap.GetWidth" },
+    { name = "Minimap.GetFrameLevel" },
+
     { name = "GetBuildInfo", sample = true },
     { name = "issecretvalue" },
 
@@ -275,6 +284,10 @@ local VIEW_PARTS = { "SetElementExtent", "SetElementInitializer" }
 --        use them check this group before they open.
 -- motion, art, model: animation, texture and model methods of the U sprints,
 --        each tested where it is used, with a fallback.
+-- move, used: called without a test, like basic, but only reported here: they
+--        are not part of the check that decides whether windows open. Without
+--        a move method no panel can be built, the turn-in warning included
+--        (the turn-in then stays locked: UI\TurnInWarning.lua).
 
 -- An animation group on the test frame, or nil when the client has none.
 local function CreateTestAnimationGroup(frame)
@@ -285,7 +298,47 @@ local function CreateTestAnimationGroup(frame)
     return created and group or nil
 end
 
+-- A timer that never gets to run, already cancelled when the client can.
+local function CreateTestTimer()
+    if not (C_Timer and C_Timer.NewTicker) then
+        return nil
+    end
+    local created, timer = pcall(C_Timer.NewTicker, 3600, function() end, 1)
+    if created and timer and timer.Cancel then
+        timer:Cancel()
+    end
+    return created and timer or nil
+end
+
 local WIDGET_METHODS = {
+    -- UNVERIFIED NEW: moving a panel. First, because every panel needs them.
+    {
+        name = "Frame",
+        group = "move",
+        methods = { "SetMovable", "SetClampedToScreen", "RegisterForDrag", "StartMoving", "StopMovingOrSizing",
+            "GetPoint" },
+        create = function(frame) return frame end,
+    },
+    -- UNVERIFIED NEW: the other methods used without a probe before
+    {
+        name = "Frame",
+        group = "used",
+        methods = { "CreateFontString", "CreateTexture", "SetPoint", "SetSize", "SetHeight", "Show", "Hide",
+            "RegisterEvent", "SetScript", "SetScale", "SetFrameLevel", "GetFrameLevel", "IsVisible" },
+        create = function(frame) return frame end,
+    },
+    {
+        name = "Button",
+        group = "used",
+        methods = { "RegisterForClicks" },
+        create = function() return CreateFrame("Button") end,
+    },
+    {
+        name = "Timer",
+        group = "used",
+        methods = { "Cancel" },
+        create = CreateTestTimer,
+    },
     {
         name = "Frame",
         group = "basic",
@@ -404,6 +457,45 @@ local WIDGET_METHODS = {
         end,
     },
 }
+
+-- UNVERIFIED NEW: the scripts the windows set. SetScript with a name the kind
+-- of frame does not know raises an error, so each is set inside pcall on a
+-- hidden test frame that is then left alone. It shows that the client knows
+-- the script, not that it fires.
+local SCRIPTS = {
+    { type = "Frame", names = { "OnDragStart", "OnDragStop", "OnUpdate", "OnMouseDown", "OnMouseUp", "OnMouseWheel",
+        "OnEnter", "OnLeave", "OnShow", "OnHide", "OnSizeChanged", "OnEvent" } },
+    { type = "Button", names = { "OnClick" } },
+    { type = "EditBox", names = { "OnTextChanged", "OnCursorChanged", "OnEditFocusGained", "OnEditFocusLost",
+        "OnEnterPressed", "OnEscapePressed" } },
+    { type = "Slider", names = { "OnValueChanged" } },
+    { type = "AnimationGroup", names = { "OnFinished" } },
+}
+
+-- Calls report(name, exists) for each script of SCRIPTS.
+local function CheckScripts(report)
+    for _, entry in ipairs(SCRIPTS) do
+        local created, object
+        if CreateFrame then
+            local isGroup = entry.type == "AnimationGroup"
+            created, object = pcall(CreateFrame, isGroup and "Frame" or entry.type)
+            if created and object and object.Hide then
+                object:Hide() -- so a test edit box cannot take the keyboard
+            end
+            if created and isGroup then
+                object = CreateTestAnimationGroup(object)
+            end
+        end
+        for _, name in ipairs(entry.names) do
+            local known = created and object and object.SetScript
+                and pcall(object.SetScript, object, name, function() end) or false
+            if known then
+                pcall(object.SetScript, object, name, nil)
+            end
+            report(L.PROBE_PART:format(entry.type, name), known)
+        end
+    end
+end
 
 -- Walks a dotted name from _G. Returns nil when any part is missing.
 local function Resolve(path)
@@ -560,6 +652,7 @@ function ns.RunProbe(onlyMissing)
     CheckParts(Report, "CreateScrollBoxListLinearView", view, VIEW_PARTS)
 
     ns.CheckWidgetMethods(Report)
+    CheckScripts(Report)
 
     for _, atlas in ipairs(ATLASES) do
         Report(L.PROBE_ATLAS:format(atlas), CheckAtlas(atlas))
