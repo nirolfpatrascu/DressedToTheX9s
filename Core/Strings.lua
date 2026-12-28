@@ -529,6 +529,7 @@ ns.L = {
     GEAR_PARTS_SEPARATOR = ", ",
     GEAR_DETAIL = "    %s",
     GEAR_XP_COST = ", costs %d XP (%s)",
+    GEAR_XP_COST_UNKNOWN = ", not planned: XP cost at %d unknown",
     GEAR_ENCHANT = "Enchant: %s (%s)",
     GEAR_STATES = {
         equipped = "equipped",

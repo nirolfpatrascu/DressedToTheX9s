@@ -115,6 +115,8 @@ local function InitDetail(row, entry)
     local cost, status = ns.Gear.GetXPCost(item)
     if cost then
         text = text .. L.GEAR_XP_COST:format(cost, L["STATUS_" .. string.upper(status or "unknown")] or L.UNKNOWN)
+    elseif ns.Gear.GetUnknownCostLevel(item) then
+        text = text .. L.GEAR_XP_COST_UNKNOWN:format(ns.Gear.GetUnknownCostLevel(item))
     end
     row:SetLeft(text)
     row:SetRight(ns.Gear.GetEnchantText(item) or "")

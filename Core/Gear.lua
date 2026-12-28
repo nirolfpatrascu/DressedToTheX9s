@@ -214,6 +214,21 @@ function Gear.GetXPCost(item)
     return nil
 end
 
+-- The target level, when the item's quest can only be turned in there, no step
+-- plans it and its XP is not known: a cost nobody can count yet. Else nil.
+function Gear.GetUnknownCostLevel(item)
+    local pack = ns.Packs.GetActive()
+    local source = item.source or EMPTY
+    local quest = source.type == "quest" and pack and pack.quests and pack.quests[source.quest]
+    if not (quest and quest.minLevel and pack.targetLevel) or quest.minLevel < pack.targetLevel then
+        return nil
+    end
+    if Gear.GetSourceStep(item) or ns.Packs.PlannedXP(quest.xp) then
+        return nil
+    end
+    return pack.targetLevel
+end
+
 -- The target enchant's name from the client, or its ID in words.
 function Gear.GetEnchantText(item)
     local enchant = item.enchant

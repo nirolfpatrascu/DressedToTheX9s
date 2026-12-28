@@ -122,20 +122,27 @@ ns.RegisterCommon({
         -- Deviate Eradication
         [1487] = { level = 21, minLevel = 15, dungeon = "WC", xp = { value = 2050, status = "reported" } },
 
-        -- Added from warrior-19-pack-data.md, section 5. A quest without a value there has
-        -- xp unknown; without a minimum level it has none here.
-        -- The Defias Brotherhood: the final quest, then the chain before it, in order
-        [166] = { level = 22, minLevel = 14, dungeon = "DM", xp = { value = 9750, status = "reported" } },
-        [65] = { xp = { status = "unknown" } },
-        [132] = { xp = { status = "unknown" } },
-        [135] = { xp = { status = "unknown" } },
-        [141] = { xp = { status = "unknown" } },
-        [142] = { xp = { status = "unknown" } },
-        [155] = { xp = { status = "unknown" } },
+        -- Added from warrior-19-pack-data.md, section 5. Where that file has no value, the
+        -- other files in briefs\resources\pack-data\ are used (decided by Florin on 28
+        -- December 2026) and the row names the file: "hunter-19-alliance" is
+        -- hunter-19-alliance-pack-data.md, section 5.1. Files that disagree: the highest,
+        -- conflicting. A quest no file has a value for has xp unknown.
+        -- The Defias Brotherhood: the final quest (9,750 in the warrior file and six others;
+        -- hunter-19-alliance also has 6,200), then the chain before it, in order
+        -- (hunter-19-alliance)
+        [166] = { level = 22, minLevel = 14, dungeon = "DM",
+            xp = { value = 9750, low = 6200, status = "conflicting" } },
+        [65] = { level = 18, minLevel = 14, xp = { value = 1350, status = "reported" } },
+        [132] = { level = 18, minLevel = 14, xp = { value = 675, status = "reported" } },
+        [135] = { level = 18, minLevel = 14, xp = { value = 675, status = "reported" } },
+        [141] = { level = 18, minLevel = 14, xp = { value = 340, status = "reported" } },
+        [142] = { level = 18, minLevel = 14, xp = { value = 1350, status = "reported" } },
+        [155] = { level = 18, minLevel = 14, xp = { value = 1700, status = "reported" } },
         -- Blackfathom Villainy (Alliance), and In Search of Thaelrid before it
+        -- (hunter-19-alliance; whether 1200 needs it is unknown)
         [1200] = { level = 27, minLevel = 18, dungeon = "BFD",
             xp = { value = 7850, low = 3300, status = "conflicting" } },
-        [1198] = { xp = { status = "unknown" } },
+        [1198] = { level = 24, minLevel = 18, xp = { value = 5700, status = "reported" } },
         -- Raene's Cleansing: the final quest (old comments: 3,050 XP; no Forever value),
         -- then the chain before it, in order
         [1046] = { level = 30, minLevel = 18, xp = { status = "unknown" } },
@@ -151,16 +158,19 @@ ns.RegisterCommon({
         [1045] = { xp = { status = "unknown" } },
         -- WANTED: Chok'sul
         [256] = { level = 22, minLevel = 17, xp = { status = "unknown" } },
-        -- Remember That I Love You: part 2, then the part before it
-        [95161] = { level = 22, minLevel = 15, xp = { status = "unknown" } },
-        [92415] = { dungeon = "Ruins of Lordaeron", xp = { status = "unknown" } },
-        -- Deathstalkers in Shadowfang
-        [1098] = { level = 25, minLevel = 18, dungeon = "SFK", xp = { status = "unknown" } },
-        -- Battle of Hillsbrad, the final quest (old comment: 2,250 XP; no Forever value)
+        -- Remember That I Love You: part 2, then the part before it (hunter-19-alliance)
+        [95161] = { level = 22, minLevel = 15, xp = { value = 180, status = "reported" } },
+        [92415] = { level = 22, minLevel = 15, dungeon = "Ruins of Lordaeron",
+            xp = { value = 6200, status = "reported" } },
+        -- Deathstalkers in Shadowfang (druid-19-pack-data.md, section 5: a copy of a
+        -- database from the beta)
+        [1098] = { level = 25, minLevel = 18, dungeon = "SFK", xp = { value = 2000, status = "reported" } },
+        -- Battle of Hillsbrad, the final quest (old comment: 2,250 XP; no Forever value).
+        -- No pack has steps for it (Florin, 28 December 2026: not for now)
         [550] = { level = 32, minLevel = 19, xp = { status = "unknown" } },
         -- The chain before Leaders of the Fang (914), before Hamuul Runetotem (1489). The
-        -- order is in the warrior file; level and XP are the Barrens file's, section 2, the
-        -- same values the Hunter 19 (Horde) pack has in its own rows.
+        -- order is in the warrior file; level and XP are from
+        -- hunter-19-barrens-route-12-to-17.md, section 2 (kept by Florin on 28 December 2026).
         [886] = { level = 10, minLevel = 10, xp = { value = 85, status = "reported" } }, -- The Barrens Oases
         [870] = { level = 13, minLevel = 10, xp = { value = 675, status = "reported" } }, -- The Forgotten Pools
         [877] = { level = 16, minLevel = 10, xp = { value = 1150, status = "reported" } }, -- The Stagnant Oasis

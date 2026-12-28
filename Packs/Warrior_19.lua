@@ -6,14 +6,19 @@
 -- that file's. Rows several classes share are in Packs\Common.lua and are
 -- referred to by ID. What stayed out, and why: briefs\P-missing.md, part 2.
 -- XP that is not measured or confirmed is planned at the highest reported value
--- (low keeps the lowest); a quest without a value has xp unknown, and the ledger
--- shows every row after it as unknown until it is turned in.
+-- (low keeps the lowest). Shared quests take their XP from the other research files
+-- where this one has none; Packs\Common.lua names the file. A quest no file has a
+-- value for has xp unknown, and the ledger shows every row after it as unknown until
+-- it is turned in.
 --
 -- Sets, not roles (decided by Florin on 28 December 2026: max damage, flag
 -- carrying and utility are sets): damage (max damage), utility (one-hander and
 -- shield), flag (flag carrying). Healer does not apply.
--- Tiers are the research's own proposal (section 4), a suggestion. It names no
--- best picks, so no item has best: within a slot the must items come first, and
+-- PROPOSALS, not facts (kept by Florin on 28 December 2026, to be checked in game):
+--   "tier proposed"   every tier: the research's own reading (section 4)
+--   "level proposed"  a step whose level is in no research file: briefs\P-missing.md,
+--                     part 2, W4 lists them
+-- The research names no best picks, so no item has best: within a slot the must items come first, and
 -- the first item is the pick.
 -- Within the damage set the two-hander comes before Shadowfang: the simulation
 -- the file quotes gives the two-hander build more (section 4, notes).
@@ -32,7 +37,7 @@ local pack = {
     -- Not from a table: the lowest minimum level of a quest this pack needs, the
     -- class quest (Defensive Stance, Taunt, Sunder Armor) and the first quests before
     -- Hammerbone. Computed, it would be 13 (the first dungeon drop) and those quests
-    -- would be left out of the route by default.
+    -- would be left out of the route by default. Set by hand (Florin, 28 December 2026).
     strictFrom = 10,
     specs = {},
     dataBuild = 71619,
@@ -50,110 +55,117 @@ local pack = {
     items = {
         -- Head
         { id = 19972, common = true, sets = { "damage", "utility", "flag" }, tier = "must",
-            enchant = { id = 15389, common = true } }, -- Lucky Fishing Hat
+            enchant = { id = 15389, common = true } }, -- Lucky Fishing Hat; tier proposed
         -- Neck
         { id = 20444, common = true, sets = { "damage", "utility" }, tier = "must",
-            enchant = { id = 1249019, common = true } }, -- Sentinel's Medallion (A)
+            enchant = { id = 1249019, common = true } }, -- Sentinel's Medallion (A); tier proposed
         { id = 20442, common = true, sets = { "damage", "utility" }, tier = "must",
-            enchant = { id = 1249019, common = true } }, -- Scout's Medallion (H)
+            enchant = { id = 1249019, common = true } }, -- Scout's Medallion (H); tier proposed
         { id = 279870, common = true, sets = { "flag" }, tier = "optional",
-            enchant = { id = 1249059, common = true } }, -- Tarnished Locket (A)
+            enchant = { id = 1249059, common = true } }, -- Tarnished Locket (A); tier proposed
         { id = 277204, common = true, sets = { "flag" }, tier = "optional",
-            enchant = { id = 1249059, common = true } }, -- Erudite's Amulet
+            enchant = { id = 1249059, common = true } }, -- Erudite's Amulet; tier proposed
         -- Shoulder
+        -- tier proposed:
         { id = 3480, common = true, sets = { "damage", "utility" }, tier = "must" }, -- Rough Bronze Shoulders
-        { id = 6189, common = true, sets = { "flag" }, tier = "want" }, -- Durable Chain Shoulders (A)
-        { id = 270024, common = true, sets = { "flag" }, tier = "want" }, -- Bronzed Shoulderguards (H)
+        { id = 6189, common = true, sets = { "flag" }, tier = "want" }, -- Durable Chain Shoulders (A); tier proposed
+        { id = 270024, common = true, sets = { "flag" }, tier = "want" }, -- Bronzed Shoulderguards (H); tier proposed
         -- Back
         { id = 5444, common = true, sets = { "damage", "utility" }, tier = "must",
-            enchant = { id = 20014, common = true } }, -- Miner's Cape
+            enchant = { id = 20014, common = true } }, -- Miner's Cape; tier proposed
         { id = 6629, common = true, sets = { "flag" }, tier = "want",
-            enchant = { id = 20014, common = true } }, -- Sporid Cape
+            enchant = { id = 20014, common = true } }, -- Sporid Cape; tier proposed
         { id = 20428, common = true, tier = "optional",
-            enchant = { id = 20014, common = true } }, -- Caretaker's Cape (A)
+            enchant = { id = 20014, common = true } }, -- Caretaker's Cape (A); tier proposed
         { id = 20427, common = true, tier = "optional",
-            enchant = { id = 20014, common = true } }, -- Battle Healer's Cloak (H)
+            enchant = { id = 20014, common = true } }, -- Battle Healer's Cloak (H); tier proposed
         -- Chest
         { id = 6627, common = true, sets = { "damage", "utility" }, tier = "must",
-            enchant = { id = 20025, common = true } }, -- Mutant Scale Breastplate
+            enchant = { id = 20025, common = true } }, -- Mutant Scale Breastplate; tier proposed
         { id = 10399, common = true, sets = { "flag" }, tier = "want",
-            enchant = { id = 20026, common = true } }, -- Blackened Defias Armor
+            enchant = { id = 20026, common = true } }, -- Blackened Defias Armor; tier proposed
         -- Wrist: the file marks one must per faction; the other has no tier there
         { id = 273293, common = true, sets = { "damage", "utility", "flag" }, tier = "must", needs = ALLIANCE,
-            enchant = { id = 20011, common = true } }, -- Bandsaw Wristbands (A)
+            enchant = { id = 20011, common = true } }, -- Bandsaw Wristbands (A); tier proposed
         { id = 270032, common = true, sets = { "damage", "utility", "flag" },
             needs = ALLIANCE, source = { type = "quest", quest = 1200 },
             enchant = { id = 20011, common = true } }, -- Cultist's Armguards (A)
         { id = 270032, common = true, sets = { "damage", "utility", "flag" }, tier = "must",
             needs = HORDE, source = { type = "quest", quest = 6561 },
-            enchant = { id = 20011, common = true } }, -- Cultist's Armguards (H)
+            enchant = { id = 20011, common = true } }, -- Cultist's Armguards (H); tier proposed
         { id = 273293, common = true, sets = { "damage", "utility", "flag" }, needs = HORDE,
             enchant = { id = 20011, common = true } }, -- Bandsaw Wristbands (H)
         -- Hands. Flag: a Heavy Armor Kit (item 4265) "if confirmed", else this enchant
         { id = 12994, common = true, sets = { "damage", "utility" }, tier = "must",
-            enchant = { id = 1248640, common = true } }, -- Thorbia's Gauntlets
+            enchant = { id = 1248640, common = true } }, -- Thorbia's Gauntlets; tier proposed
         { id = 6586, common = true, sets = { "flag" }, tier = "want",
-            enchant = { id = 25080, common = true } }, -- Scouting Gloves of Stamina
+            enchant = { id = 25080, common = true } }, -- Scouting Gloves of Stamina; tier proposed
         -- Waist
-        { id = 6460, common = true, sets = { "damage", "utility" }, tier = "must" }, -- Cobrahn's Grasp
-        { id = 271201, common = true, sets = { "flag" }, tier = "must" }, -- Atrophic Girdle
+        { id = 6460, common = true, sets = { "damage", "utility" }, tier = "must" }, -- Cobrahn's Grasp; tier proposed
+        { id = 271201, common = true, sets = { "flag" }, tier = "must" }, -- Atrophic Girdle; tier proposed
         -- Legs
         { id = 6087, common = true, sets = { "damage", "utility" }, tier = "must",
-            enchant = { id = 15389, common = true } }, -- Chausses of Westfall (A)
+            enchant = { id = 15389, common = true } }, -- Chausses of Westfall (A); tier proposed
         { id = 10410, common = true, sets = { "damage", "utility" }, needs = ALLIANCE,
             enchant = { id = 15389, common = true } }, -- Leggings of the Fang (A)
         { id = 10410, common = true, sets = { "damage", "utility" }, tier = "must", needs = HORDE,
-            enchant = { id = 15389, common = true } }, -- Leggings of the Fang (H)
+            enchant = { id = 15389, common = true } }, -- Leggings of the Fang (H); tier proposed
         { id = 270260, common = true, sets = { "flag" }, tier = "want",
-            enchant = { id = 15389, common = true } }, -- Direhammer Leggings
+            enchant = { id = 15389, common = true } }, -- Direhammer Leggings; tier proposed
         -- Feet. The spell of the speed enchant is CONFLICTING: 1328948 or 13890 (X8)
+        -- tier proposed:
         { id = 19969, common = true, sets = { "damage", "utility", "flag" }, tier = "must",
             enchant = { id = 1328948, common = true, status = "conflicting" } }, -- Nat Pagle's Extreme Anglin' Boots
         -- Finger (worn twice)
         { id = 282283, common = true, sets = { "damage", "utility", "flag" },
-            tier = "must" }, -- Malignant Root (A). Bind type CONFLICTING (X5)
+            tier = "must" }, -- Malignant Root (A). Bind type CONFLICTING (X5); tier proposed
+        -- tier proposed:
         { id = 6414, common = true, sets = { "damage", "utility", "flag" }, tier = "must" }, -- Seal of Sylvanas (H)
+        -- tier proposed:
         { id = 284715, common = true, sets = { "damage", "utility", "flag" }, tier = "must" }, -- First Mate Band
+        -- tier proposed:
         { id = 20439, common = true, sets = { "damage", "utility" }, tier = "want" }, -- Protector's Band (A)
+        -- tier proposed:
         { id = 20429, common = true, sets = { "damage", "utility" }, tier = "want" }, -- Legionnaire's Band (H)
         -- Trinket (worn twice)
         { id = 274445, common = true, sets = { "damage", "utility", "flag" },
-            tier = "must" }, -- Greater Insignia of the Alliance
+            tier = "must" }, -- Greater Insignia of the Alliance; tier proposed
         { id = 274444, common = true, sets = { "damage", "utility", "flag" },
-            tier = "must" }, -- Greater Insignia of the Horde
+            tier = "must" }, -- Greater Insignia of the Horde; tier proposed
+        -- tier proposed:
         { id = 4381, common = true, sets = { "damage", "utility", "flag" }, tier = "want" }, -- Minor Recombobulator
         -- Main hand and two-hand. Two-hand enchant CONFLICTING: Crusader, or one without an ID (X9)
         { id = 5815, common = true, sets = { "damage" }, tier = "must",
-            enchant = { id = 20034, common = true } }, -- Glacial Stone (A), two-hand
+            enchant = { id = 20034, common = true } }, -- Glacial Stone (A), two-hand; tier proposed
         { id = 270018, common = true, sets = { "damage" }, tier = "must",
-            enchant = { id = 20034, common = true } }, -- Hammerbone (H), two-hand
+            enchant = { id = 20034, common = true } }, -- Hammerbone (H), two-hand; tier proposed
         { id = 1482, common = true, sets = { "damage", "utility" }, tier = "must",
-            enchant = { id = 20032, common = true } }, -- Shadowfang
-        { id = 271204, common = true, sets = { "flag" }, tier = "must" }, -- Meathook Slicer
+            enchant = { id = 20032, common = true } }, -- Shadowfang; tier proposed
+        { id = 271204, common = true, sets = { "flag" }, tier = "must" }, -- Meathook Slicer; tier proposed
         { id = 3822, common = true, sets = { "damage" }, tier = "optional",
-            enchant = { id = 20034, common = true } }, -- Runic Darkblade (H), two-hand
-        { id = 20440, common = true, sets = { "utility" }, tier = "optional" }, -- Protector's Sword (A)
+            enchant = { id = 20034, common = true } }, -- Runic Darkblade (H), two-hand; tier proposed
+        { id = 20440, common = true, sets = { "utility" }, tier = "optional" }, -- Protector's Sword (A); tier proposed
         { id = 20430, common = true, sets = { "utility" },
-            tier = "optional", slot = "MAINHAND" }, -- Legionnaire's Sword (H)
+            tier = "optional", slot = "MAINHAND" }, -- Legionnaire's Sword (H); tier proposed
         -- Off hand. Arctic Buckler or Cultist's Armguards, Deadskull Shield or Runic Darkblade: one of each pair
         { id = 12997, common = true, sets = { "damage", "utility" }, tier = "must",
-            enchant = { id = 1219581, common = true } }, -- Redbeard Crest
+            enchant = { id = 1219581, common = true } }, -- Redbeard Crest; tier proposed
         { id = 5443, common = true, sets = { "flag" }, tier = "must",
-            enchant = { id = 1219581, common = true } }, -- Gold-plated Buckler
+            enchant = { id = 1219581, common = true } }, -- Gold-plated Buckler; tier proposed
         { id = 7002, common = true, sets = { "utility", "flag" }, tier = "want",
             needs = ALLIANCE, source = { type = "quest", quest = 1200 },
-            enchant = { id = 1219581, common = true } }, -- Arctic Buckler (A)
+            enchant = { id = 1219581, common = true } }, -- Arctic Buckler (A); tier proposed
         { id = 7002, common = true, sets = { "utility", "flag" }, tier = "want",
             needs = HORDE, source = { type = "quest", quest = 6561 },
-            enchant = { id = 1219581, common = true } }, -- Arctic Buckler (H)
+            enchant = { id = 1219581, common = true } }, -- Arctic Buckler (H); tier proposed
         { id = 3761, common = true, sets = { "utility", "flag" }, tier = "optional",
-            enchant = { id = 1219581, common = true } }, -- Deadskull Shield (H)
+            enchant = { id = 1219581, common = true } }, -- Deadskull Shield (H); tier proposed
         -- Ranged. No enchant for thrown; the scope on the bow "if confirmed"
-        { id = 285292, common = true, sets = { "damage", "utility" }, tier = "must" }, -- Dull Sawblade
+        { id = 285292, common = true, sets = { "damage", "utility" }, tier = "must" }, -- Dull Sawblade; tier proposed
         { id = 20438, common = true, sets = { "flag" }, tier = "want",
-            enchant = { id = 1217206, common = true } }, -- Outrunner's Bow (A)
+            enchant = { id = 1217206, common = true } }, -- Outrunner's Bow (A); tier proposed
         { id = 20437, common = true, sets = { "flag" }, tier = "want",
-            enchant = { id = 1217206, common = true } }, -- Outrider's Bow (H)
+            enchant = { id = 1217206, common = true } }, -- Outrider's Bow (H); tier proposed
     },
 
     quests = {
@@ -187,8 +199,9 @@ local pack = {
     },
 
     -- The quests that give a Warsong Gulch Mark of Honor (section 5): 8567 and 8569
-    -- for the Alliance, 8568 and 8570 for the Horde. The marks hand-in quests have no
-    -- IDs yet (U10).
+    -- for the Alliance, 8568 and 8570 for the Horde. UNVERIFIED: their XP at level 19 is
+    -- not measured; they stay on the list until it is (Florin, 28 December 2026). The
+    -- marks hand-in quests have no IDs yet (U10).
     neverTurnIn = { 8567, 8569, 8568, 8570 },
 
     dungeons = {
@@ -202,8 +215,9 @@ local pack = {
     },
 
     -- The research has no route, so a step's phase is its quest's minimum level or its
-    -- item's required level. Without either: a quest before a gear quest takes that
-    -- quest's level, anything else 18 (briefs\P-missing.md, part 2, "Phases guessed").
+    -- item's required level. Without either, the level is a proposal, marked "level
+    -- proposed": a quest before a gear quest takes that quest's level, a profession 10,
+    -- anything else 18.
     -- Everything done inside a dungeon, and the quests that lead only to one, need a
     -- carry; a step for one set only needs that set. Quest names in notes show until the
     -- game gives the title.
@@ -342,13 +356,15 @@ local pack = {
 
         -- Professions (section 8): Engineering and Mining from the start (a reading: nothing
         -- crafted and bind on pickup is on any list, so no other profession comes first).
-        { id = "prof-learn-engineering-mining", type = "train", phase = 10,
+        { id = "prof-learn-engineering-mining", type = "train", phase = 10, -- level proposed
             doneWhen = { learned = { "Engineering", "Mining" } },
             note = "Learn Engineering and Mining. Mining feeds the bombs and stones." },
+        -- level proposed:
         { id = "prof-engineering-150", type = "note", phase = 10, after = { "prof-learn-engineering-mining" },
             doneWhen = { profession = "Engineering", rank = "journeyman" },
             note = "Engineering to 150, the cap at 19 (Expert needs level 20): Big Bronze Bomb and Minor "
                 .. "Recombobulator need 140, Explosive Sheep 150." },
+        -- level proposed:
         { id = "prof-learn-fishing", type = "train", phase = 10, doneWhen = { learned = { "Fishing" } },
             note = "Learn Fishing: the fishing contest's hat and boots need Fishing 1 to wear." },
 
@@ -479,15 +495,18 @@ local pack = {
             needs = { carry = true, set = "flag" } },
 
         -- Before 18 (section 5, "XP consequences")
+        -- level proposed:
         { id = "note-raene-early", type = "note", phase = 17, needs = { faction = "Alliance", set = "damage" },
             note = "Glacial Stone: ask Raene Wolfrunner in Astranaar (Ashenvale) for the first of her eleven "
                 .. "quests now. Their minimum levels and XP are not known. If she offers it before 18, do the "
-                .. "chain now: at 18, more than about 11,500 XP from it does not fit next to Blackfathom Villainy." },
+                .. "chain now: at 18, In Search of Thaelrid and Blackfathom Villainy are planned at 13,550 XP, "
+                .. "which leaves 5,850 of the level for this chain and for the arrival." },
+        -- level proposed:
         { id = "note-horde-arrive-at-18", type = "note", phase = 17, needs = { faction = "Horde", carry = true },
             doneWhen = { level = 18 },
             note = "Arrive at level 18 with as little XP in the bar as you can: Arugal Must Die (8,850) and "
                 .. "Blackfathom Villainy (7,850) are planned at 16,700 XP, which leaves 2,700 of level 18 for the "
-                .. "arrival and for Deathstalkers in Shadowfang, whose XP is not known." },
+                .. "arrival. Deathstalkers in Shadowfang (flag carrying) takes 2,000 of that." },
 
         -- Level 18
         { id = "dungeon-mutant-scale-breastplate", type = "dungeon", item = 6627, phase = 18, dungeon = "WC",
@@ -495,7 +514,7 @@ local pack = {
         { id = "buy-thorbias-gauntlets", type = "buy", item = 12994, phase = 18, needs = { gold = "some" } },
         { id = "buy-scouting-gloves", type = "buy", item = 6586, phase = 18,
             needs = { gold = "some", set = "flag" } },
-        { id = "craft-minor-recombobulator", type = "craft", item = 4381, phase = 18,
+        { id = "craft-minor-recombobulator", type = "craft", item = 4381, phase = 18, -- level proposed
             after = { "prof-engineering-150" } },
         { id = "rep-sentinels-medallion", type = "item", item = 20444, phase = 18,
             needs = { faction = "Alliance" },
@@ -552,11 +571,11 @@ local pack = {
                 { point = "vendor", zone = "The Barrens", status = "reported",
                     npc = "Kelm Hargunth" },
             } },
-        { id = "pvp-greater-insignia-alliance", type = "item", item = 274445, phase = 18,
+        { id = "pvp-greater-insignia-alliance", type = "item", item = 274445, phase = 18, -- level proposed
             needs = { faction = "Alliance" } },
-        { id = "pvp-greater-insignia-horde", type = "item", item = 274444, phase = 18,
+        { id = "pvp-greater-insignia-horde", type = "item", item = 274444, phase = 18, -- level proposed
             needs = { faction = "Horde" } },
-        { id = "quest-fishing-hat", type = "item", item = 19972, phase = 18,
+        { id = "quest-fishing-hat", type = "item", item = 19972, phase = 18, -- level proposed
             note = "Lucky Fishing Hat, from the fishing contest on Sundays, 14:00 to 16:00 server "
                 .. "time. Reported 0 XP: check the reward window before you hand in. Explore the "
                 .. "Stranglethorn coast before 19.",
@@ -564,13 +583,14 @@ local pack = {
                 { point = "vendor", zone = "Stranglethorn Vale", status = "reported",
                     place = "Booty Bay" },
             } },
-        { id = "quest-fishing-boots", type = "item", item = 19969, phase = 18,
+        { id = "quest-fishing-boots", type = "item", item = 19969, phase = 18, -- level proposed
             note = "Nat Pagle's Extreme Anglin' Boots, from the same contest. Reported 0 XP: check "
                 .. "the reward window before you hand in.",
             location = {
                 { point = "vendor", zone = "Stranglethorn Vale", status = "reported",
                     place = "Booty Bay" },
             } },
+        -- level proposed:
         { id = "trade-malignant-root", type = "item", item = 282283, phase = 18, xp = { status = "unknown" },
             needs = { faction = "Alliance" },
             note = "Malignant Root: trade Rotheap Innards to Rethiel the Greenwarden. The Innards "
@@ -614,46 +634,46 @@ local pack = {
                 { point = "turnin", zone = "Darnassus", x = 56, y = 24, status = "baseline",
                     npc = "Dawnwatcher Selgorm" },
             } },
-        { id = "ashenvale-991", type = "quest", quest = 991, phase = 18,
+        { id = "ashenvale-991", type = "quest", quest = 991, phase = 18, -- level proposed
             needs = { faction = "Alliance", set = "damage" },
             note = "Raene's Cleansing, quest 1 of 11",
             location = {
                 { point = "giver", zone = "Ashenvale", status = "reported",
                     place = "Astranaar", npc = "Raene Wolfrunner" },
             } },
-        { id = "ashenvale-1023", type = "quest", quest = 1023, phase = 18,
+        { id = "ashenvale-1023", type = "quest", quest = 1023, phase = 18, -- level proposed
             needs = { faction = "Alliance", set = "damage" },
             after = { "ashenvale-991" },
             note = "Raene's Cleansing, quest 2 of 11" },
-        { id = "ashenvale-1024", type = "quest", quest = 1024, phase = 18,
+        { id = "ashenvale-1024", type = "quest", quest = 1024, phase = 18, -- level proposed
             needs = { faction = "Alliance", set = "damage" },
             after = { "ashenvale-1023" },
             note = "Raene's Cleansing, quest 3 of 11" },
-        { id = "ashenvale-1026", type = "quest", quest = 1026, phase = 18,
+        { id = "ashenvale-1026", type = "quest", quest = 1026, phase = 18, -- level proposed
             needs = { faction = "Alliance", set = "damage" },
             after = { "ashenvale-1024" },
             note = "Raene's Cleansing, quest 4 of 11" },
-        { id = "ashenvale-1027", type = "quest", quest = 1027, phase = 18,
+        { id = "ashenvale-1027", type = "quest", quest = 1027, phase = 18, -- level proposed
             needs = { faction = "Alliance", set = "damage" },
             after = { "ashenvale-1026" },
             note = "Raene's Cleansing, quest 5 of 11" },
-        { id = "ashenvale-1028", type = "quest", quest = 1028, phase = 18,
+        { id = "ashenvale-1028", type = "quest", quest = 1028, phase = 18, -- level proposed
             needs = { faction = "Alliance", set = "damage" },
             after = { "ashenvale-1027" },
             note = "Raene's Cleansing, quest 6 of 11" },
-        { id = "ashenvale-1055", type = "quest", quest = 1055, phase = 18,
+        { id = "ashenvale-1055", type = "quest", quest = 1055, phase = 18, -- level proposed
             needs = { faction = "Alliance", set = "damage" },
             after = { "ashenvale-1028" },
             note = "Raene's Cleansing, quest 7 of 11" },
-        { id = "ashenvale-1029", type = "quest", quest = 1029, phase = 18,
+        { id = "ashenvale-1029", type = "quest", quest = 1029, phase = 18, -- level proposed
             needs = { faction = "Alliance", set = "damage" },
             after = { "ashenvale-1055" },
             note = "Raene's Cleansing, quest 8 of 11" },
-        { id = "ashenvale-1030", type = "quest", quest = 1030, phase = 18,
+        { id = "ashenvale-1030", type = "quest", quest = 1030, phase = 18, -- level proposed
             needs = { faction = "Alliance", set = "damage" },
             after = { "ashenvale-1029" },
             note = "Raene's Cleansing, quest 9 of 11" },
-        { id = "ashenvale-1045", type = "quest", quest = 1045, phase = 18,
+        { id = "ashenvale-1045", type = "quest", quest = 1045, phase = 18, -- level proposed
             needs = { faction = "Alliance", set = "damage" },
             after = { "ashenvale-1030" },
             note = "Raene's Cleansing, quest 10 of 11" },
@@ -672,7 +692,8 @@ local pack = {
 
         -- Left for the target level: the two that need 19 to equip. Battle of Hillsbrad (550,
         -- Deadskull Shield or Runic Darkblade) has no step: its seven turn-ins at 19 come out
-        -- of the headroom and need Florin's yes (section 5).
+        -- of the headroom, at an XP no file gives. Not for now (Florin, 28 December 2026);
+        -- the two items stay on the Gear tab as optional.
         { id = "buy-shadowfang", type = "buy", item = 1482, phase = 19, atTarget = true,
             needs = { gold = "some" } },
         { id = "buy-redbeard-crest", type = "buy", item = 12997, phase = 19, atTarget = true,

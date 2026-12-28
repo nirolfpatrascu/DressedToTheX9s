@@ -153,7 +153,7 @@ A list. Each item:
 | Field | Type | Notes |
 |---|---|---|
 | `type` | text | `quest`, `dungeon`, `world`, `craft`, `vendor`, `reputation`, `pvp` or `event` |
-| `quest` | number | For `quest`: the quest ID. The quest's turn-in step gives the item, and its XP is the item's XP cost |
+| `quest` | number | For `quest`: the quest ID. The quest's turn-in step gives the item, and its XP is the item's XP cost. A quest without a step whose `minLevel` is the target level and whose XP is unknown shows as "not planned: XP cost at 19 unknown" |
 | `dungeon` | text | For `dungeon`: a key of `dungeons` |
 | `profession` | text | For `craft`: the profession name. Setup lists every name used here as a crafter the player can use (`needs.crafter`) |
 
