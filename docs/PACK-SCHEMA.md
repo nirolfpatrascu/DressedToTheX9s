@@ -422,12 +422,14 @@ The rest of the addon reads the character's copy of the pack: the pack itself wh
 
 ```lua
 roles = {
-  { id = "dps", title = "Damage", sets = { "damage", "utility" } },
-  { id = "fc", title = "Flag carrier", sets = { "flag" } },
+  { id = "damage", title = "Damage", sets = { "damage", "flag" } },
+  { id = "healer", title = "Healer", sets = { "healing" } },
 },
 ```
 
 Optional. Each role needs an `id` (unique in the pack), a `title` (shown as written) and `sets`, a list of the pack's set IDs. Choosing the pack brings its first role and that role's sets; a pack without roles brings every set, as before. Setup row 8 then reads "8. Role, then sets you want" and leads with a role button that cycles through the roles; choosing a role sets the sets you want to that role's sets, and the set toggles after it still change one set at a time. With one role or none, setup does not ask: row 8 is the set toggles alone. The role chosen is saved per character (`profile.role`).
+
+Decision of 28 December 2026 (Florin): roles are only for classes that play differently, such as healer or damage, or tank or damage. Gear variants of one way to play are sets, not roles. So the Hunter 19 (Horde) pack offers no roles: max damage, flag carrying and utility stay sets chosen in setup.
 
 ### The common pack
 
