@@ -54,7 +54,7 @@ local pack = {
         { id = "damage", title = "Max damage" },
         { id = "flag", title = "Flag carrying" },
         { id = "utility", title = "Utility and sustain" },
-        -- No gear: a switch in Setup row 8 for the three held quests at level 18.
+        -- No gear: a switch in Setup row 8 for the three held quests at level 18 (carry on only).
         { id = "held", title = "Held quests (level 18)" },
     },
     -- One role, so Setup does not ask for it: it gives a new character the three gear sets
@@ -687,12 +687,18 @@ local pack = {
                 .. "(100 each), Jorn Skyseer (140), The Hermit Tanner (140), Report to Kadrak (150). "
                 .. "The seven quests marked Complete at this level: finish the objectives "
                 .. "and keep them in your log. Turn them in at 18 only if the two dungeon quests gave "
-                .. "about 3,300 XP each. Also held, to protect level 18, and not in the route: Letter to Jin'Zil "
+                .. "about 3,300 XP each. If you are carried, three more are held to protect level 18: Letter to Jin'Zil "
                 .. "(1,550), The Guns of Northwatch (1,550) and Lost in Battle (1,150)." },
         { id = "bar-3924", type = "quest", quest = 3924, phase = 17, note = "Samophlange Manual" },
         { id = "bar-882", type = "quest", quest = 882, phase = 17, note = "Ishamuhale" },
         { id = "bar-852", type = "quest", quest = 852, phase = 17, note = "Hezrul Bloodmark" },
-        -- Letter to Jin'Zil, The Guns of Northwatch and Lost in Battle stand at 18, held.
+        -- Without a carry the next three are planned here; with one they are held at 18 (bar-held-<ID>).
+        { id = "bar-1060", type = "quest", quest = 1060, phase = 17, needs = { carry = false },
+            note = "Letter to Jin'Zil" },
+        { id = "bar-891", type = "quest", quest = 891, phase = 17, needs = { carry = false },
+            note = "The Guns of Northwatch" },
+        { id = "bar-4921", type = "quest", quest = 4921, phase = 17, needs = { carry = false },
+            note = "Lost in Battle" },
         -- Held for the second plan (Barrens file, section 6): objectives only, no turn-in step.
         { id = "bar-hold-4021", type = "quest", quest = 4021, action = "complete", phase = 17,
             note = "Counterattack! (elite)" },
@@ -744,21 +750,25 @@ local pack = {
         { id = "quest-arugal-must-die", type = "quest", quest = 1014, phase = 18, needs = { carry = true } },
         { id = "quest-blackfathom-villainy", type = "quest", quest = 6561, phase = 18, needs = { carry = true } },
         -- Held to protect level 18 (Florin, 28 December 2026): 4,250 XP that would bring 19 with the
-        -- last dungeon quest. Off unless "Held quests" is switched on in Setup row 8. No research
-        -- file names one of them as a step towards a gear quest.
-        { id = "bar-1060", type = "quest", quest = 1060, phase = 18, needs = { set = "held" },
+        -- last dungeon quest. Only with a carry, because without one the dungeon quests are not in the
+        -- route; then off unless "Held quests" is switched on in Setup row 8. No research file names
+        -- one of them as a step towards a gear quest.
+        { id = "bar-held-1060", type = "quest", quest = 1060, phase = 18,
+            needs = { carry = true, set = "held" },
             after = { "quest-arugal-must-die", "quest-blackfathom-villainy" },
             note = "Letter to Jin'Zil, 1,550 XP. Held to protect level 18: do not turn it in before the "
                 .. "two dungeon quests." },
-        { id = "bar-891", type = "quest", quest = 891, phase = 18, needs = { set = "held" },
+        { id = "bar-held-891", type = "quest", quest = 891, phase = 18,
+            needs = { carry = true, set = "held" },
             after = { "quest-arugal-must-die", "quest-blackfathom-villainy" },
             note = "The Guns of Northwatch, 1,550 XP. Held to protect level 18: do not turn it in before the "
                 .. "two dungeon quests." },
-        { id = "bar-4921", type = "quest", quest = 4921, phase = 18, needs = { set = "held" },
+        { id = "bar-held-4921", type = "quest", quest = 4921, phase = 18,
+            needs = { carry = true, set = "held" },
             after = { "quest-arugal-must-die", "quest-blackfathom-villainy" },
             note = "Lost in Battle, 1,150 XP. Held to protect level 18: do not turn it in before the "
                 .. "two dungeon quests." },
-        { id = "cross-into-19", type = "note", phase = 18, doneWhen = { level = 19 },
+        { id = "cross-into-19", type = "note", phase = 18, doneWhen = { level = 19 }, needs = { carry = true },
             after = { "quest-arugal-must-die", "quest-blackfathom-villainy" },
             note = "Cross into 19 with the smallest XP step available: what goes past the ding is already "
                 .. "XP of level 19. Look at what your bar still needs, then use the smallest step that "
@@ -1796,6 +1806,9 @@ local LOCATIONS = {
 -- END LOCATIONS
 
 -- Each step takes its locations (docs\PACK-SCHEMA.md, steps[].location).
+-- A held quest (bar-held-<ID>) stands where its planned step does.
+LOCATIONS["bar-held-1060"] = LOCATIONS["bar-1060"]
+LOCATIONS["bar-held-4921"] = LOCATIONS["bar-4921"]
 for _, step in ipairs(pack.steps) do
     step.location = LOCATIONS[step.id]
 end
