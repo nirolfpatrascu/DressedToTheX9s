@@ -1,9 +1,10 @@
--- Fills the Route tab and owns its page. A view choice switches between the
--- Road (UI\RoadView.lua), the Steps (the route's steps grouped by phase, each
--- with its state, XP, tag and a Skip or Restore button, and the steps left
--- for the target level at the end), the Ledger rows, and What if
--- (UI\WhatIfView.lua). The chosen view is saved, What if excepted: the tab
--- never reopens in What if.
+-- Fills the Route tab and owns its page. A button for each view, always on
+-- the page, switches between the Steps (the route's steps grouped by phase,
+-- each with its state, XP, tag and a Skip or Restore button, and the steps
+-- left for the target level at the end), What if (UI\WhatIfView.lua) and the
+-- Ledger rows. The chosen view is highlighted and saved per character; What
+-- if reopens with a fresh trial. The Road (UI\RoadView.lua) has no button:
+-- "road" in VIEWS brings it back.
 
 local addonName, ns = ...
 local L = ns.L
@@ -14,12 +15,14 @@ local SIZES, SPACE = Style.SIZES, Style.SPACE
 local ROW_HEIGHT = SIZES.routeRowHeight
 local TOP_HEIGHT = SIZES.tabTopHeight
 
-local VIEWS = { "road", "steps", "ledger", "whatif" }
+local VIEWS = { "steps", "whatif", "ledger" } -- the buttons, left to right; the first is the default
+local SUMMARY_HEIGHT = SIZES.lineHeight + SPACE.xs -- the line under the buttons
 
-local page, summary, viewChoice, list, roadView, whatIfView
+local page, summary, list, roadView, whatIfView
+local viewButtons = {} -- view -> its button
 local tried = false
 local isOpen = false
-local view = "road"
+local view = VIEWS[1]
 
 ns.RouteTab = {}
 
@@ -274,6 +277,22 @@ local function SetShown(region, shown)
     end
 end
 
+-- UNVERIFIED NEW: Button:LockHighlight() keeps the button's mouse-over look on
+-- until UnlockHighlight(). The line under the chosen button does not need it.
+local function ShowChosenButton()
+    for id, button in pairs(viewButtons) do
+        local chosen = id == view
+        SetShown(button.Marker, chosen)
+        if button.LockHighlight and button.UnlockHighlight then
+            if chosen then
+                button:LockHighlight()
+            else
+                button:UnlockHighlight()
+            end
+        end
+    end
+end
+
 -- Rows are shown and hidden here, so a refresh waits until the fight is over.
 local function Refresh()
     if not (page and isOpen) or InCombatLockdown() then
@@ -286,7 +305,9 @@ local function Refresh()
     page.Placeholder:SetText(pack and L.ROUTE_EMPTY or L.ROUTE_NO_PACK)
     SetShown(page.Placeholder, empty)
     SetShown(summary, not empty)
-    SetShown(viewChoice, not empty)
+    for _, button in pairs(viewButtons) do
+        SetShown(button, not empty)
+    end
     SetShown(list, not empty and (view == "steps" or view == "ledger"))
     if roadView then
         SetShown(roadView, not empty and view == "road")
@@ -298,7 +319,7 @@ local function Refresh()
         return
     end
 
-    viewChoice:SetValue(view)
+    ShowChosenButton()
     if view == "ledger" then
         local rows = ns.Ledger.Build()
         summary:SetText(GetLedgerSummary(rows))
@@ -315,15 +336,46 @@ local function Refresh()
     end
 end
 
--- The saved view, or the road. Never What if.
+-- The view this character saw last, or the first one.
 local function GetSavedView()
     local saved = Widgets.GetSaved("mainWindow").routeView
     for _, id in ipairs(VIEWS) do
-        if id == saved and id ~= "whatif" then
+        if id == saved then
             return id
         end
     end
-    return "road"
+    return VIEWS[1]
+end
+
+-- The view buttons, left to right along the top of the page.
+local function CreateViewButtons()
+    local previous
+    for _, id in ipairs(VIEWS) do
+        local button = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
+        button:SetText(L.ROUTE_VIEWS[id])
+        Widgets.FitButton(button, { L.ROUTE_VIEWS[id] }, SIZES.viewButtonMaxWidth)
+        if previous then
+            button:SetPoint("LEFT", previous, "RIGHT", SPACE.xs, 0)
+        else
+            button:SetPoint("TOPLEFT", page, "TOPLEFT", 0, 0)
+        end
+        button.Marker = button:CreateTexture(nil, "OVERLAY")
+        Widgets.PaintTexture(button.Marker, "accent")
+        button.Marker:SetSize(button:GetWidth() - 2 * SPACE.xs, SIZES.tabMarkerHeight)
+        button.Marker:SetPoint("TOP", button, "BOTTOM", 0, 0)
+        button.Marker:Hide()
+        button:SetScript("OnClick", function()
+            view = id
+            Widgets.GetSaved("mainWindow").routeView = id
+            if InCombatLockdown() then
+                print(L.UI_IN_COMBAT)
+            end
+            Refresh()
+        end)
+        viewButtons[id] = button
+        previous = button
+    end
+    page.ViewButtons = viewButtons
 end
 
 local function FillTab()
@@ -337,36 +389,23 @@ local function FillTab()
 
     page = ns.MainWindow.GetTabFrame("route")
 
+    CreateViewButtons()
     summary = page:CreateFontString(nil, "OVERLAY", Style.FONTS.small)
-    summary:SetPoint("TOPLEFT", page, "TOPLEFT", SPACE.xs, -SPACE.xs)
+    summary:SetPoint("TOPLEFT", page, "TOPLEFT", SPACE.xs, -TOP_HEIGHT)
+    summary:SetPoint("RIGHT", page, "RIGHT", -SPACE.xs, 0)
     summary:SetJustifyH("LEFT")
-
-    viewChoice = Widgets.CreateChoiceButton(page, function(value)
-        view = value
-        if value ~= "whatif" then
-            Widgets.GetSaved("mainWindow").routeView = value
-        end
-        Refresh()
-    end)
-    viewChoice:SetPoint("TOPRIGHT", page, "TOPRIGHT", 0, 0)
-    local options = {}
-    for _, id in ipairs(VIEWS) do
-        table.insert(options, { value = id, text = L.ROUTE_VIEWS[id] })
-    end
-    viewChoice:SetOptions(options)
-    viewChoice:SetShowNext(true)
-    viewChoice:Fit(SIZES.viewButtonMaxWidth)
-    summary:SetPoint("RIGHT", viewChoice, "LEFT", -SPACE.xs, 0)
+    summary:SetWordWrap(false)
+    local top = TOP_HEIGHT + SUMMARY_HEIGHT
 
     list = Widgets.CreateList(page, ROW_HEIGHT, InitRow)
-    list:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -TOP_HEIGHT)
+    list:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -top)
     list:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", 0, 0)
 
-    -- The two views of their own files, built now that every file is loaded.
+    -- The views of their own files, built now that every file is loaded.
     for _, built in ipairs({ { "RoadView", "road" }, { "WhatIfView", "whatif" } }) do
-        local frame = ns[built[1]] and ns[built[1]].Create(page, Refresh)
+        local frame = viewButtons[built[2]] and ns[built[1]] and ns[built[1]].Create(page, Refresh)
         if frame then
-            frame:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -TOP_HEIGHT)
+            frame:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -top)
             frame:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", 0, 0)
             frame:Hide()
             if built[2] == "road" then
@@ -380,7 +419,7 @@ local function FillTab()
 
     page:SetScript("OnShow", function()
         isOpen = true
-        view = GetSavedView() -- never reopens in What if
+        view = GetSavedView()
         Refresh()
     end)
     page:SetScript("OnHide", function()

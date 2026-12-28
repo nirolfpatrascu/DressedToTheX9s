@@ -467,7 +467,7 @@ ns.L = {
     ROUTE_PHASE_FREE = "Levels %d to %d: levelling route (free levelling)",
     ROUTE_AT_TARGET = "Left for the target level",
     -- The view button names the view a click switches to.
-    ROUTE_VIEWS = { road = "Show road", steps = "Show steps", ledger = "Show ledger", whatif = "Show what if" },
+    ROUTE_VIEWS = { steps = "Steps", whatif = "What if", ledger = "Ledger", road = "Road" },
     STEP_NEXT = "next",
     STEP_NOTE = "Note: %s",
     STEP_CARRY = "Carry: %s",
@@ -524,7 +524,7 @@ ns.L = {
     ROAD_TIP_XP_UNKNOWN = "XP of the open steps: unknown",
 
     -- What if view
-    WHATIF_SUMMARY = "What if: tick steps on and off. Nothing is saved until you apply; Undo takes it back.",
+    WHATIF_SUMMARY = "Tick steps on and off. Nothing is saved until you apply; Undo takes it back.",
     WHATIF_NOW = "Now: %s",
     WHATIF_WITH = "With these changes: %s",
     WHATIF_NO_CHANGE = "the same (no change yet)",

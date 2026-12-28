@@ -371,6 +371,12 @@ local WIDGET_METHODS = {
         create = function(frame) return frame end,
     },
     {
+        name = "Button",
+        group = "extra",
+        methods = { "LockHighlight", "UnlockHighlight" }, -- NEW (the view buttons of the Route tab)
+        create = function() return CreateFrame("Button") end,
+    },
+    {
         name = "FontString",
         group = "extra",
         methods = { "GetStringHeight", "GetStringWidth", "SetWidth", "SetJustifyV" }, -- SetJustifyV: NEW (tracker)
