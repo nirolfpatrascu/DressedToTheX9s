@@ -42,6 +42,7 @@ local DEFAULTS = { shown = true, locked = false }
 
 local panel -- nil before the first try, false when it could not be built
 local current -- the step on the panel
+local hovered = false -- the mouse is over the panel
 local fullText = {} -- line key -> its whole text, for the tooltip
 
 ns.On("ADDON_LOADED", function(_, loadedAddon)
@@ -153,6 +154,15 @@ end
 -- The top edge of the first line, below the panel's title.
 local FIRST_LINE_Y = -PADDING - Widgets.PANEL_TITLE_HEIGHT
 
+local function PreviewStep(frame)
+    local xp, status = ns.Ledger.GetXPNow(current)
+    if xp ~= nil or status ~= nil then
+        ns.Ghost.Set("tracker", xp, status, frame)
+    else
+        ns.Ghost.Clear("tracker")
+    end
+end
+
 local function CreateTracker()
     local frame = Widgets.CreatePanel("tracker", nil, { title = L.TRACKER_TITLE, lines = L.TRACKER_HELP })
     frame:SetSize(WIDTH, PADDING + Widgets.PANEL_TITLE_HEIGHT + #LINES * LINE_HEIGHT + GAP
@@ -216,12 +226,11 @@ local function CreateTracker()
     -- Hovering the panel previews the current step's XP on the guard's bar
     -- (the panel's tooltip stays). A step without XP previews nothing.
     Widgets.AddScript(frame, "OnEnter", function()
-        local xp, status = ns.Ledger.GetXPNow(current)
-        if xp ~= nil or status ~= nil then
-            ns.Ghost.Set("tracker", xp, status)
-        end
+        hovered = true
+        PreviewStep(frame)
     end)
     Widgets.AddScript(frame, "OnLeave", function()
+        hovered = false
         ns.Ghost.Clear("tracker")
     end)
 
@@ -268,6 +277,10 @@ local function FillText()
         return
     end
     local step, also, upcoming = ns.Route.GetCurrent()
+    if hovered and step ~= current then
+        current = step
+        PreviewStep(panel) -- the step changed under the mouse
+    end
     current = step
 
     for _, key in ipairs(LINES) do
@@ -404,6 +417,7 @@ local function ApplySettings()
         panel:Show()
     else
         panel:Hide()
+        hovered = false
         ns.Ghost.Clear("tracker")
     end
 end

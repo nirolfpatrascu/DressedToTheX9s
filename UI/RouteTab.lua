@@ -104,14 +104,17 @@ local INIT_BY_KIND = { header = InitHeader, step = InitStep, ledger = InitLedger
 
 -- Previews a row's step XP on the guard's bar. A step without XP, a header or
 -- a filler row previews nothing.
-local function ShowStepGhost(item)
+local function ShowStepGhost(row)
+    local item = row.x9Item
     local step = item and (item.step or (item.row and not item.row.filler and item.row.step))
-    if not step then
-        return
+    local xp, status
+    if step then
+        xp, status = ns.Ledger.GetXPNow(step)
     end
-    local xp, status = ns.Ledger.GetXPNow(step)
     if xp ~= nil or status ~= nil then
-        ns.Ghost.Set("route", xp, status)
+        ns.Ghost.Set("route", xp, status, row)
+    else
+        ns.Ghost.Clear("route")
     end
 end
 
@@ -164,10 +167,12 @@ local function EnableRowHover(row)
     end
     row:EnableMouse(true)
     row:SetScript("OnEnter", function(self)
-        ShowStepGhost(self.x9Item)
+        self.x9Hovered = true
+        ShowStepGhost(self)
         ShowStepTooltip(self)
     end)
-    row:SetScript("OnLeave", function()
+    row:SetScript("OnLeave", function(self)
+        self.x9Hovered = false
         ns.Ghost.Clear("route")
         if GameTooltip then
             GameTooltip:Hide()
@@ -176,8 +181,12 @@ local function EnableRowHover(row)
 end
 
 local function InitRow(row, item)
+    local changed = row.x9Item ~= item
     row.x9Item = item
     EnableRowHover(row)
+    if row.x9Hovered and changed then
+        ShowStepGhost(row) -- another step came under the mouse
+    end
     row:SetIndent(0)
     row:SetIcon(nil)
     row:SetLeftColor(nil)

@@ -100,8 +100,8 @@ ns.L = {
     LEGEND_SEPARATOR = "   ",
     -- One line of the guard display: it must fit there, or its end sticks out of the panel
     GHOST_AT_TARGET = "+%d XP: headroom %d, %s",
-    GHOST_PLUS = "+%d XP",
-    GHOST_REACHES = "+%d XP, reaches level %d",
+    GHOST_PLUS = "Preview: +%d XP",
+    GHOST_REACHES = "Preview: +%d XP, reaches level %d",
     GHOST_PAST = "+%d XP: levels past your target",
     GHOST_UNKNOWN = "XP unknown (%s)",
     GHOST_HIDDEN = "XP hidden",

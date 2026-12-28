@@ -366,7 +366,7 @@ local WIDGET_METHODS = {
     {
         name = "Frame",
         group = "extra",
-        methods = { "SetFrameStrata" },
+        methods = { "SetFrameStrata", "IsMouseOver" }, -- IsMouseOver: NEW (previews on the guard display)
         create = function(frame) return frame end,
     },
     {
