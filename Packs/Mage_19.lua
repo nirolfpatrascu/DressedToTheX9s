@@ -139,7 +139,8 @@ local pack = {
             sets = { "flag" }, tier = "optional" }, -- Adept's Gloves; tier proposed
         -- Rotmender's Gloves. No step; tier proposed
         { id = 286979, common = true, sets = { "arcane" }, tier = "optional" },
-        -- Jutebraid Gloves (H). No step: its quest has no ID; tier proposed
+        -- Jutebraid Gloves (H). No step: optional. Horde Presence (3514, level 30, elite) after
+        -- The Runed Scroll (3513): 5,500 XP together, shown on the Gear tab; tier proposed
         { id = 10654, common = true, sets = { "arcane" }, tier = "optional" },
         -- Waist
         { id = 253927,
@@ -182,8 +183,10 @@ local pack = {
         { id = 253891,
             slot = "FEET", source = { type = "craft", profession = "Tailoring" }, status = "reported",
             sets = { "frost" }, tier = "optional", enchant = { id = 1328948, common = true } },
-        -- Incinerator's Boots. No step: its quest has no ID; tier proposed
-        { id = 277218, slot = "FEET", source = { type = "quest" }, status = "reported",
+        -- Incinerator's Boots (A). No step: optional. WANTED: Incinerator Gar'im (95999, level 28,
+        -- elite, Alliance), 2,550 XP, shown on the Gear tab; tier proposed
+        { id = 277218, slot = "FEET", source = { type = "quest", quest = 95999 }, status = "reported",
+            needs = ALLIANCE,
             sets = { "arcane" }, tier = "optional", enchant = { id = 1328948, common = true } },
         -- Finger (worn twice)
         { id = 20431, common = true,
@@ -257,9 +260,9 @@ local pack = {
         -- Branding Rod (H). No step: 12 quests; tier proposed
         { id = 5356, slot = "RANGED", source = { type = "quest", quest = 873 }, status = "reported",
             sets = { "fire" }, tier = "optional", needs = HORDE },
-        -- Spellcrafter Wand (A). No step: its quest has no ID; tier proposed
+        -- Spellcrafter Wand (A). No step: optional. Retrieval for Mauren (1078), 2,100 XP; tier proposed
         { id = 6677, common = true, sets = { "frost" }, tier = "optional" },
-        -- Charred Wand (H). No step: its quest has no ID; tier proposed
+        -- Charred Wand (H). No step: its quest, Dangerous! (567), needs level 19; tier proposed
         { id = 5250, common = true, sets = { "frost" }, tier = "optional" },
     },
 
@@ -273,6 +276,12 @@ local pack = {
         [92401] = "common", [1013] = "common", [981] = "common",
         [6565] = "common", [166] = "common", [396] = "common",
         [78150] = "common", [8221] = "common", [8225] = "common",
+        -- Dangerous! (567, Charred Wand; needs 19), WANTED: Incinerator Gar'im (95999,
+        -- Incinerator's Boots) and Retrieval for Mauren (1078, Spellcrafter Wand): common
+        -- rows, no steps, the Gear tab shows the cost
+        [567] = "common", [95999] = "common", [1078] = "common",
+        -- Horde Presence and the quest before it (common rows), for the cost of Jutebraid Gloves
+        [3514] = "common", [3513] = "common",
         -- Isha Awak: 2,750 and 3,050 XP in old comments only
         [873] = { level = 27, xp = { status = "unknown" } }, -- Isha Awak (Branding Rod)
     },
@@ -518,10 +527,10 @@ local pack = {
                 { point = "turnin", zone = "Duskwood", x = 73.0, y = 44.4, status = "reported",
                     place = "Darkshire", npc = "Avette Fellwood" },
             } },
-        -- Horde: Tabitha's Cuffs and Tattered Mittens. Last at their level: no XP is known
+        -- Horde: Tabitha's Cuffs and Tattered Mittens (4,600 and 5,600 XP, REPORTED)
         { id = "silverpine-92401", type = "quest", quest = 92401, phase = 15,
             needs = { faction = "Horde" },
-            note = "A Frightened Request",
+            note = "A Frightened Request. A dungeon quest: the Ruins of Lordaeron (reported).",
             location = {
                 { point = "giver", zone = "Silverpine Forest", status = "reported",
                     place = "the Sepulcher", npc = "Tabitha Heartweaver" },
@@ -533,7 +542,7 @@ local pack = {
                 { point = "giver", zone = "Undercity", status = "reported",
                     place = "the Apothecarium", npc = "Keeper Bel'dugur" },
             } },
-        -- Alliance: Minor Channeling Ring. Last at 17: no XP is known
+        -- Alliance: Minor Channeling Ring (1,750 XP, REPORTED)
         { id = "modan-256", type = "quest", quest = 256, phase = 17,
             needs = { faction = "Alliance", set = "flag" },
             note = "WANTED: Chok'sul (elite)",
