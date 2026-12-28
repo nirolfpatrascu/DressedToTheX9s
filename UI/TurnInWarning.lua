@@ -6,6 +6,10 @@
 -- /x9 release confirm is the way out in place of the hold button. A turn-in
 -- that needs no hold is never locked.
 --
+-- It says "locked" only when the disabled button is one the player can see and
+-- press (IsPressable). Another addon can show its own quest window instead of
+-- the game's; then the chat says in red that the guard could not lock it.
+--
 -- In a fight the button is never disabled. A turn-in that needs a hold and
 -- opens in a fight is locked when the fight ends, and the chat says so in red.
 
@@ -24,21 +28,36 @@ local TEXT = {
     TITLE_NO_QUEST = "Careful: this quest cannot be recognised",
     NO_QUEST = "The game does not say which quest this is, so the guard cannot check your never-turn-in list. "
         .. "Hold the button for %d seconds to unlock Complete.",
+    -- The turn-in is not locked, or the guard cannot tell whether it is
+    HOLD_OPEN = "This turn-in cuts into your hard reserve.",
+    HOLD_UNKNOWN_OPEN = "The game hides the XP, so the guard cannot check this turn-in.",
+    NO_QUEST_OPEN = "The game does not say which quest this is, so the guard cannot check your never-turn-in list.",
+    BLOCK_OPEN = "Your character would be past its target level for good.",
+    CANNOT_LOCK = "x9s: THE GUARD COULD NOT LOCK THIS QUEST WINDOW. Do not complete this quest unless you are sure.",
+    RELEASE_BUTTON = "Hold to give back the Complete button",
+    NO_WINDOW_RELEASE = "x9s: the warning window could not be shown either. The guard has switched off the game's "
+        .. "own Complete button for this turn-in. To switch it on again, type /x9 release",
+    RELEASE_ASK_FIRST = "x9s: type /x9 release first, read what it says, then confirm.",
+    FIGHT_STUCK = "x9s: the game's own Complete button is still switched off from the quest before. It comes back "
+        .. "when the fight ends. This turn-in needs no lock.",
     RECHECK_SETTINGS = "x9s: your target, reserves or plan changed while this quest window was open, "
         .. "and the guard now holds this turn-in.",
 }
 
 local warning -- the window: nil before the first try, false when the client cannot show it
 local lockedButton -- the Complete button this addon disabled, until it is enabled again
--- What the window shows, nil when closed: kind, evaluation, needsHold, locked,
--- inFight (it opened in a fight), confirmed (the player released it),
--- presented (the window or its chat lines had their turn) and toldFight (the
--- chat said that it is not locked during this fight).
+-- What the window shows, nil when closed: kind, evaluation, needsHold, locked
+-- (only when that is certain, see IsLockCertain), inFight (it opened in a fight), confirmed (the player released it),
+-- presented (the window or its chat lines had their turn), toldFight (the chat
+-- said that it is not locked during this fight), toldWindow (the chat said that
+-- this window could not be locked) and looks (how often in a row the watcher
+-- found no certain lock).
 local shown
 
 local RELEASE_SECONDS = 30 -- how long /x9 release waits for its confirmation
 local WATCH_SECONDS = 0.1 -- how often an open reward window is looked at
 local watcher -- the ticker that does it, nil when nothing needs it
+local UNCERTAIN_LOOKS = 5 -- looks without a certain lock before the chat says so
 local closing = false -- QUEST_FINISHED came, but the reward window is still open
 local releaseAsk -- the open question of /x9 release: { shown, at }, nil when none
 
@@ -86,6 +105,48 @@ local function IsStillLocked()
     return type(lockedButton.IsEnabled) ~= "function" or not lockedButton:IsEnabled()
 end
 
+-- Raises an error when anything it needs is missing, secret or not a number.
+local function CheckPressable(button)
+    local uiScale, scale = UIParent:GetEffectiveScale(), button:GetEffectiveScale()
+    local x, y = button:GetCenter()
+    x, y = x * scale, y * scale
+    return button:IsVisible() == true and button:GetEffectiveAlpha() > 0
+        and x > 0 and x < UIParent:GetWidth() * uiScale
+        and y > 0 and y < UIParent:GetHeight() * uiScale
+end
+
+-- Whether the player can see and press the button: on the screen, shown with
+-- all its parents and not transparent. false when that cannot be told, or when
+-- the button does not say whether it is enabled.
+-- UNVERIFIED NEW: IsVisible(), GetEffectiveAlpha(), GetEffectiveScale() and
+-- GetCenter() are readable on the game's Complete button, also in a fight. An
+-- addon that keeps the game's window in place and adds its own way to turn in
+-- is not noticed.
+local function IsPressable(button)
+    if type(button) ~= "table" or type(button.IsEnabled) ~= "function" then
+        return false
+    end
+    local called, pressable = pcall(CheckPressable, button)
+    return called and pressable == true
+end
+
+-- Whether the turn-in is locked for certain: the button this addon disabled is
+-- known to be disabled, and it is one the player can press.
+local function IsLockCertain()
+    return IsStillLocked() and IsPressable(lockedButton)
+end
+
+-- Says in red that the open turn-in is not locked.
+local function TellNotLocked()
+    if InCombatLockdown() and not IsStillLocked() and IsPressable(_G.QuestFrameCompleteQuestButton) then
+        shown.toldFight = true
+        print(L.TURNIN_LOUD:format(L.TURNIN_FIGHT_NOT_LOCKED))
+    else
+        shown.toldWindow = true
+        print(L.TURNIN_LOUD:format(TEXT.CANNOT_LOCK))
+    end
+end
+
 -- Makes the button match the open turn-in: locked while that needs a hold the
 -- player has not given, enabled otherwise. Only outside a fight.
 local function SyncLock()
@@ -93,7 +154,10 @@ local function SyncLock()
         SetCompleteButtonLocked(false)
     else
         local before = shown.locked
-        shown.locked = IsStillLocked() or SetCompleteButtonLocked(true)
+        if not IsStillLocked() then
+            SetCompleteButtonLocked(true)
+        end
+        shown.locked = IsLockCertain()
         if shown.locked ~= before then
             Refresh()
         end
@@ -118,7 +182,7 @@ local function UnlockInFight()
             return
         end
     end
-    print(L.TURNIN_LOUD:format(L.TURNIN_FIGHT_STUCK))
+    print(L.TURNIN_LOUD:format(IsLockCertain() and L.TURNIN_FIGHT_STUCK or TEXT.FIGHT_STUCK))
 end
 
 -- Enables the button now, or as soon as the fight is over, unless another
@@ -181,9 +245,28 @@ local HOLD_SENTENCES = {
     noQuest = TEXT.NO_QUEST,
 }
 
+-- The same, and the other decisions, when the turn-in is not locked.
+local OPEN_HOLD_SENTENCES = {
+    unknown = TEXT.HOLD_UNKNOWN_OPEN,
+    noQuest = TEXT.NO_QUEST_OPEN,
+}
+
+local function GetOpenSentence(evaluation)
+    local sentence = OPEN_HOLD_SENTENCES[evaluation.reason] or TEXT.HOLD_OPEN
+    if evaluation.decision == "never" then
+        sentence = L.TURNIN_NEVER_OFFER
+    elseif evaluation.decision == "block" then
+        sentence = TEXT.BLOCK_OPEN
+    end
+    return sentence .. " " .. L.TURNIN_NOT_LOCKED
+end
+
 -- The one sentence for the decision.
 local function GetSentence(kind, evaluation, locked)
     local decision = evaluation.decision
+    if kind == "reward" and NeedsHold(decision) and not locked then
+        return GetOpenSentence(evaluation)
+    end
     local seconds = GetHoldSeconds(decision)
     local sentence
     if decision == "never" then
@@ -207,10 +290,6 @@ local function GetSentence(kind, evaluation, locked)
         else
             sentence = L.TURNIN_PREVIEW
         end
-    end
-
-    if kind == "reward" and NeedsHold(decision) and not locked then
-        sentence = sentence .. " " .. L.TURNIN_NOT_LOCKED
     end
     return sentence
 end
@@ -340,7 +419,8 @@ end
 -- Fills the window for `shown`, puts it beside the quest window and shows it.
 local function PlaceWarning()
     Fill()
-    if shown.needsHold then
+    if shown.needsHold and lockedButton then -- else there is nothing to unlock
+        warning.Hold:SetText(shown.locked and L.TURNIN_HOLD_BUTTON or TEXT.RELEASE_BUTTON)
         warning.Hold:SetSeconds(GetHoldSeconds(shown.evaluation.decision))
         warning.Hold:Show()
     else
@@ -358,14 +438,15 @@ local function PlaceWarning()
 end
 
 -- The lock changed while the window is up: its text and hold button follow. In
--- a fight only the text.
+-- a fight only the texts, so a window that has to wait for the end of the
+-- fight does not go on saying that something is locked.
 function Refresh()
-    if not (warning and warning:IsShown() and shown.presented) or shown.confirmed then
+    if not (warning and warning:IsShown()) or shown.confirmed then
         return
     end
     if InCombatLockdown() then
-        warning.Sentence:SetText(GetSentence(shown.kind, shown.evaluation, shown.locked))
-    else
+        Fill()
+    elseif shown.presented then
         PlaceWarning()
     end
 end
@@ -378,13 +459,16 @@ local function GetChatSummary()
 end
 
 -- The window could not be shown. A locked turn-in stays locked: the chat says
--- so, why, and how to release it. A turn-in that could not be locked had its
+-- so, why, and how to release it. The way out is also named when the button is
+-- disabled but the lock is not certain. A turn-in that could not be locked had its
 -- chat line when it opened, and one that needs no hold has nothing to say.
 local function TellWithoutWindow()
     if shown.locked then
         print(L.TURNIN_LOUD:format(GetChatSummary()))
         print(L.TURNIN_LOUD:format(L.TURNIN_NO_WINDOW))
         print(L.TURNIN_LOUD:format(L.TURNIN_NO_WINDOW_RELEASE))
+    elseif shown.needsHold and lockedButton then
+        print(L.TURNIN_LOUD:format(TEXT.NO_WINDOW_RELEASE))
     elseif shown.kind == "offer" then
         print(L.TURNIN_LOUD:format(L.TURNIN_CHAT:format(GetTitle(shown.kind, shown.evaluation),
             GetSentence(shown.kind, shown.evaluation, false))))
@@ -398,7 +482,9 @@ local function Present()
     end
     shown.presented = true
     SyncLock()
-    if shown.inFight and shown.needsHold and not shown.locked then
+    -- A button that is disabled but not certain is the watcher's to report.
+    if shown.inFight and shown.needsHold and not lockedButton and not shown.toldWindow then
+        shown.toldWindow = true
         print(L.TURNIN_LOUD:format(L.TURNIN_FIGHT_LOCK_FAILED))
     end
     if EnsureWarning() then
@@ -441,7 +527,7 @@ function ns.TurnInWarning.Release(option)
     end
     local asked = releaseAsk
     releaseAsk = nil
-    if not (lockedButton and shown and shown.locked) then
+    if not (lockedButton and shown and shown.needsHold) then
         print(L.RELEASE_NOTHING)
     elseif InCombatLockdown() then
         print(L.RELEASE_IN_COMBAT)
@@ -450,7 +536,7 @@ function ns.TurnInWarning.Release(option)
         print(L.TURNIN_LOUD:format(GetChatSummary()))
         print(L.RELEASE_ASK:format(RELEASE_SECONDS))
     elseif not asked or asked.shown ~= shown or ns.Now() - asked.at > RELEASE_SECONDS then
-        print(L.RELEASE_ASK_FIRST)
+        print(shown.locked and L.RELEASE_ASK_FIRST or TEXT.RELEASE_ASK_FIRST)
     else
         local succeeded, message = pcall(OnConfirmed)
         if not succeeded then
@@ -478,7 +564,8 @@ ns.TurnIn.OnWindow(function(kind, evaluation, recheck)
     local locked = false
     if needsHold then
         -- In a fight only a lock that is still there from before can hold it.
-        locked = SetCompleteButtonLocked(true) or IsStillLocked()
+        SetCompleteButtonLocked(true)
+        locked = IsLockCertain()
     elseif inFight and not recheck then
         UnlockInFight()
     end
@@ -495,14 +582,18 @@ ns.TurnIn.OnWindow(function(kind, evaluation, recheck)
         if recheck then
             print(L.TURNIN_LOUD:format(recheck == "settings" and TEXT.RECHECK_SETTINGS or L.TURNIN_RECHECK))
         end
-        -- Without the lock, or in combat, the chat line comes at once.
-        if InCombatLockdown() or (kind == "reward" and not locked) then
+        -- Without the lock, or in combat, the chat line comes at once. A button
+        -- that is disabled but not certain is left to the watcher (KeepLock).
+        local open = needsHold and not locked and not (IsStillLocked() and StartWatching())
+        if InCombatLockdown() or open then
             print(L.TURNIN_CHAT:format(GetTitle(kind, evaluation), GetSentence(kind, evaluation, locked)))
         end
-        if inFight and needsHold and not locked then
-            shown.toldFight = true
-            print(L.TURNIN_LOUD:format(L.TURNIN_FIGHT_NOT_LOCKED))
+        if open then
+            TellNotLocked()
         end
+    end
+    if inFight then
+        Refresh()
     end
     if needsHold then
         StartWatching()
@@ -538,6 +629,9 @@ local function CloseWarning()
     closing = false
     StopWatching()
     shown = nil
+    if warning and InCombatLockdown() then
+        warning.Sentence:SetText("") -- the window itself goes when the fight ends
+    end
     UnlockCompleteButton()
     HideWarning()
 end
@@ -546,22 +640,32 @@ end
 -- when the player picks a reward. Outside a fight it is disabled again at
 -- once. In a fight the chat says that it is open, and the lock comes back when
 -- the fight ends.
+--
+-- A lock that is not certain gets a moment (UNCERTAIN_LOOKS): the quest window
+-- may still be opening or closing. Then the chat says that it is not locked.
 local function KeepLock()
     if not InCombatLockdown() then
         SyncLock()
-        if shown.locked then
-            shown.toldFight = nil
+    else
+        local locked = IsLockCertain()
+        if locked ~= shown.locked then
+            shown.locked = locked
+            Refresh()
         end
+    end
+
+    if shown.locked then
+        shown.toldFight, shown.toldWindow, shown.looks = nil, nil, 0
         return
     end
-    local locked = IsStillLocked()
-    if locked ~= shown.locked then
-        shown.locked = locked
-        Refresh()
-    end
-    if not locked and not shown.toldFight then
-        shown.toldFight = true
-        print(L.TURNIN_LOUD:format(L.TURNIN_FIGHT_NOT_LOCKED))
+    shown.looks = (shown.looks or 0) + 1
+    local openInFight = InCombatLockdown() and not IsStillLocked()
+        and IsPressable(_G.QuestFrameCompleteQuestButton)
+    if openInFight and not shown.toldFight then
+        TellNotLocked()
+    elseif not openInFight and not shown.toldWindow and shown.looks >= UNCERTAIN_LOOKS then
+        print(GetChatSummary())
+        TellNotLocked()
     end
 end
 
