@@ -194,7 +194,9 @@ end
 
 -- Calls handler(kind, evaluation, recheck) when a quest window needs the warning:
 --   "reward"  the reward window opened, evaluation of its turn-in. recheck is
---             true when the window was open already and the answer got stricter
+--             set when the window was open already and the answer got stricter:
+--             "xp" after an XP or level change, "settings" after a change of
+--             the guard's settings or the plan
 --   "offer"   an offer or progress window of a never-turn-in quest
 function TurnIn.OnWindow(handler)
     table.insert(windowHandlers, handler)
@@ -261,13 +263,14 @@ end)
 --------------------------------------------------------------------------------
 
 -- XP that arrives while the window is open (a kill, a discovery, the quest
--- turned in just before) can make a safe turn-in unsafe. The turn-in is judged
--- again whenever the XP or the level changes. Only a stricter answer counts:
--- nothing here takes a hold or a block back.
+-- turned in just before) can make a safe turn-in unsafe, and so can a new
+-- target, reserve or plan. The turn-in is judged again whenever one of them
+-- changes. Only a stricter answer counts: nothing here takes a hold or a block
+-- back. cause is "xp" or "settings" (see TurnIn.OnWindow).
 local SETTLE_SECONDS = 0.5
 local settleTimer -- the one running wait, nil when none is needed
 
-local function Recheck(settled)
+local function Recheck(cause, settled)
     if not openReward then
         return
     end
@@ -281,7 +284,7 @@ local function Recheck(settled)
     if halfUpdated and not settled and C_Timer and C_Timer.NewTicker then
         settleTimer = settleTimer or C_Timer.NewTicker(SETTLE_SECONDS, function()
             settleTimer = nil
-            Recheck(true)
+            Recheck(cause, true)
         end, 1)
         return
     end
@@ -296,18 +299,28 @@ local function Recheck(settled)
     local evaluation = Judge(xp, questID)
     KeepOpenReward(questID, evaluation, guard)
     if STRICTNESS[evaluation.decision] > STRICTNESS[before.decision] then
-        Notify("reward", evaluation, true)
+        Notify("reward", evaluation, cause)
     else
         openReward.decision = before.decision
     end
 end
 
 ns.On("PLAYER_XP_UPDATE", function()
-    Recheck(false)
+    Recheck("xp")
 end)
 ns.On("PLAYER_LEVEL_UP", function()
-    Recheck(false)
+    Recheck("xp")
 end)
+
+-- The guard's settings or the plan changed. Protected, so an error here does
+-- not keep the change from the other parts of the addon.
+function TurnIn.OnSettingsChanged()
+    local succeeded, message = pcall(Recheck, "settings")
+    if not succeeded then
+        ns.ReportError(message)
+    end
+end
+ns.XPGuard.OnChange(TurnIn.OnSettingsChanged) -- the plan: see UI\TurnInWarning.lua
 
 -- This turn-in is done: its own XP must not be judged a second time.
 -- UNVERIFIED NEW: QUEST_TURNED_IN comes before the PLAYER_XP_UPDATE of the

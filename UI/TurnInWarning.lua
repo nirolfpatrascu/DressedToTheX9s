@@ -24,6 +24,8 @@ local TEXT = {
     TITLE_NO_QUEST = "Careful: this quest cannot be recognised",
     NO_QUEST = "The game does not say which quest this is, so the guard cannot check your never-turn-in list. "
         .. "Hold the button for %d seconds to unlock Complete.",
+    RECHECK_SETTINGS = "x9s: your target, reserves or plan changed while this quest window was open, "
+        .. "and the guard now holds this turn-in.",
 }
 
 local warning -- the window: nil before the first try, false when the client cannot show it
@@ -466,7 +468,7 @@ ns.TurnIn.OnWindow(function(kind, evaluation, recheck)
     if warns then
         ns.Alarms.PlaySound()
         if recheck then
-            print(L.TURNIN_LOUD:format(L.TURNIN_RECHECK))
+            print(L.TURNIN_LOUD:format(recheck == "settings" and TEXT.RECHECK_SETTINGS or L.TURNIN_RECHECK))
         end
         -- Without the lock, or in combat, the chat line comes at once.
         if InCombatLockdown() or (kind == "reward" and not locked) then
@@ -496,5 +498,8 @@ ns.On("QUEST_FINISHED", function()
     UnlockCompleteButton()
     HideWarning()
 end)
+
+-- Registered here because Core\Profile.lua loads after Core\TurnIn.lua.
+ns.Profile.OnChange(ns.TurnIn.OnSettingsChanged)
 
 ns.XPGuard.OnEnterWorld(EnsureWarning)
