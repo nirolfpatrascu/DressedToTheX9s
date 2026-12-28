@@ -93,6 +93,10 @@ local pack = {
         { id = 3324, common = true, sets = { "restoration" }, tier = "optional" },
         -- Reinforced Woolen Shoulders; tier proposed
         { id = 4315, common = true, sets = { "balance", "restoration" }, tier = "optional" },
+        -- Serpent's Shoulders: the researcher's candidate for the Alliance bear shoulders
+        -- (missing-data-batch1.md, section 3; proposed there as want). Requires 18, Wailing
+        -- Caverns, Lady Anacondra. Optional and in no set until Florin decides
+        { id = 5404, common = true, tier = "optional" },
         -- Back. The bear has none with an ID
         { id = 20428, common = true, sets = { "restoration", "balance" }, tier = "must",
             enchant = { id = 20014, common = true } }, -- Caretaker's Cape (A); tier proposed
@@ -102,6 +106,10 @@ local pack = {
             enchant = { id = 20014, common = true } }, -- Sporid Cape; tier proposed
         { id = 6632, common = true, sets = { "balance" }, tier = "want",
             enchant = { id = 20014, common = true } }, -- Feyscale Cloak; tier proposed
+        -- Glowing Lizardscale Cloak: the researcher's candidate for the bear cloak (missing-data-
+        -- batch1.md, section 3; proposed there as want). Requires 18, Wailing Caverns, Skum.
+        -- Optional and in no set until Florin decides
+        { id = 6449, common = true, tier = "optional" },
         -- Chest. Leatherworking 75 or 80 for the crafted leather: CONFLICTING
         -- Wisdom's Leather Armor; tier proposed
         { id = 252493, common = true, sets = { "restoration" }, tier = "must",
@@ -187,8 +195,10 @@ local pack = {
             enchant = { id = 1328948, common = true } }, -- Rotmender's Treads; tier proposed
         { id = 252442, common = true, sets = { "bear" }, tier = "want",
             enchant = { id = 1328948, common = true } }, -- Totemic Leather Boots; tier proposed
-        -- Disjointed Shoes. No step: the quest has no ID; tier proposed
-        { id = 277226, slot = "FEET", source = { type = "quest" }, status = "reported",
+        -- Disjointed Shoes (A). No step: optional. WANTED: Incinerator Gar'im (95999, level 28,
+        -- elite, Alliance), 2,550 XP, shown on the Gear tab; tier proposed
+        { id = 277226, slot = "FEET", source = { type = "quest", quest = 95999 }, status = "reported",
+            needs = ALLIANCE,
             sets = { "bear" }, tier = "optional", enchant = { id = 1328948, common = true } },
         -- Finger (worn twice)
         -- Lorekeeper's Ring (A); tier proposed
@@ -240,8 +250,9 @@ local pack = {
         { id = 7230,
             slot = "MAINHAND", source = { type = "dungeon", dungeon = "DM" }, status = "reported",
             sets = { "bear" }, tier = "must" }, -- Smite's Mighty Hammer, two-hand; tier proposed
-        -- Glacial Stone, two-hand (A). No step: no XP known for 11 quests; tier proposed
-        { id = 5815, common = true, sets = { "bear" }, tier = "want" },
+        -- Glacial Stone, two-hand (A). No steps: its eleven quests need level 18 and give 17,385
+        -- XP, shown on the Gear tab. Optional since 28 December 2026
+        { id = 5815, common = true, sets = { "bear" }, tier = "optional" },
         { id = 271204, common = true, sets = { "flag" }, tier = "must",
             enchant = { id = 22750, common = true } }, -- Meathook Slicer; tier proposed
         { id = 272996, common = true, sets = { "restoration", "flag" }, tier = "want", needs = HORDE,
@@ -249,9 +260,10 @@ local pack = {
         -- It drops inside Orgrimmar: listed for the Alliance as in the paladin pack, in no set
         { id = 272996, common = true, tier = "optional", needs = ALLIANCE,
             enchant = { id = 22750, common = true } }, -- Trogg Scepter (A); tier proposed
-        -- Kris of Orgrimmar (H). No step: its chain is known from Classic only; tier proposed
-        { id = 15443,
-            slot = "MAINHAND", source = { type = "quest", quest = 5730 }, status = "reported",
+        -- Kris of Orgrimmar (H). No step: optional, and which quest of Hidden Enemies gives it is
+        -- not known. The chain gives 5,270 XP, shown on the Gear tab; tier proposed
+        { id = 15443, slot = "MAINHAND", status = "reported",
+            source = { type = "quest", quest = 5730, chain = { 5726, 5727, 5728, 5729 } },
             sets = { "restoration", "flag" }, tier = "optional", needs = HORDE,
             enchant = { id = 22750, common = true } },
         { id = 284386, common = true, sets = { "bear" }, tier = "optional",
@@ -277,27 +289,60 @@ local pack = {
         [1490] = "common", [914] = "common",
         [256] = "common", [1046] = "common", [6565] = "common", [92401] = "common", [1013] = "common",
         [78150] = "common", [8221] = "common", [8225] = "common",
-        -- Hidden Enemies, the last quest: no level, no XP in any file
-        [5730] = { xp = { status = "unknown" } }, -- Hidden Enemies (Kris of Orgrimmar)
+        -- Hidden Enemies (Kris of Orgrimmar), WANTED: Incinerator Gar'im (Disjointed Shoes) and
+        -- the ten quests before 1046 (Glacial Stone): common rows, no steps, for the cost on
+        -- the Gear tab
+        [5726] = "common", [5727] = "common", [5728] = "common", [5729] = "common", [5730] = "common",
+        [95999] = "common",
+        [991] = "common", [1023] = "common", [1024] = "common", [1026] = "common", [1027] = "common",
+        [1028] = "common", [1055] = "common", [1029] = "common", [1030] = "common", [1045] = "common",
 
-        -- Bear Form (section 2.3): only the last quest has an XP; the file gives it for both
-        [5921] = { minLevel = 10, xp = { status = "unknown" } }, -- Moonglade (Night Elf)
-        [5929] = { minLevel = 10, xp = { status = "unknown" } }, -- Great Bear Spirit (Night Elf)
-        [5931] = { minLevel = 10, xp = { status = "unknown" } }, -- Back to Darnassus (Night Elf)
-        [6001] = { level = 10, minLevel = 10, xp = { value = 840, status = "reported" } }, -- Body and Heart (Night Elf)
-        [5922] = { minLevel = 10, xp = { status = "unknown" } }, -- Moonglade (Tauren)
-        [5930] = { minLevel = 10, xp = { status = "unknown" } }, -- Great Bear Spirit (Tauren)
-        [5932] = { minLevel = 10, xp = { status = "unknown" } }, -- Back to Thunder Bluff (Tauren)
-        [6002] = { level = 10, minLevel = 10, xp = { value = 840, status = "reported" } }, -- Body and Heart (Tauren)
-        -- Aquatic Form (section 2.3): the same
-        [26] = { minLevel = 16, xp = { status = "unknown" } }, -- A Lesson to Learn (Alliance)
-        [29] = { minLevel = 16, xp = { status = "unknown" } }, -- Trial of the Lake (Alliance)
-        [272] = { minLevel = 16, xp = { status = "unknown" } }, -- Trial of the Sea Lion (Alliance)
-        [5061] = { level = 16, minLevel = 16, xp = { value = 1150, status = "reported" } }, -- Aquatic Form (Alliance)
-        [27] = { minLevel = 16, xp = { status = "unknown" } }, -- A Lesson to Learn (Horde)
-        [28] = { minLevel = 16, xp = { status = "unknown" } }, -- Trial of the Lake (Horde)
-        [30] = { minLevel = 16, xp = { status = "unknown" } }, -- Trial of the Sea Lion (Horde)
-        [31] = { level = 16, minLevel = 16, xp = { value = 1150, status = "reported" } }, -- Aquatic Form (Horde)
+        -- Bear Form (section 2.3). XP: missing-data-batch1.md, section 1.4 ([OOG], game data
+        -- 1.60.1), REPORTED. Body and Heart: 850 there, 840 in the druid file: CONFLICTING.
+        -- Heeding the Call before it (5923 to 5928) gives 85 and has no step. Quest level: the
+        -- file calls them level 10 quests
+        -- Moonglade (Night Elf)
+        [5921] = { level = 10, minLevel = 10, xp = { value = 210, status = "reported" } },
+        -- Great Bear Spirit (Night Elf)
+        [5929] = { level = 10, minLevel = 10, xp = { value = 420, status = "reported" } },
+        -- Back to Darnassus (Night Elf)
+        [5931] = { level = 10, minLevel = 10, xp = { value = 85, status = "reported" } },
+        -- Body and Heart (Night Elf)
+        [6001] = { level = 10, minLevel = 10, xp = { value = 850, low = 840, status = "conflicting" } },
+        -- Moonglade (Tauren)
+        [5922] = { level = 10, minLevel = 10, xp = { value = 210, status = "reported" } },
+        -- Great Bear Spirit (Tauren)
+        [5930] = { level = 10, minLevel = 10, xp = { value = 420, status = "reported" } },
+        -- Back to Thunder Bluff (Tauren)
+        [5932] = { level = 10, minLevel = 10, xp = { value = 85, status = "reported" } },
+        -- Body and Heart (Tauren)
+        [6002] = { level = 10, minLevel = 10, xp = { value = 850, low = 840, status = "conflicting" } },
+        -- Skyborne of both factions (the same file, section 5)
+        -- The Great Ursera Spirit (Skyborne)
+        [94006] = { level = 10, minLevel = 10, xp = { value = 850, status = "reported" } },
+        -- Strength and Mercy (Skyborne)
+        [94638] = { level = 10, minLevel = 10, xp = { value = 850, status = "reported" } },
+        -- Moonglade (Skyborne, Horde)
+        [94913] = { level = 10, minLevel = 10, xp = { value = 210, status = "reported" } },
+        -- Moonglade (Skyborne, Alliance)
+        [94914] = { level = 10, minLevel = 10, xp = { value = 210, status = "reported" } },
+        -- Aquatic Form (section 2.3): XP from the same file. A Skyborne does his faction's chain
+        -- A Lesson to Learn (Alliance)
+        [26] = { level = 16, minLevel = 16, xp = { value = 120, status = "reported" } },
+        -- Trial of the Lake (Alliance)
+        [29] = { level = 16, minLevel = 16, xp = { value = 875, status = "reported" } },
+        -- Trial of the Sea Lion (Alliance)
+        [272] = { level = 16, minLevel = 16, xp = { value = 875, status = "reported" } },
+        -- Aquatic Form (Alliance)
+        [5061] = { level = 16, minLevel = 16, xp = { value = 1150, status = "reported" } },
+        -- A Lesson to Learn (Horde)
+        [27] = { level = 16, minLevel = 16, xp = { value = 120, status = "reported" } },
+        -- Trial of the Lake (Horde)
+        [28] = { level = 16, minLevel = 16, xp = { value = 875, status = "reported" } },
+        -- Trial of the Sea Lion (Horde)
+        [30] = { level = 16, minLevel = 16, xp = { value = 875, status = "reported" } },
+        -- Aquatic Form (Horde)
+        [31] = { level = 16, minLevel = 16, xp = { value = 1150, status = "reported" } },
     },
 
     -- The quests that give a Warsong Gulch Mark of Honor: 8567 and 8569 for the Alliance,
@@ -379,6 +424,38 @@ local pack = {
             location = {
                 { point = "giver", zone = "Thunder Bluff", x = 76.4, y = 27.6, status = "reported",
                     place = "Elder Rise", npc = "Turak Runetotem" },
+            } },
+        -- Skyborne of both factions (missing-data-batch1.md, section 5). Their race word is not
+        -- known, so the steps are for every race but the two above. How the Moonglade quest
+        -- and the two Bear Form quests follow each other is not stated: no order between them
+        { id = "skyborne-94006", type = "quest", quest = 94006, phase = 10,
+            needs = { notRace = { "NightElf", "Tauren" } },
+            note = "The Great Ursera Spirit",
+            location = {
+                { point = "giver", zone = "Zephras Isle", x = 64.0, y = 75.1, status = "reported",
+                    npc = "Lotheluum Starbreeze" },
+            } },
+        { id = "skyborne-94638", type = "quest", quest = 94638, phase = 10,
+            needs = { notRace = { "NightElf", "Tauren" } },
+            after = { "skyborne-94006" },
+            note = "Strength and Mercy" },
+        { id = "skyborne-94914", type = "quest", quest = 94914, phase = 10,
+            needs = { faction = "Alliance", notRace = { "NightElf", "Tauren" } },
+            note = "Moonglade",
+            location = {
+                { point = "giver", zone = "Stormwind City", x = 35.8, y = 67.4, status = "reported",
+                    npc = "Sheldras Moontree" },
+                { point = "turnin", zone = "Moonglade", x = 56.2, y = 30.6, status = "reported",
+                    npc = "Dendrite Starblaze" },
+            } },
+        { id = "skyborne-94913", type = "quest", quest = 94913, phase = 10,
+            needs = { faction = "Horde", notRace = { "NightElf", "Tauren" } },
+            note = "Moonglade",
+            location = {
+                { point = "giver", zone = "Thunder Bluff", x = 76.4, y = 27.6, status = "reported",
+                    place = "Elder Rise", npc = "Turak Runetotem" },
+                { point = "turnin", zone = "Moonglade", x = 56.2, y = 30.6, status = "reported",
+                    npc = "Dendrite Starblaze" },
             } },
 
         -- Professions (section 8): the bind on pickup leather and cloth first, then Engineering in
@@ -754,8 +831,8 @@ local pack = {
                 { point = "turnin", zone = "Stormwind City", x = 80.1, y = 38.2, status = "reported",
                     npc = "Lady Katrana Prestor" },
             } },
-        -- Both: Aquatic Form and the relic. The Skyborne's start is not stated; one source calls
-        -- the chain the same for all races. Last at 16: three of its quests have no XP
+        -- Both: Aquatic Form and the relic. A Skyborne does his faction's chain (missing-data-
+        -- batch1.md, section 5)
         { id = "aquatic-26", type = "quest", quest = 26, phase = 16,
             needs = { faction = "Alliance" },
             note = "A Lesson to Learn: a druid trainer in the capital starts it." },
@@ -798,7 +875,7 @@ local pack = {
                 { point = "turnin", zone = "Thunder Bluff", x = 76.4, y = 27.6, status = "reported",
                     place = "Elder Rise", npc = "Turak Runetotem" },
             } },
-        -- Alliance: Minor Channeling Ring. Last at 17: no XP is known
+        -- Alliance: Minor Channeling Ring (1,750 XP, REPORTED)
         { id = "modan-256", type = "quest", quest = 256, phase = 17,
             needs = { faction = "Alliance", set = "balance" },
             note = "WANTED: Chok'sul (elite)",
