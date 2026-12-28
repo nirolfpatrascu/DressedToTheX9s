@@ -65,15 +65,15 @@ local pack = {
         -- Head
         { id = 4373, slot = "HEAD", sets = { "damage" }, best = { "damage" },
             source = { type = "craft", profession = "Engineering" }, status = "reported" },
-        { id = 19972, slot = "HEAD", sets = { "damage", "utility", "flag" }, best = { "utility", "flag" },
-            tier = "must", source = { type = "quest", quest = 8221 }, status = "reported" },
+        { id = 19972, common = true, sets = { "damage", "utility", "flag" }, best = { "utility", "flag" },
+            tier = "must" },
 
         -- Neck
         { id = 20442, common = true, sets = { "damage", "utility" }, best = { "damage", "utility" },
             tier = "must", enchant = { id = 1249059, common = true } },
-        { id = 277204, slot = "NECK", sets = { "flag" }, best = { "flag" },
-            tier = "optional", source = { type = "quest", quest = 78150 },
-            enchant = { id = 1249059, common = true }, status = "reported" },
+        { id = 277204, common = true, sets = { "flag" }, best = { "flag" },
+            tier = "optional",
+            enchant = { id = 1249059, common = true } },
 
         -- Shoulder
         { id = 5404, slot = "SHOULDER", sets = { "damage" }, best = { "damage" },
@@ -87,8 +87,8 @@ local pack = {
             source = { type = "dungeon", dungeon = "WC" }, status = "reported" },
         { id = 2059, slot = "BACK", sets = { "damage", "utility" }, best = { "utility" },
             tier = "must", source = { type = "world" }, status = "confirmed" },
-        { id = 6629, slot = "BACK", sets = { "flag" }, best = { "flag" },
-            tier = "want", source = { type = "dungeon", dungeon = "WC" }, status = "reported" },
+        { id = 6629, common = true, sets = { "flag" }, best = { "flag" },
+            tier = "want" },
         { id = 20427, common = true, tier = "optional" },
         { id = 5193, slot = "BACK", source = { type = "dungeon", dungeon = "DM" }, status = "reported" },
 
@@ -96,20 +96,21 @@ local pack = {
         { id = 252491, slot = "CHEST", sets = { "damage", "utility" }, best = { "damage", "utility" },
             tier = "must", source = { type = "craft", profession = "Leatherworking" },
             enchant = { id = 20025, common = true }, status = "reported" },
-        { id = 10399, slot = "CHEST", sets = { "flag" }, best = { "flag" },
-            tier = "want", source = { type = "dungeon", dungeon = "DM" },
-            enchant = { id = 20025, common = true }, status = "reported" },
+        { id = 10399, common = true, sets = { "flag" }, best = { "flag" },
+            tier = "want",
+            enchant = { id = 20025, common = true } },
 
         -- Wrist
-        { id = 270032, slot = "WRIST", sets = { "damage", "utility", "flag" }, best = { "damage", "utility", "flag" },
-            tier = "must", source = { type = "quest", quest = 6561 }, status = "reported" },
+        -- The quest is the Horde's: the common row names none
+        { id = 270032, common = true, sets = { "damage", "utility", "flag" }, best = { "damage", "utility", "flag" },
+            tier = "must", source = { type = "quest", quest = 6561 } },
 
         -- Hands
         { id = 10413, slot = "HANDS", sets = { "damage", "utility" }, best = { "damage", "utility" },
             tier = "must", source = { type = "world" },
             enchant = { id = 25080, common = true }, status = "reported" },
-        { id = 6586, slot = "HANDS", sets = { "flag" }, best = { "flag" },
-            enchant = { id = 25080, common = true }, status = "reported" },
+        { id = 6586, common = true, sets = { "flag" }, best = { "flag" },
+            enchant = { id = 25080, common = true } },
 
         -- Waist
         { id = 10403, slot = "WAIST", sets = { "damage" }, best = { "damage" },
@@ -121,42 +122,43 @@ local pack = {
         { id = 16987, slot = "WAIST", source = { type = "quest" }, status = "reported" },
 
         -- Legs
-        { id = 10410, slot = "LEGS", sets = { "damage", "utility" }, best = { "damage", "utility" },
-            tier = "must", source = { type = "dungeon", dungeon = "WC" }, status = "reported" },
-        { id = 270260, slot = "LEGS", sets = { "flag" }, best = { "flag" },
-            tier = "want", source = { type = "dungeon", dungeon = "Hall of Thanes" }, status = "reported" },
+        { id = 10410, common = true, sets = { "damage", "utility" }, best = { "damage", "utility" },
+            tier = "must" },
+        { id = 270260, common = true, sets = { "flag" }, best = { "flag" },
+            tier = "want" },
 
         -- Feet
         { id = 10411, slot = "FEET", sets = { "damage", "utility" }, best = { "damage" },
             tier = "must", source = { type = "dungeon", dungeon = "WC" },
             enchant = { id = 1328948, common = true }, status = "reported" },
-        { id = 19969, slot = "FEET", sets = { "utility", "flag" }, best = { "flag" },
-            tier = "want", source = { type = "quest", quest = 8225 },
-            enchant = { id = 1328948, common = true }, status = "reported" },
+        { id = 19969, common = true, sets = { "utility", "flag" }, best = { "flag" },
+            tier = "want",
+            enchant = { id = 1328948, common = true } },
 
         -- Finger (worn twice: both rings can be best in one set)
-        { id = 6414, slot = "FINGER", sets = { "damage", "utility", "flag" }, best = { "utility", "flag" },
-            tier = "must", source = { type = "quest", quest = 1014 }, status = "reported" },
-        { id = 284715, slot = "FINGER", sets = { "damage", "utility", "flag" }, best = { "utility", "flag" },
-            tier = "want", source = { type = "dungeon", dungeon = "DM" }, status = "reported" },
+        { id = 6414, common = true, sets = { "damage", "utility", "flag" }, best = { "utility", "flag" },
+            tier = "must" },
+        { id = 284715, common = true, sets = { "damage", "utility", "flag" }, best = { "utility", "flag" },
+            tier = "want" },
         { id = 20429, common = true, tier = "optional" },
         { id = 20426, common = true, tier = "optional" },
 
         -- Trinket (worn twice)
-        { id = 274444, slot = "TRINKET", sets = { "damage", "utility", "flag" }, best = { "damage", "utility", "flag" },
-            tier = "must", source = { type = "pvp" }, status = "reported" },
+        -- Reported in the hunter's research, confirmed in the common row: the lower label stays
+        { id = 274444, common = true, sets = { "damage", "utility", "flag" }, best = { "damage", "utility", "flag" },
+            tier = "must", status = "reported" },
         { id = 273298, slot = "TRINKET", sets = { "damage" }, best = { "damage" },
             tier = "optional", source = { type = "dungeon", dungeon = "DM" }, status = "reported" },
-        { id = 4381, slot = "TRINKET", sets = { "utility", "flag" }, best = { "utility", "flag" },
-            tier = "want", source = { type = "craft", profession = "Engineering" }, status = "reported" },
+        { id = 4381, common = true, sets = { "utility", "flag" }, best = { "utility", "flag" },
+            tier = "want" },
 
         -- Main hand
         { id = 6505, slot = "MAINHAND", sets = { "damage" }, best = { "damage" },
             source = { type = "quest", quest = 914 }, status = "reported" },
         { id = 1937, slot = "MAINHAND", sets = { "utility" }, best = { "utility" },
             tier = "want", source = { type = "dungeon", dungeon = "DM" }, status = "reported" },
-        { id = 271204, slot = "MAINHAND", sets = { "flag" }, best = { "flag" },
-            tier = "want", source = { type = "dungeon", dungeon = "Ruins of Lordaeron" }, status = "reported" },
+        { id = 271204, common = true, sets = { "flag" }, best = { "flag" },
+            tier = "want" },
 
         -- Ranged
         { id = 13136, slot = "RANGED", sets = { "damage" }, best = { "damage" },
@@ -291,7 +293,7 @@ local pack = {
         -- Return to the Crossroads
         [6386] = { level = 10, minLevel = 10, xp = { value = 1050, status = "reported" } },
         [860] = { level = 10, minLevel = 10, xp = { value = 85, status = "reported" } }, -- Sergra Darkthorn
-        [886] = { level = 10, minLevel = 10, xp = { value = 85, status = "reported" } }, -- The Barrens Oases
+        [886] = "common", -- The Barrens Oases
         -- Meats to Orgrimmar
         [6365] = { level = 10, minLevel = 10, xp = { value = 210, status = "reported" } },
         -- Ride to Orgrimmar
@@ -309,7 +311,7 @@ local pack = {
         [98024] = { level = 13, minLevel = 7, xp = { value = 460, status = "reported" } },
         [845] = { level = 13, minLevel = 10, xp = { value = 900, status = "reported" } }, -- The Zhevra
         -- The Forgotten Pools
-        [870] = { level = 13, minLevel = 10, xp = { value = 675, status = "reported" } },
+        [870] = "common",
         -- The Missing Shipment
         [890] = { level = 14, minLevel = 9, xp = { value = 100, status = "reported" } },
         -- The Missing Shipment
@@ -338,10 +340,10 @@ local pack = {
         [3922] = { level = 15, minLevel = 10, xp = { value = 1050, status = "reported" } }, -- Nugget Slugs
         [867] = { level = 15, minLevel = 12, xp = { value = 1050, status = "reported" } }, -- Harpy Raiders
         [902] = { level = 16, minLevel = 10, xp = { value = 1150, status = "reported" } }, -- Samophlange
-        [880] = { level = 16, minLevel = 10, xp = { value = 1150, status = "reported" } }, -- Altered Beings
+        [880] = "common", -- Altered Beings
         [881] = { level = 16, minLevel = 10, xp = { value = 1450, status = "reported" } }, -- Echeyakee
         -- The Stagnant Oasis
-        [877] = { level = 16, minLevel = 10, xp = { value = 1150, status = "reported" } },
+        [877] = "common",
         [850] = { level = 16, minLevel = 11, xp = { value = 875, status = "reported" } }, -- Kolkar Leaders
         [888] = { level = 16, minLevel = 9, xp = { value = 1150, status = "reported" } }, -- Stolen Booty
         -- WANTED: Baron Longshore
