@@ -247,7 +247,6 @@ local Style = {
         roadVisibleRows = 7,
         roadHeaderHeight = 18,
         whatIfResultHeight = 70,
-        whatIfConfirmHeight = 50,
         ringSize = 30,
         ringDot = 4,
         ringDotsMax = 16,
@@ -267,6 +266,9 @@ local Style = {
         toastHeight = 52,
         toastIcon = 32,
         toastDefaultY = -60, -- above the guard display's default place
+        undoWidth = 280, -- the Undo toast
+        undoDefaultY = -320, -- under the tracker's default place
+        undoMaxLines = 3, -- wrapped lines of its text; the tooltip has it whole
         phaseWarningWidth = 320, -- the warning at the strict level
         phaseWarningDefaultY = 140, -- above the middle of the screen, where the turn-in warning opens
         phaseWarningMaxLines = 4, -- wrapped lines of its warning line and of its text
@@ -314,7 +316,7 @@ local Style = {
     },
 
     -- Every animation duration and the pulse period, in seconds. None above 1,
-    -- the pulse period excepted. toastStay, applyHold, holds and the refresh
+    -- the pulse period excepted. toastStay, undoStay, holds and the refresh
     -- are display, hold and refresh times, not animations.
     TIMING = {
         fadeIn = 0.2,
@@ -324,7 +326,7 @@ local Style = {
         seal = 0.4,
         pulsePeriod = 1.6,
         toastStay = 4,
-        applyHold = 2,
+        undoStay = 8, -- how long the Undo toast stays
         clearLogHold = 2,
         widgetPageHold = 1.5,
         prepRefresh = 30,

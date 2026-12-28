@@ -274,7 +274,6 @@ local function FillText()
     end
     fullText = {}
     panel.Tag.Text:SetText("")
-    panel.Skip:SetText(L.TRACKER_SKIP)
 
     local strictLevel, level = ns.Route.GetFreeGoal()
     if strictLevel then
@@ -308,9 +307,6 @@ local function FillText()
         if #also > 0 then
             panel.Also:SetText(L.TRACKER_ALSO:format(JoinNames(also, MAX_ALSO)))
             fullText.Also = L.TRACKER_ALSO:format(JoinNames(also, #also))
-        end
-        if ns.Route.IsSkipPending(step) then
-            panel.Skip:SetText(L.TRACKER_SKIP_ALL)
         end
     else
         local allClosed = true

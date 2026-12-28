@@ -57,7 +57,7 @@ local function InitStep(row, item)
             ns.Route.Restore(step)
         end)
     elseif state ~= "done" then
-        row:SetButton(ns.Route.IsSkipPending(step) and L.TRACKER_SKIP_ALL or L.TRACKER_SKIP, function()
+        row:SetButton(L.TRACKER_SKIP, function()
             ns.Route.Skip(step)
         end)
     else

@@ -18,7 +18,7 @@ ns.L = {
         .. "/x9 reserve target <xp>, /x9 guard, /x9 lock, /x9 log clear, /x9 alarm clear, "
         .. "/x9 hold <seconds>, /x9 sound on|off, /x9 export, /x9 packs, /x9 packcheck, /x9 tracker, /x9 tracker lock, "
         .. "/x9 theme <classic|horde|midnight>, /x9 animations on|off, /x9 compact, /x9 celebrations on|off, "
-        .. "/x9 card, /x9 marks, /x9 marks map|minimap|arrow on|off, /x9 bug, "
+        .. "/x9 card, /x9 marks, /x9 marks map|minimap|arrow on|off, /x9 bug, /x9 undo, /x9 undo list, "
         .. "/x9 info, /x9 probe, "
         .. "/x9 probe missing, /x9 ui",
 
@@ -357,7 +357,7 @@ ns.L = {
     LIST_SEPARATOR = "; ",
 
     -- Skip
-    SKIP_CONFIRM = "x9s: skipping %s also skips: %s. Click Skip again within %d seconds to skip them all.",
+    SKIP_ALSO = "x9s: skipping %s also skipped: %s.",
     LEDGER_SKIP_XP = "x9s: the plan has %d XP less. It now ends at level %d with %d XP in the bar.",
     LEDGER_SKIP_XP_UNKNOWN = "x9s: the plan has %d XP less. Where it ends is unknown.",
     LEDGER_NO_DING = "x9s: the route no longer reaches level %d. A step for the ding is missing.",
@@ -419,7 +419,6 @@ ns.L = {
     FREE_PROGRESS = "Now level %d of %d, %d%% of this level done.",
     FREE_PROGRESS_LEVEL = "Now level %d of %d.",
     TRACKER_SKIP = "Skip",
-    TRACKER_SKIP_ALL = "Skip all",
     TRACKER_DONE = "Done",
     TRACKER_SHOWN = "Tracker shown.",
     TRACKER_HIDDEN = "Tracker hidden. /x9 tracker shows it again.",
@@ -491,7 +490,7 @@ ns.L = {
     ROAD_TIP_XP_UNKNOWN = "XP of the open steps: unknown",
 
     -- What if view
-    WHATIF_SUMMARY = "What if: tick steps on and off. Nothing is saved until you apply.",
+    WHATIF_SUMMARY = "What if: tick steps on and off. Nothing is saved until you apply; Undo takes it back.",
     WHATIF_NOW = "Now: %s",
     WHATIF_WITH = "With these changes: %s",
     WHATIF_NO_CHANGE = "the same (no change yet)",
@@ -505,9 +504,6 @@ ns.L = {
     WHATIF_CHANGES = "%d changed",
     WHATIF_DISCARD = "Discard",
     WHATIF_APPLY = "Apply",
-    WHATIF_HOLD = "Hold to apply",
-    WHATIF_CONFIRM = "Skip %d steps, restore %d steps, final headroom %s to %s.",
-    WHATIF_HEADROOM_WORDS = { below = "below the target", past = "past the target", unknown = "unknown" },
     WHATIF_TICK_ON = "[x]",
     WHATIF_TICK_OFF = "[ ]",
     WHATIF_COMBAT = "You are in combat. What if waits until the fight is over.",
@@ -662,6 +658,35 @@ ns.L = {
     CARD_FOOTER_DATE = ", pack data %s",
     CARD_BLOCKED = "x9s: the card does not open while the turn-in warning shows.",
 
+    -- Undo (Core\Undo.lua, UI\UndoToast.lua)
+    UNDO_TITLE = "x9s: changed",
+    UNDO_HELP = {
+        "Says what you just changed in your plan: a skip, a Done press, a restore, a What if, your sets.",
+        "Undo takes the last change back. /x9 undo does the same, /x9 undo list prints the last changes.",
+        "Drag it to move it. It closes by itself.",
+    },
+    UNDO_CUT = "...",
+    UNDO_BUTTON = "Undo",
+    UNDO_KINDS = {
+        skip = "Skipped: %s",
+        skipMany = "Skipped: %s, and %d steps that depend on it",
+        done = "Marked done: %s",
+        restore = "Restored: %s",
+        restoreAll = "Restored %d skipped steps",
+        plan = "Applied the What if plan (step changes: %d)",
+        sets = "Changed the sets you want",
+        role = "Changed the role to %s",
+    },
+    UNDO_CHAT = "x9s: %s. /x9 undo takes it back.",
+    UNDO_DONE = "x9s: undone: %s",
+    UNDO_NOTHING = "nothing to undo",
+    UNDO_OTHER_PLAN = "the last change belongs to another plan",
+    UNDO_FAILED = "x9s: %s.",
+    UNDO_LIST_HEADER = "x9s: the last changes, newest first. /x9 undo takes back number 1.",
+    UNDO_LIST_LINE = "%d. %s",
+    UNDO_LIST_EMPTY = "x9s: no changes to undo.",
+    SETTINGS_UNDO = "Undo the last change",
+
     -- Toasts
     TOAST_TITLE = "x9s: celebration",
     TOAST_HELP = {
@@ -676,7 +701,6 @@ ns.L = {
     TOAST_SET = "Set complete",
     SETTINGS_NO_EDIT = "Number fields cannot be built in this client. Use the /x9 commands for numbers.",
     SETTINGS_RESTORE_SKIPPED = "Restore all skipped steps",
-    SETTINGS_RESTORED = "x9s: %d skipped steps restored.",
     SETTINGS_OPEN_SETUP = "Open setup",
     SETTINGS_CLEAR_LOG = "Hold to clear the XP log",
 

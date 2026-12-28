@@ -269,6 +269,27 @@ local function RunMarks(option)
     end
 end
 
+-- /x9 undo takes the last change of the plan back; /x9 undo list prints the
+-- short history, newest first.
+local function RunUndo(option)
+    if option == "list" then
+        local history = ns.Undo.GetHistory()
+        if #history == 0 then
+            print(L.UNDO_LIST_EMPTY)
+            return
+        end
+        print(L.UNDO_LIST_HEADER)
+        for index = #history, 1, -1 do
+            print(L.UNDO_LIST_LINE:format(#history - index + 1, history[index].text))
+        end
+        return
+    elseif option ~= "" then
+        return false
+    end
+    local undone, text = ns.Undo.UndoLast()
+    print((undone and L.UNDO_DONE or L.UNDO_FAILED):format(text))
+end
+
 -- What each sub-command does. A function that returns false did not understand
 -- its option.
 local COMMANDS = {
@@ -319,6 +340,7 @@ local COMMANDS = {
     end,
     tracker = RunTracker,
     marks = RunMarks,
+    undo = RunUndo,
     bug = function(option)
         if option ~= "" then
             return false

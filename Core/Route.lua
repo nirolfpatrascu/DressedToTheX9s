@@ -6,7 +6,8 @@
 --   skipped      the player skipped it
 --   skippedWith  the step whose skip took this one along
 --   manualDone   the player pressed Done
--- Every other state is computed.
+-- Every other state is computed. The player's own marks (skipped,
+-- skippedWith, manualDone) can be taken back: Core\Undo.lua.
 --
 -- Two phases (Route.GetPlayPhase). Below the pack's strict level
 -- (Route.GetStrictLevel) the character levels freely: no step is current,
@@ -520,9 +521,6 @@ end
 -- Skip, restore, Done
 --------------------------------------------------------------------------------
 
-local CONFIRM_SECONDS = 10
-local pendingSkip -- { id, at }: the step whose skip waits for a second click
-
 -- The open steps of the route that have this step in their after lists,
 -- directly or through other steps.
 function Route.GetDependents(step)
@@ -547,45 +545,36 @@ function Route.GetDependents(step)
     return dependents
 end
 
--- Whether a skip of this step waits for its second click.
-function Route.IsSkipPending(step)
-    return pendingSkip ~= nil and pendingSkip.id == step.id and ns.Now() - pendingSkip.at <= CONFIRM_SECONDS
-end
-
--- Skips a step and the open steps that depend on it. When others depend on
--- it, the first call prints them and returns false; a second call for the
--- same step within ten seconds skips them all. Skipping never changes the
--- guard.
+-- Skips a step and the open steps that depend on it, at once: no second
+-- click. The change can be taken back (Core\Undo.lua), and when other steps
+-- went along one chat line names them. Skipping never changes the guard.
 function Route.Skip(step)
     local dependents = Route.GetDependents(step)
-    if #dependents > 0 and not Route.IsSkipPending(step) then
-        pendingSkip = { id = step.id, at = ns.Now() }
-        local names = {}
-        for _, other in ipairs(dependents) do
-            table.insert(names, (Route.GetStepText(other)))
-        end
-        print(L.SKIP_CONFIRM:format(Route.GetStepText(step), table.concat(names, L.LIST_SEPARATOR),
-            CONFIRM_SECONDS))
-        Route.NotifyChange()
-        return false
-    end
-    pendingSkip = nil
-
+    local undo = ns.Undo.Begin()
     local before = ns.Ledger.Build()
     local record = Route.EditRecord(step)
     if not record then
+        ns.Undo.Commit(undo)
         return false
     end
     record.skipped = true
     local skipped = { [step.id] = true }
+    local names = {}
     for _, other in ipairs(dependents) do
         local otherRecord = Route.EditRecord(other)
         otherRecord.skipped = true
         otherRecord.skippedWith = step.id
         skipped[other.id] = true
+        table.insert(names, (Route.GetStepText(other)))
     end
     Route.NotifyChange()
+    local text = Route.GetStepText(step)
+    if #dependents > 0 then
+        print(L.SKIP_ALSO:format(text, table.concat(names, L.LIST_SEPARATOR)))
+    end
     ns.Ledger.ReportSkip(before, skipped)
+    ns.Undo.Commit(undo, "skip", #dependents > 0 and L.UNDO_KINDS.skipMany:format(ns.Undo.Short(text), #dependents)
+        or L.UNDO_KINDS.skip:format(ns.Undo.Short(text)))
     return true
 end
 
@@ -596,6 +585,7 @@ function Route.Restore(step)
     if not records then
         return
     end
+    local undo = ns.Undo.Begin()
     local record = records[step.id]
     if record then
         record.skipped, record.skippedWith, record.manualDone = nil, nil, nil
@@ -605,37 +595,40 @@ function Route.Restore(step)
             other.skipped, other.skippedWith = nil, nil
         end
     end
-    if pendingSkip and pendingSkip.id == step.id then
-        pendingSkip = nil
-    end
     Route.NotifyChange()
+    ns.Undo.Commit(undo, "restore", L.UNDO_KINDS.restore:format(ns.Undo.Short((Route.GetStepText(step)))))
 end
 
 -- Applies a trial plan of the What if view in one pass. changes: stepID ->
 -- "skip" (skips the step) or "keep" (restores a skipped step). Done steps are
 -- left alone. One change notice, and one report of the XP the plan lost
--- (Ledger.ReportSkip, with the build from before). No two-click
--- confirmation: the view confirms with a hold.
+-- (Ledger.ReportSkip, with the build from before). No confirmation: the
+-- whole plan is one entry that can be taken back (Core\Undo.lua).
 function Route.ApplyPlan(changes)
+    local undo = ns.Undo.Begin()
     local before = ns.Ledger.Build()
     local skipped = {}
+    local count = 0
     for stepID, change in pairs(changes) do
         local step = stepsByID[stepID]
         local record = step and not Route.IsDone(step) and Route.EditRecord(step)
         if record and change == "skip" then
             record.skipped = true
             skipped[stepID] = true
+            count = count + 1
         elseif record and change == "keep" then
             record.skipped, record.skippedWith = nil, nil
+            count = count + 1
         end
     end
-    pendingSkip = nil
     Route.NotifyChange()
     ns.Ledger.ReportSkip(before, skipped)
+    ns.Undo.Commit(undo, "plan", L.UNDO_KINDS.plan:format(count))
 end
 
 -- Undoes every skip of the active pack. Returns how many steps came back.
 function Route.RestoreAll()
+    local undo = ns.Undo.Begin()
     local restored = 0
     for _, record in pairs(GetRecords() or EMPTY) do
         if record.skipped then
@@ -643,18 +636,20 @@ function Route.RestoreAll()
             restored = restored + 1
         end
     end
-    pendingSkip = nil
     Route.NotifyChange()
+    ns.Undo.Commit(undo, "restoreAll", L.UNDO_KINDS.restoreAll:format(restored))
     return restored
 end
 
 -- The player says the step is done.
 function Route.MarkDone(step)
+    local undo = ns.Undo.Begin()
     local record = Route.EditRecord(step)
     if record then
         record.manualDone = true
         Route.NotifyChange()
     end
+    ns.Undo.Commit(undo, "done", L.UNDO_KINDS.done:format(ns.Undo.Short((Route.GetStepText(step)))))
 end
 
 -- The current step, the other steps also available, and the next upcoming

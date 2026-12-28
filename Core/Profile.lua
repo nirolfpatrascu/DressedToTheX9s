@@ -91,8 +91,13 @@ function Profile.SetMember(key, name, on)
     if members[name] == value then
         return
     end
+    -- A change of the sets after setup can be taken back (Core\Undo.lua).
+    local before = key == "sets" and ns.charDB.profile.done and ns.Undo.Begin()
     members[name] = value
     Notify(key)
+    if before ~= nil then
+        ns.Undo.Commit(before, "sets", L.UNDO_KINDS.sets)
+    end
 end
 
 -- The sets answer for a role: its sets.
@@ -141,12 +146,27 @@ function Profile.SelectRole(id)
     for _, role in ipairs(pack and pack.roles or {}) do
         if role.id == id then
             local profile = ns.charDB.profile
+            local before = profile.done and ns.Undo.Begin()
             profile.role = id
             profile.sets = SetsOf(role)
             Notify("sets")
+            if before ~= nil then
+                ns.Undo.Commit(before, "role", L.UNDO_KINDS.role:format(role.title))
+            end
             return
         end
     end
+end
+
+-- Puts the sets answer and the role back as they were (Core\Undo.lua).
+function Profile.RestoreSets(sets, role)
+    local profile = ns.charDB.profile
+    profile.sets = {}
+    for setID, on in pairs(sets) do
+        profile.sets[setID] = on
+    end
+    profile.role = role
+    Notify("sets")
 end
 
 function Profile.Finish()

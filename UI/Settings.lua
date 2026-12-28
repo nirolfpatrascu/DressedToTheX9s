@@ -216,7 +216,7 @@ local function BuildCanvas()
     restore:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING, y)
     restore:SetText(L.SETTINGS_RESTORE_SKIPPED)
     restore:SetScript("OnClick", function()
-        print(L.SETTINGS_RESTORED:format(ns.Route.RestoreAll()))
+        ns.Route.RestoreAll() -- the Undo line says how many came back
     end)
 
     local setup = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
@@ -235,6 +235,15 @@ local function BuildCanvas()
     clear:SetSize(LABEL_WIDTH, SIZES.buttonHeight)
     clear:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING, y)
     clear:SetText(L.SETTINGS_CLEAR_LOG)
+
+    local undo = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+    undo:SetSize(LABEL_WIDTH, SIZES.buttonHeight)
+    undo:SetPoint("LEFT", clear, "RIGHT", PADDING, 0)
+    undo:SetText(L.SETTINGS_UNDO)
+    undo:SetScript("OnClick", function()
+        local undone, text = ns.Undo.UndoLast()
+        print((undone and L.UNDO_DONE or L.UNDO_FAILED):format(text))
+    end)
 
     frame:SetScript("OnShow", function()
         for _, refresh in ipairs(refreshers) do

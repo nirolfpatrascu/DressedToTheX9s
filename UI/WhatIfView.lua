@@ -1,9 +1,10 @@
 -- The What if view of the Route tab: the route's steps with a tick each, a
 -- fixed result panel ("Now" and "With these changes"), and Discard and Apply.
--- Nothing is written until Apply is confirmed with a hold; releasing early
--- applies nothing. Leaving the view or closing the window drops the trial,
--- and opening it again starts from the saved plan. It never touches the
--- guard's settings, the turn-in decision or the alarms.
+-- Nothing is written until Apply, which writes the trial at once: no hold,
+-- because the whole plan can be taken back (Core\Undo.lua, the Undo toast).
+-- Leaving the view or closing the window drops the trial, and opening it
+-- again starts from the saved plan. It never touches the guard's settings,
+-- the turn-in decision or the alarms.
 -- UI\RouteTab.lua owns the page and calls Create and Refresh.
 
 local addonName, ns = ...
@@ -29,14 +30,6 @@ local function DescribeResult(result)
         return L.WHATIF_UNKNOWN:format(result.noValue), COLORS.body
     end
     return L.WHATIF_UNKNOWN_SIZE, COLORS.body
-end
-
--- The final headroom of a result in words, for the confirmation line.
-local function HeadroomWord(result)
-    if result.kind == "known" then
-        return tostring(result.headroom)
-    end
-    return L.WHATIF_HEADROOM_WORDS[result.kind]
 end
 
 local function SetEnabled(button, enabled)
@@ -86,31 +79,7 @@ function ns.WhatIfView.Create(parent)
     Widgets.FitButton(apply, { L.WHATIF_APPLY }, SIZES.holdButtonWidth)
     apply:SetPoint("LEFT", discard, "RIGHT", SPACE.xs, 0)
 
-    -- The confirmation: one summary line and a hold button.
-    local confirm = CreateFrame("Frame", nil, frame)
-    confirm:SetPoint("TOPLEFT", result, "BOTTOMLEFT", 0, 0)
-    confirm:SetPoint("RIGHT", frame, "RIGHT", 0, 0)
-    confirm:SetHeight(SIZES.whatIfConfirmHeight)
-    confirm:Hide()
-    local confirmLine = confirm:CreateFontString(nil, "OVERLAY", Style.FONTS.small)
-    confirmLine:SetPoint("TOPLEFT", confirm, "TOPLEFT", PADDING, -SPACE.xs)
-    confirmLine:SetPoint("RIGHT", confirm, "RIGHT", -PADDING, 0)
-    confirmLine:SetJustifyH("LEFT")
-    Widgets.PaintText(confirmLine, "title")
-
     local list
-    local hold = Widgets.CreateHoldButton(confirm, Style.TIMING.applyHold, function()
-        if InCombatLockdown() then
-            diffLine:SetText(L.WHATIF_COMBAT) -- applying would hide and move frames
-            return
-        end
-        ns.WhatIf.Apply()
-        confirm:Hide()
-        ns.WhatIf.Start()
-        frame:Refresh()
-    end)
-    hold:SetText(L.WHATIF_HOLD)
-    hold:SetPoint("TOPLEFT", confirmLine, "BOTTOMLEFT", 0, -SPACE.xs)
 
     local function Toggle(step)
         if InCombatLockdown() then
@@ -118,7 +87,6 @@ function ns.WhatIfView.Create(parent)
             return
         end
         ns.WhatIf.Toggle(step)
-        confirm:Hide()
         frame:Refresh()
     end
 
@@ -182,33 +150,21 @@ function ns.WhatIfView.Create(parent)
             return
         end
         ns.WhatIf.Discard()
-        confirm:Hide()
         frame:Refresh()
     end)
 
+    -- Applies at once. In combat the view waits: applying moves frames.
     apply:SetScript("OnClick", function()
         if InCombatLockdown() then
+            diffLine:SetText(L.WHATIF_COMBAT)
             return
         end
-        local changes = ns.WhatIf.GetChanges()
-        if #changes == 0 then
+        if #ns.WhatIf.GetChanges() == 0 then
             return
         end
-        local skips, restores = 0, 0
-        for _, change in ipairs(changes) do
-            if change.change == "skip" then
-                skips = skips + 1
-            else
-                restores = restores + 1
-            end
-        end
-        local outcome = ns.WhatIf.GetResult()
-        confirmLine:SetText(L.WHATIF_CONFIRM:format(skips, restores, HeadroomWord(outcome.before),
-            HeadroomWord(outcome.after)))
-        list:ClearAllPoints()
-        list:SetPoint("TOPLEFT", confirm, "BOTTOMLEFT", 0, -SPACE.xs)
-        list:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 0, 0)
-        confirm:Show()
+        ns.WhatIf.Apply()
+        ns.WhatIf.Start()
+        frame:Refresh()
     end)
 
     -- Outside combat only: in combat the view shows one line and waits.
@@ -241,11 +197,6 @@ function ns.WhatIfView.Create(parent)
             diffLine:SetText(table.concat(parts, L.LIST_SEPARATOR))
         end
         SetEnabled(apply, #changes > 0)
-        if not confirm:IsShown() then
-            list:ClearAllPoints()
-            list:SetPoint("TOPLEFT", result, "BOTTOMLEFT", 0, -SPACE.xs)
-            list:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 0, 0)
-        end
         local items = {}
         for _, step in ipairs(ns.Route.GetSteps()) do
             table.insert(items, { step = step })
@@ -256,11 +207,9 @@ function ns.WhatIfView.Create(parent)
     -- Opening starts from the saved plan; leaving or closing drops the trial.
     frame:SetScript("OnShow", function()
         ns.WhatIf.Start()
-        confirm:Hide()
     end)
     frame:SetScript("OnHide", function()
         ns.WhatIf.Discard()
-        confirm:Hide()
     end)
     return frame
 end
