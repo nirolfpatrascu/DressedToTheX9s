@@ -36,6 +36,7 @@ local EMPTY = {}
 local handlers = {}
 local applying = false -- true while an entry is written back: that is no new change
 local depth = 0 -- open Begin calls: only the outermost leaves an entry
+local openedAt = 0 -- ns.Now() of the outermost one
 
 ns.On("ADDON_LOADED", function(_, loadedAddon)
     if loadedAddon ~= addonName then
@@ -68,9 +69,13 @@ function Undo.OnChange(handler)
     table.insert(handlers, handler)
 end
 
+-- One view that fails is reported and does not stop the others.
 local function Notify(entry)
     for _, handler in ipairs(handlers) do
-        handler(entry)
+        local succeeded, message = pcall(handler, entry)
+        if not succeeded then
+            ns.ReportError(message)
+        end
     end
 end
 
@@ -119,10 +124,20 @@ end
 
 -- Call before a change of the player's: returns what Commit compares with,
 -- or nil or false when nothing is to be kept (an undo is being written back,
--- another change is already open, or there is no pack).
+-- another change is already open, or there is no pack). Every Begin needs its
+-- Commit. An error between the two loses the entry of that one change only: a
+-- change is over within the moment it began, so one still open from an earlier
+-- moment was cut off by an error and is dropped here.
 function Undo.Begin()
     if applying or not ns.charDB then
         return false -- not counted: Commit leaves the open changes alone
+    end
+    local now = ns.Now()
+    if depth > 0 and now ~= openedAt then
+        depth = 0
+    end
+    if depth == 0 then
+        openedAt = now
     end
     depth = depth + 1
     if depth > 1 then

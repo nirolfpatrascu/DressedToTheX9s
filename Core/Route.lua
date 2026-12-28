@@ -290,8 +290,12 @@ function Route.OnChange(handler)
 end
 
 function Route.NotifyChange()
+    -- One view that fails is reported and does not stop the others.
     for _, handler in ipairs(changeHandlers) do
-        handler()
+        local succeeded, message = pcall(handler)
+        if not succeeded then
+            ns.ReportError(message)
+        end
     end
 end
 

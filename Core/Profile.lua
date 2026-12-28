@@ -66,9 +66,13 @@ function Profile.OnChange(handler)
     table.insert(changeHandlers, handler)
 end
 
+-- One view that fails is reported and does not stop the others.
 local function Notify(key)
     for _, handler in ipairs(changeHandlers) do
-        handler(key)
+        local succeeded, message = pcall(handler, key)
+        if not succeeded then
+            ns.ReportError(message)
+        end
     end
 end
 
@@ -92,12 +96,10 @@ function Profile.SetMember(key, name, on)
         return
     end
     -- A change of the sets after setup can be taken back (Core\Undo.lua).
-    local before = key == "sets" and ns.charDB.profile.done and ns.Undo.Begin()
+    local before = key == "sets" and ns.charDB.profile.done == true and ns.Undo.Begin()
     members[name] = value
     Notify(key)
-    if before ~= nil then
-        ns.Undo.Commit(before, "sets", L.UNDO_KINDS.sets)
-    end
+    ns.Undo.Commit(before, "sets", L.UNDO_KINDS.sets)
 end
 
 -- The sets answer for a role: its sets.
@@ -146,13 +148,11 @@ function Profile.SelectRole(id)
     for _, role in ipairs(pack and pack.roles or {}) do
         if role.id == id then
             local profile = ns.charDB.profile
-            local before = profile.done and ns.Undo.Begin()
+            local before = profile.done == true and ns.Undo.Begin()
             profile.role = id
             profile.sets = SetsOf(role)
             Notify("sets")
-            if before ~= nil then
-                ns.Undo.Commit(before, "role", L.UNDO_KINDS.role:format(role.title))
-            end
+            ns.Undo.Commit(before, "role", L.UNDO_KINDS.role:format(role.title))
             return
         end
     end

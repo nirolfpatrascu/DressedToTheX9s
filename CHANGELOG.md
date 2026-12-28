@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Undo: an error in one view no longer stops Undo until a reload. The change that hit the error still leaves its entry, the other views still update, and the error is reported as before.
 - Hunter 19 (Horde) pack: the same twelve never-turn-in quests as the other packs (Past Efforts, Past Victories and the Warsong Gulch hand-ins). The list was empty.
 - Turn-in guard: when the warning window cannot be built or filled, a turn-in that needs a hold stays locked and the chat says in red why and how to release it (before, it was locked without a word). `/x9 release` says what the turn-in would do, `/x9 release confirm` within 30 seconds unlocks Complete. A turn-in that needs no hold is never locked.
 - Packs: a step can be for every race but the listed ones (`needs.notRace`), for a race whose word is not known yet; a quest reward can name the quests before its quest (`source.chain`). The Gear tab shows what a quest reward that no step plans would cost: "not planned: its quests give 17385 XP (reported)".
