@@ -16,8 +16,10 @@
 --   "level proposed"  a step whose level is in no research file: briefs\P-missing.md,
 --                     part 4, lists them
 -- No item has best: within a slot the must items come first, and the first item is the
--- pick. The main hand and off hand follow the file's "balanced" pairing: Shadowfang with
--- Cruel Barb or Butcher's Slicer; for daggers, Assassin's Blade with Cruel Barb.
+-- pick. The order of the weapons is a proposal (kept by Florin, 28 December 2026), because
+-- the source does not settle it: Shadowfang with Cruel Barb first, the file's "balanced"
+-- pairing, and Assassin's Blade second, for daggers. The file's two simulations are of other
+-- pairs: two Assassin's Blades 112.9, two Cruel Barbs 110.0 (section 4.2, [FT]).
 
 local addonName, ns = ...
 
@@ -152,7 +154,7 @@ local pack = {
         -- Main hand. Enchant CONFLICTING: Lifestealing or Fiery Weapon (X12)
         { id = 1482, common = true, sets = { "damage", "utility" }, tier = "must",
             enchant = { id = 20032, common = true, status = "conflicting" } }, -- Shadowfang; tier proposed
-        -- Assassin's Blade, for daggers; tier proposed
+        -- Assassin's Blade, for daggers; tier proposed, and second to Shadowfang by proposal
         { id = 1935, slot = "MAINHAND", source = { type = "world" }, status = "confirmed",
             sets = { "damage" }, tier = "must",
             enchant = { id = 20032, common = true, status = "conflicting" } },
