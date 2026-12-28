@@ -497,6 +497,20 @@ local function Validate(pack)
         end
     end
 
+    -- Materials (addition of 28 December 2026, optional): what the character
+    -- should hold for its crafts, for the Quartermaster's lists.
+    if Optional("materials", pack.materials, "table") then
+        for index, entry in ipairs(pack.materials) do
+            local path = Path("materials", index)
+            if IsType(path, entry, "table") then
+                Required(Path(path, "item"), entry.item, "number")
+                Optional(Path(path, "count"), entry.count, "number")
+                Optional(Path(path, "note"), entry.note, "string")
+                OneOf(Path(path, "status"), entry.status, STATUSES)
+            end
+        end
+    end
+
     -- The common pack's own tables (addition of 25 December 2026): enchants by
     -- their ID, and profession caps by their ID.
     if Optional("enchants", pack.enchants, "table") then
@@ -1079,6 +1093,9 @@ local function CollectIDs(pack)
     end
     for _, step in ipairs(pack.steps or {}) do
         Add("item", step.item)
+    end
+    for _, entry in ipairs(pack.materials or {}) do
+        Add("item", entry.item)
     end
     for questID in pairs(pack.quests or {}) do
         Add("quest", questID)

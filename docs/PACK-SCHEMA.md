@@ -465,3 +465,20 @@ A class pack refers to a common row by its ID:
 | a step's `doneWhen.rank` or `maxRank` | a cap ID, such as `"journeyman"` | That cap's `maxRank` |
 
 The rows are copied into the class pack when it registers, before it is checked, so everything else reads one complete pack and a value corrected in the common pack is corrected in every pack that refers to it. The class pack's own fields always win over the common row's.
+
+## Additions of 28 December 2026
+
+All optional. A pack without them behaves as before.
+
+### `materials`
+
+A list at the top of the pack: what the character should hold for its crafts. Only the Quartermaster reads it: a row that is short (bags and bank) shows on the player's other characters as "Send: N x item".
+
+| Field | Type | Meaning |
+|---|---|---|
+| `item` | number | Required. The item ID |
+| `count` | number | How many to hold. 1 when left out |
+| `note` | text | For the pack's author; not shown |
+| `status` | text | A status label, as elsewhere |
+
+`/x9 packcheck` asks the game for these IDs too. No pack has the list yet: the research files name three materials without counts (P-missing, part 2).

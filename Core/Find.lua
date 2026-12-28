@@ -46,6 +46,7 @@ local SETTINGS = {
     { text = "SETTINGS_COMPACT", where = "options", command = "/x9 compact" },
     { text = "SETTINGS_CELEBRATIONS", where = "options", command = "/x9 celebrations on|off" },
     { text = "SETTINGS_SESSION", where = "options", command = "/x9 last on|off" },
+    { text = "SETTINGS_QM", where = "options", command = "/x9 quartermaster on|off" },
     { text = "SETTINGS_MARKS", where = "options", command = "/x9 marks" },
     { text = "SETTINGS_UNDO", where = "options", command = "/x9 undo" },
     { text = "SETTINGS_RESTORE_SKIPPED", where = "options" },

@@ -14,6 +14,7 @@ A WoW Forever addon for anyone levelling a twink: it shows how much XP you can s
 - **Undo.** A skip, Done, a restore, an applied What if plan and a change of sets after setup can each be taken back: a short line with an Undo button, `/x9 undo`, and the last 10 changes per character. Nothing about the XP guard or a turn-in is ever undone or skipped.
 - **Where you left off.** After a login a card shows what your last session did to the plan and the next three steps. `/x9 last` shows it again.
 - **Find.** One box searches the plan's steps, items and quests by name or ID, and the settings. `/x9 find <words>` or the Find button in the main window.
+- **Quartermaster.** Your other characters see what the twink still needs from them: crafts, things to buy, supplies that are short, empty bag slots. `/x9 quartermaster`. The lists are kept in your account's saved variables on your computer.
 - **Gear tab.** A paper doll with your character and the plan's slots around it, one button per set with a completion ring, and each slot's variants on a click. The list views by slot and by source stay.
 - **Prep tab.** A ready check with large icons that light up when ready, ending in a "Battleground ready" seal. Enchants are ticked by hand. Unknown is never shown as ready.
 - **Looks.** Three themes (Classic, Horde, Midnight), scale sliders, one switch for all animations, a compact strip in place of the guard display and the tracker, short toasts for a new piece, a finished phase or a complete set, and a twink card to screenshot.
@@ -41,6 +42,7 @@ A WoW Forever addon for anyone levelling a twink: it shows how much XP you can s
 | `/x9 undo`, `/x9 undo list` | Take the last change back; list the last 10 |
 | `/x9 last`, `/x9 last on`, `/x9 last off` | Show the where you left off card; switch it at login |
 | `/x9 find`, `/x9 find <words>` | Search steps, items, quests and settings |
+| `/x9 quartermaster`, `/x9 qm`, `print`, `on`, `off`, `forget <name>` | What your other characters still need from this one |
 | `/x9 card` | Open the twink card (Escape closes it) |
 | `/x9 info`, `/x9 probe`, `/x9 probe missing` | Version, client build, and which parts of the game's API exist |
 | `/x9 ui` | A test page with every widget |

@@ -32,6 +32,7 @@ Core\Detect.lua
 Core\Locate.lua
 Core\Gear.lua
 Core\Prep.lua
+Core\Quartermaster.lua
 Core\Celebrate.lua
 UI\Style.lua
 UI\Widgets.lua
@@ -54,6 +55,7 @@ UI\Toast.lua
 UI\UndoToast.lua
 UI\SessionCard.lua
 UI\FindWindow.lua
+UI\QuartermasterCard.lua
 UI\PhaseWarning.lua
 UI\TargetPrompt.lua
 UI\TwinkCard.lua

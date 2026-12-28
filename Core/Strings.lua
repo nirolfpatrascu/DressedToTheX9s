@@ -18,7 +18,7 @@ ns.L = {
         .. "/x9 reserve target <xp>, /x9 guard, /x9 lock, /x9 log clear, /x9 alarm clear, "
         .. "/x9 hold <seconds>, /x9 sound on|off, /x9 export, /x9 packs, /x9 packcheck, /x9 tracker, /x9 tracker lock, "
         .. "/x9 theme <classic|horde|midnight>, /x9 animations on|off, /x9 compact, /x9 celebrations on|off, "
-        .. "/x9 card, /x9 marks, /x9 marks map|minimap|arrow on|off, /x9 bug, /x9 undo, /x9 undo list, /x9 last, /x9 last on|off, /x9 find <words>, "
+        .. "/x9 card, /x9 marks, /x9 marks map|minimap|arrow on|off, /x9 bug, /x9 undo, /x9 undo list, /x9 last, /x9 last on|off, /x9 find <words>, /x9 quartermaster, /x9 quartermaster print|on|off, /x9 quartermaster forget <name>, "
         .. "/x9 info, /x9 probe, "
         .. "/x9 probe missing, /x9 ui",
 
@@ -707,6 +707,34 @@ ns.L = {
     SESSION_ON = "The where you left off card shows after each login.",
     SESSION_OFF = "The where you left off card no longer shows at login. /x9 last still opens it.",
     SETTINGS_SESSION = "Where you left off (card at login)",
+
+    -- Quartermaster (what your other characters still need)
+    QM_TITLE = "x9s: quartermaster",
+    QM_HELP = {
+        "What your other characters with a plan still need that this one could make, buy or send.",
+        "Each character writes its own list when you play it, so a list is as old as its date.",
+        "/x9 quartermaster shows it, /x9 quartermaster print puts it in chat, /x9 quartermaster off stops it at login.",
+        "Drag it to move it. Close hides it.",
+    },
+    QM_HEADER = "For %s (%s), as of %s:",
+    QM_HEADER_SELF = "%s, this character (%s), as of %s:",
+    QM_OTHER_REALM = "[realm %s]",
+    QM_OTHER_FACTION = "[other faction]",
+    QM_LINE = "  %s",
+    QM_CRAFT = "Craft: %s (%s)",
+    QM_CRAFT_ANY = "Craft: %s",
+    QM_BUY = "Buy or send: %s",
+    QM_SEND = "Send: %d x %s",
+    QM_BAGS = "Bags: empty bag slots: %d",
+    QM_OWN_RANK = "[you have %s %d]",
+    QM_OWN_CARRIED = "[you carry %d]",
+    QM_MORE = "... and %d more lines: hover, or /x9 quartermaster print.",
+    QM_EMPTY = "No character of yours has an open need on record.",
+    QM_ON = "The quartermaster card shows after a login when another character needs something.",
+    QM_OFF = "The quartermaster card no longer shows at login. /x9 quartermaster still opens it.",
+    QM_FORGOT = "x9s: forgot the list of %d character(s).",
+    QM_FORGOT_NONE = "x9s: no list under that name. /x9 quartermaster print shows the names.",
+    SETTINGS_QM = "Quartermaster (card at login on other characters)",
 
     -- Find
     FIND_TITLE = "Dressed to the x9s: find",

@@ -243,6 +243,23 @@ local function RunLast(option)
     ReportSwitch(option == "on", L.SESSION_ON, L.SESSION_OFF)
 end
 
+local function RunQuartermaster(option)
+    local forget = option:match("^forget%s+(%S+)$")
+    if option == "" then
+        ns.QuartermasterCard.Show()
+    elseif option == "print" then
+        ns.QuartermasterCard.Print()
+    elseif option == "on" or option == "off" then
+        ns.Quartermaster.SetCardOn(option == "on")
+        ReportSwitch(option == "on", L.QM_ON, L.QM_OFF)
+    elseif forget then
+        local removed = ns.Quartermaster.Forget(forget)
+        print(removed > 0 and L.QM_FORGOT:format(removed) or L.QM_FORGOT_NONE)
+    else
+        return false
+    end
+end
+
 local function RunTracker(option)
     if option == "lock" then
         ns.Tracker.ToggleLocked()
@@ -344,6 +361,8 @@ local COMMANDS = {
     compact = RunCompact,
     celebrations = RunCelebrations,
     last = RunLast,
+    quartermaster = RunQuartermaster,
+    qm = RunQuartermaster,
     find = function(option)
         ns.FindWindow.Open(option)
     end,
