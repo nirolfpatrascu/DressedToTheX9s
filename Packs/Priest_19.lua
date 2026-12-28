@@ -52,8 +52,9 @@ local pack = {
 
     -- Section 4. A common row brings its slot, source, faction and label. An item both
     -- roles use has the healer's enchant, and for the Shadow set another (enchantFor):
-    -- 1249057 (neck), 1220624 (wrist) and 25073 (gloves). The priest file has no IDs for
-    -- them; these are the warlock file's, a proposal (briefs\P-missing.md, part 5).
+    -- 1249057 (neck), 1220624 (wrist) and 25073 (gloves). The warlock file's IDs, and
+    -- missing-data-batch1.md, section 2, agrees: the first two REPORTED for Forever, 25073
+    -- the Classic ID (CLASSIC BASELINE; no Forever page has it).
     items = {
         -- Head
         { id = 19972, common = true, sets = { "utility", "shadow" }, tier = "must",
@@ -86,6 +87,11 @@ local pack = {
             enchant = { id = 20014, common = true } }, -- Caretaker's Cape (A); tier proposed
         { id = 20427, common = true, sets = { "healing", "utility" }, tier = "must",
             enchant = { id = 20014, common = true } }, -- Battle Healer's Cloak (H); tier proposed
+        -- Heavy Woolen Cloak: the researcher's candidate for the Shadow back (missing-data-
+        -- batch1.md, section 3; proposed there as want). Requires 16, bind on equip, Tailoring
+        -- or auction house. Optional and in no set until Florin decides
+        { id = 4311, slot = "BACK", source = { type = "craft", profession = "Tailoring" },
+            status = "reported", tier = "optional" },
         -- Chest. Greater Stats, Major Intellect or Major Stamina: CONFLICTING
         -- Filigreed Pristine Gown; tier proposed
         { id = 253901, common = true, sets = { "healing", "utility", "shadow" }, tier = "must",
@@ -96,15 +102,15 @@ local pack = {
         { id = 1974, common = true, sets = { "healing", "utility", "shadow" }, tier = "must",
             enchant = { id = 23802, common = true },
             enchantFor = { shadow = { id = 1220624, common = true } } }, -- Mindthrust Bracers; tier proposed
-        -- Tabitha's Cuffs (H). No step: its quest has no known XP; tier proposed
+        -- Tabitha's Cuffs (H). No step: optional; the Gear tab shows the cost (4,600); tier proposed
         { id = 251486, common = true, sets = { "shadow", "utility" }, tier = "optional",
             enchant = { id = 23802, common = true },
             enchantFor = { shadow = { id = 1220624, common = true } } },
         -- Hands
         { id = 253913, common = true, sets = { "healing", "utility", "shadow" }, tier = "must",
             enchant = { id = 25079, common = true },
-            enchantFor = { shadow = { kind = "spell", id = 25073, status = "confirmed" } } }, -- Pristine Gloves; tier proposed
-        -- Tattered Mittens (H). No step: its quest has no known XP; tier proposed
+            enchantFor = { shadow = { kind = "spell", id = 25073, status = "baseline" } } }, -- Pristine Gloves; tier proposed
+        -- Tattered Mittens (H). No step: optional; the Gear tab shows the cost (5,600); tier proposed
         { id = 270030, common = true, sets = { "utility" }, tier = "optional",
             enchant = { id = 25079, common = true } },
         -- Waist
@@ -166,9 +172,9 @@ local pack = {
             needs = HORDE, source = { type = "quest", quest = 6561 } }, -- Gravestone Scepter (H); tier proposed
         -- Greater Magic Wand, until the Scepter; tier proposed
         { id = 11288, common = true, sets = { "healing", "utility", "shadow" }, tier = "want" },
-        -- Spellcrafter Wand (A). No step: its quest has no ID; tier proposed
+        -- Spellcrafter Wand (A): Retrieval for Mauren (1078), level 17; tier proposed
         { id = 6677, common = true, sets = { "healing" }, tier = "want" },
-        -- Charred Wand (H). No step: its quest has no ID and may need 19; tier proposed
+        -- Charred Wand (H). No step: its quest, Dangerous! (567), needs level 19; tier proposed
         { id = 5250, common = true, sets = { "healing" }, tier = "optional" },
     },
 
@@ -188,14 +194,25 @@ local pack = {
         [92401] = "common", [1013] = "common", [981] = "common",
         [78150] = "common", [8221] = "common", [8225] = "common",
 
-        -- The level 10 class quests (section 2.3): the only way to the racial spell. No file has
-        -- an XP for them. The level 4 quests give a robe that is in no set: not here.
-        [94773] = { minLevel = 10, xp = { status = "unknown" } }, -- Human: Divine Grace
-        [5634] = { minLevel = 10, xp = { status = "unknown" } }, -- Dwarf: Desperate Prayer
-        [94817] = { minLevel = 10, xp = { status = "unknown" } }, -- Gnome: Confounding Flash
-        [5627] = { minLevel = 10, xp = { status = "unknown" } }, -- Night Elf: Stars of Elune (teaches Starshards)
-        [5652] = { minLevel = 10, xp = { status = "unknown" } }, -- Troll: Hex of Weakness
-        [5658] = { minLevel = 10, xp = { status = "unknown" } }, -- Undead: Touch of Weakness
+        -- The level 10 class quests (section 2.3): the only way to the racial spell. XP:
+        -- missing-data-batch1.md, section 1.4 ([OOG], game data 1.60.1), REPORTED: none, but 210
+        -- for the Night Elf's first quest. Quest level: the file calls them level 10 quests.
+        -- Each has alternates, the same quest started at another trainer (94774 to 94779,
+        -- 5635 to 5640, 94821 to 94826, 5628 and 5630 to 5633, 5654 to 5657, 5660 to 5663): a
+        -- step waits for one ID, so after an alternate it needs Done by hand.
+        -- The level 4 quests give a robe that is in no set: not here.
+        [94773] = { level = 10, minLevel = 10, xp = { value = 0, status = "reported" } }, -- Human: Divine Grace
+        [5634] = { level = 10, minLevel = 10, xp = { value = 0, status = "reported" } }, -- Dwarf: Desperate Prayer
+        [94817] = { level = 10, minLevel = 10, xp = { value = 0, status = "reported" } }, -- Gnome: Confounding Flash
+        [5629] = { level = 10, minLevel = 10, xp = { value = 210, status = "reported" } }, -- Night Elf: Returning Home
+        -- Night Elf: Stars of Elune (teaches Starshards)
+        [5627] = { level = 10, minLevel = 10, xp = { value = 0, status = "reported" } },
+        [5652] = { level = 10, minLevel = 10, xp = { value = 0, status = "reported" } }, -- Troll: Hex of Weakness
+        [5658] = { level = 10, minLevel = 10, xp = { value = 0, status = "reported" } }, -- Undead: Touch of Weakness
+
+        -- The two wands' quests (common rows; missing-data-batch1.md, section 1.1). Dangerous!
+        -- (567) needs level 19: no step, the Gear tab shows the cost
+        [1078] = "common", [567] = "common",
     },
 
     -- The quests that give a Warsong Gulch Mark of Honor: 8567 and 8569 for the Alliance,
@@ -248,8 +265,18 @@ local pack = {
                 { point = "turnin", zone = "Ironforge", status = "reported",
                     place = "Mystic Ward", npc = "High Priestess Mims" },
             } },
+        { id = "nightelf-5629", type = "quest", quest = 5629, phase = 10,
+            needs = { race = "NightElf" },
+            note = "Returning Home",
+            location = {
+                { point = "giver", zone = "Teldrassil", x = 55.6, y = 56.8, status = "reported",
+                    npc = "Laurna Morninglight" },
+                { point = "turnin", zone = "Darnassus", x = 39.5, y = 81.2, status = "reported",
+                    place = "Temple of the Moon", npc = "Priestess Alathea" },
+            } },
         { id = "nightelf-5627", type = "quest", quest = 5627, phase = 10,
             needs = { race = "NightElf" },
+            after = { "nightelf-5629" },
             note = "Stars of Elune (teaches Starshards)",
             location = {
                 { point = "turnin", zone = "Darnassus", x = 38.9, y = 81.0, status = "reported",
@@ -600,6 +627,17 @@ local pack = {
                     npc = "Baros Alexston" },
                 { point = "turnin", zone = "Stormwind City", x = 80.1, y = 38.2, status = "reported",
                     npc = "Lady Katrana Prestor" },
+            } },
+        -- Alliance: Spellcrafter Wand. The quest is level 26: its enemies may give kill XP,
+        -- which is free before 19. Step proposed on 28 December 2026
+        { id = "stormwind-1078", type = "quest", quest = 1078, phase = 17,
+            needs = { faction = "Alliance", set = "healing" },
+            note = "Retrieval for Mauren (Spellcrafter Wand)",
+            location = {
+                { point = "giver", zone = "Stormwind City", x = 53.0, y = 86.6, status = "reported",
+                    npc = "Collin Mauren" },
+                { point = "turnin", zone = "Stormwind City", x = 53.0, y = 86.6, status = "reported",
+                    npc = "Collin Mauren" },
             } },
         -- Alliance: Minor Channeling Ring
         { id = "modan-256", type = "quest", quest = 256, phase = 17,
