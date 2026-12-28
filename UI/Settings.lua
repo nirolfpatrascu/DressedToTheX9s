@@ -121,6 +121,9 @@ local function BuildCanvas()
     end, function(value)
         ns.db.ui.celebrations = value
     end)
+    AddChoice(L.SETTINGS_SESSION, ns.Session.IsCardOn, function(value)
+        ns.Session.SetCardOn(value)
+    end)
     AddScale(L.SETTINGS_WINDOW_SCALE, "mainWindow")
 
     local guard = ns.XPGuard.GetSettings

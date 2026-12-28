@@ -232,6 +232,17 @@ local function RunCelebrations(option)
     ReportSwitch(option == "on", L.CELEBRATIONS_ON, L.CELEBRATIONS_OFF)
 end
 
+local function RunLast(option)
+    if option == "" then
+        ns.SessionCard.Show()
+        return
+    elseif option ~= "on" and option ~= "off" then
+        return false
+    end
+    ns.Session.SetCardOn(option == "on")
+    ReportSwitch(option == "on", L.SESSION_ON, L.SESSION_OFF)
+end
+
 local function RunTracker(option)
     if option == "lock" then
         ns.Tracker.ToggleLocked()
@@ -332,6 +343,7 @@ local COMMANDS = {
     animations = RunAnimations,
     compact = RunCompact,
     celebrations = RunCelebrations,
+    last = RunLast,
     card = function(option)
         if option ~= "" then
             return false

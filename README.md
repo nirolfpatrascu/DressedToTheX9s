@@ -12,6 +12,7 @@ A WoW Forever addon for anyone levelling a twink: it shows how much XP you can s
 - **Packs.** A pack describes one twink plan: target level, sets, items (with the best pick of each slot), quests, dungeons, route steps and preparation. With a pack for your class and faction you get the Setup, Route, Gear and Prep tabs, a next-step tracker and a ledger that simulates the route's XP. Without one, the guard, the log, the turn-in warning and the alarms still work.
 - **Route tab.** A road of level stops up to your target (only your own level is "now"; click a level to list its steps), the step list, the ledger, and What if: tick steps off and on and see the final headroom change, with nothing saved until you press Apply.
 - **Undo.** A skip, Done, a restore, an applied What if plan and a change of sets after setup can each be taken back: a short line with an Undo button, `/x9 undo`, and the last 10 changes per character. Nothing about the XP guard or a turn-in is ever undone or skipped.
+- **Where you left off.** After a login a card shows what your last session did to the plan and the next three steps. `/x9 last` shows it again.
 - **Gear tab.** A paper doll with your character and the plan's slots around it, one button per set with a completion ring, and each slot's variants on a click. The list views by slot and by source stay.
 - **Prep tab.** A ready check with large icons that light up when ready, ending in a "Battleground ready" seal. Enchants are ticked by hand. Unknown is never shown as ready.
 - **Looks.** Three themes (Classic, Horde, Midnight), scale sliders, one switch for all animations, a compact strip in place of the guard display and the tracker, short toasts for a new piece, a finished phase or a complete set, and a twink card to screenshot.
@@ -37,6 +38,7 @@ A WoW Forever addon for anyone levelling a twink: it shows how much XP you can s
 | `/x9 compact` | Switch between the compact strip and the guard display with the tracker |
 | `/x9 celebrations on`, `/x9 celebrations off` | The toasts |
 | `/x9 undo`, `/x9 undo list` | Take the last change back; list the last 10 |
+| `/x9 last`, `/x9 last on`, `/x9 last off` | Show the where you left off card; switch it at login |
 | `/x9 card` | Open the twink card (Escape closes it) |
 | `/x9 info`, `/x9 probe`, `/x9 probe missing` | Version, client build, and which parts of the game's API exist |
 | `/x9 ui` | A test page with every widget |

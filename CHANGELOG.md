@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Where you left off: after a login (not a reload) a card says what your last session did to the plan (steps done, levels gained) and names the next three steps, with a button to open the route. Never shown or hidden in a fight. `/x9 last` shows it again, `/x9 last on|off` and a Settings row switch it at login. Kept per character.
 - Undo: a skip, Done, restore, an applied What if plan and a change of sets or role after setup each leave a line "x9s: changed" with an Undo button for a few seconds (never in a fight, never beside the turn-in warning) and a chat line. `/x9 undo` takes the last change back, `/x9 undo list` shows the last 10; Settings has the same button. Kept per character. Skipping a step with dependents no longer asks for a second click, and What if applies without a hold. The turn-in warning's hold and the XP guard are unchanged: they are never undone and never skipped.
 - Themes (Classic, Horde, Midnight), scale sliders, an animations switch and a compact strip in place of the guard display and the tracker.
 - Reserve marks and an XP ghost on the guard's bar, and a border that turns amber and red near the level after the target.

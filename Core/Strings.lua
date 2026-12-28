@@ -18,7 +18,7 @@ ns.L = {
         .. "/x9 reserve target <xp>, /x9 guard, /x9 lock, /x9 log clear, /x9 alarm clear, "
         .. "/x9 hold <seconds>, /x9 sound on|off, /x9 export, /x9 packs, /x9 packcheck, /x9 tracker, /x9 tracker lock, "
         .. "/x9 theme <classic|horde|midnight>, /x9 animations on|off, /x9 compact, /x9 celebrations on|off, "
-        .. "/x9 card, /x9 marks, /x9 marks map|minimap|arrow on|off, /x9 bug, /x9 undo, /x9 undo list, "
+        .. "/x9 card, /x9 marks, /x9 marks map|minimap|arrow on|off, /x9 bug, /x9 undo, /x9 undo list, /x9 last, /x9 last on|off, "
         .. "/x9 info, /x9 probe, "
         .. "/x9 probe missing, /x9 ui",
 
@@ -686,6 +686,27 @@ ns.L = {
     UNDO_LIST_LINE = "%d. %s",
     UNDO_LIST_EMPTY = "x9s: no changes to undo.",
     SETTINGS_UNDO = "Undo the last change",
+
+    -- Where you left off (the card after a login)
+    SESSION_TITLE = "x9s: where you left off",
+    SESSION_HELP = {
+        "Shown once after you log in: what your last session did to the plan, and the next three steps.",
+        "/x9 last shows it again. /x9 last off stops it at login, /x9 last on brings it back.",
+        "Drag it to move it. Close hides it.",
+    },
+    SESSION_OPEN = "Open the route",
+    SESSION_DATE_FORMAT = "%Y-%m-%d",
+    SESSION_LAST = "Last session (%s): steps done: %d.",
+    SESSION_LEVELS = "Level %d to %d.",
+    SESSION_LAST_OTHER = "Last session (%s) was on another plan.",
+    SESSION_FIRST = "No earlier session on record yet.",
+    SESSION_NEXT = "Next:",
+    SESSION_STEP = "%d. %s",
+    SESSION_NOTHING_OPEN = "No step is open in the route.",
+    SESSION_NO_PLAN = "No plan is set up on this character.",
+    SESSION_ON = "The where you left off card shows after each login.",
+    SESSION_OFF = "The where you left off card no longer shows at login. /x9 last still opens it.",
+    SETTINGS_SESSION = "Where you left off (card at login)",
 
     -- Toasts
     TOAST_TITLE = "x9s: celebration",

@@ -26,6 +26,7 @@ Core\Ledger.lua
 Core\Ghost.lua
 Core\WhatIf.lua
 Core\Undo.lua
+Core\Session.lua
 Core\Detect.lua
 Core\Locate.lua
 Core\Gear.lua
@@ -50,6 +51,7 @@ UI\PrepTab.lua
 UI\ReadyView.lua
 UI\Toast.lua
 UI\UndoToast.lua
+UI\SessionCard.lua
 UI\PhaseWarning.lua
 UI\TargetPrompt.lua
 UI\TwinkCard.lua
