@@ -426,6 +426,32 @@ ns.RegisterCommon({
             needs = { faction = "Horde" }, status = "reported" }, -- Charred Wand
         { id = 11288, slot = "RANGED", source = { type = "craft", profession = "Enchanting" },
             status = "reported" }, -- Greater Magic Wand
+
+        -- Added from shaman-19-pack-data.md, section 4, on 28 December 2026: gear that other
+        -- classes' research files name too. Files that differ on a label: the lower one.
+        { id = 6632, slot = "BACK", source = { type = "dungeon", dungeon = "WC" },
+            status = "reported" }, -- Feyscale Cloak
+        { id = 252492, slot = "CHEST", source = { type = "craft", profession = "Leatherworking" },
+            status = "reported" }, -- Stormrider's Leather Armor
+        { id = 252435, slot = "CHEST", source = { type = "craft", profession = "Leatherworking" },
+            status = "reported" }, -- Totemic Leather Armor
+        { id = 252493, slot = "CHEST", source = { type = "craft", profession = "Leatherworking" },
+            status = "confirmed" }, -- Wisdom's Leather Armor
+        { id = 15331, slot = "WRIST", source = { type = "world" },
+            status = "reported" }, -- Wrangler's Wristbands (random suffix)
+        { id = 5970, slot = "HANDS", source = { type = "dungeon", dungeon = "WC" },
+            status = "reported" }, -- Serpent Gloves
+        -- Its quest, Horde Presence, has no ID in any file
+        { id = 10654, slot = "HANDS", source = { type = "quest" },
+            needs = { faction = "Horde" }, status = "reported" }, -- Jutebraid Gloves
+        { id = 271210, slot = "WAIST", source = { type = "dungeon", dungeon = "Ruins of Lordaeron" },
+            status = "reported" }, -- Tuskwrap Belt
+        { id = 252443, slot = "FEET", source = { type = "craft", profession = "Leatherworking" },
+            status = "reported" }, -- Stormrider's Leather Boots
+        { id = 252444, slot = "FEET", source = { type = "craft", profession = "Leatherworking" },
+            status = "confirmed" }, -- Wisdom's Leather Boots
+        { id = 252442, slot = "FEET", source = { type = "craft", profession = "Leatherworking" },
+            status = "reported" }, -- Totemic Leather Boots
     },
 
     -- Enchants by spell ID ([Mocha], REPORTED). Whether each applies to level 19 gear
@@ -461,6 +487,12 @@ ns.RegisterCommon({
         -- Added from priest-19, section 9.1 (the second: druid-19 and warlock-19)
         [1248636] = { kind = "spell", id = 1248636, status = "reported" }, -- staff: +100 healing
         [1219580] = { kind = "spell", id = 1219580, status = "reported" }, -- staff: +65 spell power
+        -- Added from shaman-19-pack-data.md, section 9.1
+        [1249057] = { kind = "spell", id = 1249057, status = "reported" }, -- neck: +6 spell power
+        [1220624] = { kind = "spell", id = 1220624, status = "reported" }, -- wrist: +16 spell power
+        [1248645] = { kind = "spell", id = 1248645, status = "reported" }, -- gloves: +20 Nature damage
+        [22749] = { kind = "spell", id = 22749, status = "reported" }, -- main hand: +30 spell power
+        [13898] = { kind = "spell", id = 13898, status = "reported" }, -- main hand: Fiery Weapon
     },
 
     -- Consumables and buffs ([Mocha], REPORTED). minLevel is the level to use the
