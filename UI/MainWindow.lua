@@ -130,6 +130,16 @@ local function GetWindow()
         ns.BugReport.Open()
     end)
     window.BugButton = bug
+
+    -- "Find" next to it.
+    local find = CreateFrame("Button", nil, window, "UIPanelButtonTemplate")
+    find:SetText(L.FIND_BUTTON)
+    find:SetSize(Widgets.FitButton(find, { L.FIND_BUTTON }, SIZES.findButtonMaxWidth), SIZES.bugButtonHeight)
+    find:SetPoint("LEFT", bug, "RIGHT", SPACE.xs, 0)
+    find:SetScript("OnClick", function()
+        ns.FindWindow.Open()
+    end)
+    window.FindButton = find
     return window
 end
 

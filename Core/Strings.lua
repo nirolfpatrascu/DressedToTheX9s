@@ -18,7 +18,7 @@ ns.L = {
         .. "/x9 reserve target <xp>, /x9 guard, /x9 lock, /x9 log clear, /x9 alarm clear, "
         .. "/x9 hold <seconds>, /x9 sound on|off, /x9 export, /x9 packs, /x9 packcheck, /x9 tracker, /x9 tracker lock, "
         .. "/x9 theme <classic|horde|midnight>, /x9 animations on|off, /x9 compact, /x9 celebrations on|off, "
-        .. "/x9 card, /x9 marks, /x9 marks map|minimap|arrow on|off, /x9 bug, /x9 undo, /x9 undo list, /x9 last, /x9 last on|off, "
+        .. "/x9 card, /x9 marks, /x9 marks map|minimap|arrow on|off, /x9 bug, /x9 undo, /x9 undo list, /x9 last, /x9 last on|off, /x9 find <words>, "
         .. "/x9 info, /x9 probe, "
         .. "/x9 probe missing, /x9 ui",
 
@@ -707,6 +707,34 @@ ns.L = {
     SESSION_ON = "The where you left off card shows after each login.",
     SESSION_OFF = "The where you left off card no longer shows at login. /x9 last still opens it.",
     SETTINGS_SESSION = "Where you left off (card at login)",
+
+    -- Find
+    FIND_TITLE = "Dressed to the x9s: find",
+    FIND_BUTTON = "Find",
+    FIND_HINT = "Type %d or more letters: a step, an item, a quest, an ID or a setting.",
+    FIND_CHAT_HINT = "x9s: /x9 find <words>, %d or more letters: a step, an item, a quest, an ID or a setting.",
+    FIND_NONE = "x9s: nothing found for '%s'.",
+    FIND_COUNT = "x9s: results: %d.",
+    FIND_COUNT_CUT = "x9s: the first %d results. Type more to narrow it.",
+    FIND_ROW = "%s: %s",
+    FIND_CHAT_ROW = "  %s: %s (%s)",
+    FIND_OPEN = "Open",
+    FIND_KINDS = { step = "Step", item = "Item", quest = "Quest", setting = "Setting" },
+    FIND_STATES = { done = "done", skipped = "skipped", open = "open", notInRoute = "not in your route" },
+    FIND_LEVEL = "level %d",
+    FIND_ANY_LEVEL = "any level",
+    FIND_STEP_DETAIL = "%s, %s",
+    FIND_ITEM_UNNAMED = "item %d",
+    FIND_ITEM_DETAIL = "%s, %s",
+    FIND_QUEST_UNNAMED = "quest %d",
+    FIND_QUEST_DETAIL = "quest %d, %s",
+    FIND_QUEST_NO_STEP = "quest %d, no step in your route",
+    FIND_WHERE = { setup = "Setup tab", options = "Options, AddOns", command = "command" },
+    FIND_SETTING_DETAIL = "%s, or %s",
+    FIND_SETTING_EXPORT = "Export the measured XP values",
+    FIND_SETTING_CARD = "Twink card",
+    FIND_SETTING_BUG = "Report a bug",
+    FIND_SETTING_PACKS = "List the plans",
 
     -- Toasts
     TOAST_TITLE = "x9s: celebration",

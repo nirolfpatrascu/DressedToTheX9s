@@ -344,6 +344,9 @@ local COMMANDS = {
     compact = RunCompact,
     celebrations = RunCelebrations,
     last = RunLast,
+    find = function(option)
+        ns.FindWindow.Open(option)
+    end,
     card = function(option)
         if option ~= "" then
             return false
