@@ -358,6 +358,8 @@ ns.RegisterCommon({
             status = "reported" }, -- Footpads of the Fang
         { id = 1937, slot = "MAINHAND", source = { type = "dungeon", dungeon = "DM" },
             status = "reported" }, -- Buzz Saw
+        { id = 6505, slot = "MAINHAND", source = { type = "quest", quest = 914 },
+            status = "reported" }, -- Crescent Staff
 
         -- Added from rogue-19-pack-data.md, section 4, on 28 December 2026: gear that other
         -- classes' research files name too. Files that differ on a label: the lower one.

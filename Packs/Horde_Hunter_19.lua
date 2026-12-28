@@ -150,8 +150,7 @@ local pack = {
             tier = "want" },
 
         -- Main hand
-        { id = 6505, slot = "MAINHAND", sets = { "damage" }, best = { "damage" },
-            source = { type = "quest", quest = 914 }, status = "reported" },
+        { id = 6505, common = true, sets = { "damage" }, best = { "damage" } },
         { id = 1937, common = true, sets = { "utility" }, best = { "utility" },
             tier = "want" },
         { id = 271204, common = true, sets = { "flag" }, best = { "flag" },
