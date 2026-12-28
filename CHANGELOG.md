@@ -40,6 +40,7 @@
 - Gear tab: an optional item whose quest is not planned and can only be handed in at the target level says that its XP cost is unknown.
 - Paladin 19 (Horde and Alliance): a pack from research for Human, Dwarf and Undead, the first with roles (Damage or Healer, with flag carrying as a set in both). The healer's gear, enchants and consumables, the Seal of Wrynn chain and The Stockade are in the common pack. The Alliance healer has no recommended main hand yet, and dropping Blacksmithing carries a warning. Not checked in game.
 - Rogue 19 (Horde and Alliance): a pack from research for every rogue race, with max damage, utility and flag carrying sets. The level 10 class quests have no steps, because their reward is in no set. Not checked in game.
+- Priest 19 (Horde and Alliance): a pack from research, for every race, with two roles: Healer (max healing, utility) and Damage (Shadow). The level 10 quest for the racial spell by race, training per faction, crafted cloth. The XP of the class quests is not known yet, so the ledger does not show it.
 
 ## 0.1.0
 

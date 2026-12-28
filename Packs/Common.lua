@@ -200,6 +200,10 @@ ns.RegisterCommon({
         [394] = { level = 31, minLevel = 16, xp = { value = 250, status = "reported" } }, -- The Head of the Beast
         [395] = { level = 31, minLevel = 16, xp = { value = 625, status = "reported" } }, -- Brotherhood's End
         [396] = { level = 31, minLevel = 16, xp = { value = 3750, status = "reported" } }, -- An Audience with the King
+        -- Added from priest-19-pack-data.md, section 5 (druid and mage files too): no XP in any
+        [92401] = { minLevel = 15, xp = { status = "unknown" } }, -- A Frightened Request
+        [1013] = { minLevel = 16, dungeon = "SFK", xp = { status = "unknown" } }, -- The Book of Ur
+        [981] = { minLevel = 13, xp = { status = "unknown" } }, -- The Tower of Althalaxx, the last quest
     },
 
     -- Warsong Gulch reputation items: the Warsong Outriders (batch2, section 2; vendor
@@ -375,6 +379,53 @@ ns.RegisterCommon({
         -- Where it drops is CONFLICTING: Stonetalon Mountains or Stranglethorn Vale
         { id = 284386, slot = "MAINHAND", source = { type = "world" },
             status = "conflicting" }, -- Whipfang's Skinsearer
+
+        -- Added from priest-19-pack-data.md, section 4, on 28 December 2026: gear that other
+        -- classes' research files name too. Files that differ on a label: the lower one.
+        { id = 273457, slot = "NECK", source = { type = "dungeon", dungeon = "SFK" },
+            status = "reported" }, -- Sorcerer Collar
+        -- Its quest (1098) is named in druid-19, its reward in both files
+        { id = 3324, slot = "SHOULDER", source = { type = "quest", quest = 1098 },
+            needs = { faction = "Horde" }, status = "reported" }, -- Ghostly Mantle
+        { id = 4315, slot = "SHOULDER", source = { type = "craft", profession = "Tailoring" },
+            status = "reported" }, -- Reinforced Woolen Shoulders
+        { id = 253901, slot = "CHEST", source = { type = "craft", profession = "Tailoring" },
+            status = "reported" }, -- Filigreed Pristine Gown
+        { id = 286978, slot = "CHEST", source = { type = "world" }, status = "reported" }, -- Rotmender's Garb
+        { id = 251486, slot = "WRIST", source = { type = "quest", quest = 92401 },
+            needs = { faction = "Horde" }, status = "reported" }, -- Tabitha's Cuffs
+        { id = 253913, slot = "HANDS", source = { type = "craft", profession = "Tailoring" },
+            status = "confirmed" }, -- Pristine Gloves
+        { id = 270030, slot = "HANDS", source = { type = "quest", quest = 1013 },
+            needs = { faction = "Horde" }, status = "reported" }, -- Tattered Mittens
+        { id = 253925, slot = "WAIST", source = { type = "craft", profession = "Tailoring" },
+            status = "confirmed" }, -- Pristine Sash
+        { id = 286980, slot = "WAIST", source = { type = "world" }, status = "reported" }, -- Rotmender's Sash
+        { id = 10043, slot = "LEGS", source = { type = "quest", quest = 981 },
+            needs = { faction = "Alliance" }, status = "reported" }, -- Pious Legwraps
+        { id = 271207, slot = "LEGS", source = { type = "dungeon", dungeon = "Ruins of Lordaeron" },
+            status = "reported" }, -- Rotmender's Leggings
+        { id = 271214, slot = "FEET", source = { type = "dungeon", dungeon = "Ruins of Lordaeron" },
+            status = "reported" }, -- Rotmender's Treads
+        -- ID and quest: druid-19 and mage-19 (the priest file has neither)
+        { id = 1449, slot = "FINGER", source = { type = "quest", quest = 256 },
+            needs = { faction = "Alliance" }, status = "reported" }, -- Minor Channeling Ring
+        { id = 2042, slot = "MAINHAND", source = { type = "quest", quest = 166 },
+            needs = { faction = "Alliance" }, status = "reported" }, -- Staff of Westfall
+        { id = 6631, slot = "MAINHAND", source = { type = "dungeon", dungeon = "WC" },
+            status = "confirmed" }, -- Living Root
+        { id = 1484, slot = "MAINHAND", source = { type = "world" }, status = "reported" }, -- Witching Stave
+        { id = 271216, slot = "MAINHAND", source = { type = "dungeon", dungeon = "Ruins of Lordaeron" },
+            status = "reported" }, -- Scepter of the Abandoned
+        -- The quest behind it differs by faction (1200 or 6561), so the class pack names it
+        { id = 7001, slot = "RANGED", status = "confirmed" }, -- Gravestone Scepter
+        -- Their quests, Retrieval for Mauren and Dangerous!, have no ID in any file
+        { id = 6677, slot = "RANGED", source = { type = "quest" },
+            needs = { faction = "Alliance" }, status = "reported" }, -- Spellcrafter Wand
+        { id = 5250, slot = "RANGED", source = { type = "quest" },
+            needs = { faction = "Horde" }, status = "reported" }, -- Charred Wand
+        { id = 11288, slot = "RANGED", source = { type = "craft", profession = "Enchanting" },
+            status = "reported" }, -- Greater Magic Wand
     },
 
     -- Enchants by spell ID ([Mocha], REPORTED). Whether each applies to level 19 gear
@@ -407,6 +458,9 @@ ns.RegisterCommon({
         [23802] = { kind = "spell", id = 23802, status = "reported" }, -- wrist: +24 healing
         [25079] = { kind = "spell", id = 25079, status = "reported" }, -- gloves: +35 healing
         [22750] = { kind = "spell", id = 22750, status = "reported" }, -- main hand: +55 healing
+        -- Added from priest-19, section 9.1 (the second: druid-19 and warlock-19)
+        [1248636] = { kind = "spell", id = 1248636, status = "reported" }, -- staff: +100 healing
+        [1219580] = { kind = "spell", id = 1219580, status = "reported" }, -- staff: +65 spell power
     },
 
     -- Consumables and buffs ([Mocha], REPORTED). minLevel is the level to use the

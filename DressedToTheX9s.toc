@@ -59,6 +59,7 @@ Packs\Horde_Hunter_19.lua
 Packs\Warrior_19.lua
 Packs\Paladin_19.lua
 Packs\Rogue_19.lua
+Packs\Priest_19.lua
 #@do-not-package@
 Packs\Dev_Test.lua
 Packs\Template.lua
