@@ -1,9 +1,11 @@
 -- The "where you left off" card: after a login (not a reload), what the last
 -- session did and the next three steps of the plan. Core\Session.lua keeps
 -- the numbers. It is information only: it holds nothing back and confirms
--- nothing. It sits in the MEDIUM strata, under the turn-in warning and the
--- strict level's warning, and is never shown or hidden in a fight: a login
--- into a fight shows it when the fight ends. /x9 last shows it again.
+-- nothing. It opens left of the guard display and sits in the LOW strata: the
+-- guard display, the compact strip (both MEDIUM) and the warnings are drawn
+-- over it wherever they or the card are dragged, so it never covers them. It
+-- is never shown or hidden in a fight: a login into a fight shows it when the
+-- fight ends. /x9 last shows it again.
 
 local addonName, ns = ...
 local L = ns.L
@@ -24,9 +26,9 @@ local wanted = false
 local function CreateCard()
     local frame = Widgets.CreatePanel("session", nil, { title = L.SESSION_TITLE, lines = L.SESSION_HELP })
     frame:SetWidth(WIDTH)
-    frame:SetDefaultPoint("TOP", UIParent, "TOP", 0, SIZES.sessionDefaultY)
+    frame:SetDefaultPoint("TOP", UIParent, "TOP", SIZES.sessionDefaultX, SIZES.sessionDefaultY)
     if frame.SetFrameStrata then
-        frame:SetFrameStrata("MEDIUM")
+        frame:SetFrameStrata("LOW")
     end
 
     frame.Text = frame:CreateFontString(nil, "OVERLAY", Style.FONTS.body)

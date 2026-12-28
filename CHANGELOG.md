@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The "Where you left off" card opens to the left of the guard display instead of over it, and is always drawn under the guard display and the compact strip, also when one is dragged onto the other.
 - Undo: an error in one view no longer stops Undo until a reload. The change that hit the error still leaves its entry, the other views still update, and the error is reported as before.
 - Hunter 19 (Horde) pack: the same twelve never-turn-in quests as the other packs (Past Efforts, Past Victories and the Warsong Gulch hand-ins). The list was empty.
 - Turn-in guard: when the warning window cannot be built or filled, a turn-in that needs a hold stays locked and the chat says in red why and how to release it (before, it was locked without a word). `/x9 release` says what the turn-in would do, `/x9 release confirm` within 30 seconds unlocks Complete. A turn-in that needs no hold is never locked.

@@ -274,11 +274,14 @@ local Style = {
         findMaxLetters = 60,
         findButtonMaxWidth = 80,
         quartermasterWidth = 340, -- the Quartermaster card
-        quartermasterDefaultX = 340, -- right of the where you left off card
+        quartermasterDefaultX = 340, -- right of the guard display
         quartermasterMaxRows = 14, -- lines of the lists on the card; the tooltip and chat have all
         quartermasterMaxLines = 22, -- wrapped lines
         sessionWidth = 320, -- the where you left off card
-        sessionDefaultY = -140,
+        -- Left of the guard display and of the compact strip (460 wide), which stand in the
+        -- middle, and under the strip's row. The quartermaster card opens at the same height.
+        sessionDefaultX = -410,
+        sessionDefaultY = -160,
         sessionMaxLines = 12,
         sessionStepBytes = 90, -- of a step's words on the card
         undoMaxLines = 3, -- wrapped lines of its text; the tooltip has it whole
