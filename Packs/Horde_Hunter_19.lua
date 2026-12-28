@@ -63,8 +63,7 @@ local pack = {
 
     items = {
         -- Head
-        { id = 4373, slot = "HEAD", sets = { "damage" }, best = { "damage" },
-            source = { type = "craft", profession = "Engineering" }, status = "reported" },
+        { id = 4373, common = true, sets = { "damage" }, best = { "damage" } },
         { id = 19972, common = true, sets = { "damage", "utility", "flag" }, best = { "utility", "flag" },
             tier = "must" },
 
@@ -76,17 +75,16 @@ local pack = {
             enchant = { id = 1249059, common = true } },
 
         -- Shoulder
-        { id = 5404, slot = "SHOULDER", sets = { "damage" }, best = { "damage" },
-            tier = "must", source = { type = "dungeon", dungeon = "WC" }, status = "reported" },
-        { id = 10657, slot = "SHOULDER", sets = { "utility" }, best = { "utility" },
-            tier = "want", source = { type = "quest", quest = 3369 }, status = "reported" },
-        { id = 4314, slot = "SHOULDER", sets = { "flag" }, best = { "flag" }, status = "reported" },
+        { id = 5404, common = true, sets = { "damage" }, best = { "damage" },
+            tier = "must" },
+        { id = 10657, common = true, sets = { "utility" }, best = { "utility" },
+            tier = "want", source = { type = "quest", quest = 3369 } },
+        { id = 4314, common = true, sets = { "flag" }, best = { "flag" } },
 
         -- Back
-        { id = 6449, slot = "BACK", sets = { "damage" }, best = { "damage" },
-            source = { type = "dungeon", dungeon = "WC" }, status = "reported" },
-        { id = 2059, slot = "BACK", sets = { "damage", "utility" }, best = { "utility" },
-            tier = "must", source = { type = "world" }, status = "confirmed" },
+        { id = 6449, common = true, sets = { "damage" }, best = { "damage" } },
+        { id = 2059, common = true, sets = { "damage", "utility" }, best = { "utility" },
+            tier = "must" },
         { id = 6629, common = true, sets = { "flag" }, best = { "flag" },
             tier = "want" },
         { id = 20427, common = true, tier = "optional" },
@@ -106,19 +104,18 @@ local pack = {
             tier = "must", source = { type = "quest", quest = 6561 } },
 
         -- Hands
-        { id = 10413, slot = "HANDS", sets = { "damage", "utility" }, best = { "damage", "utility" },
-            tier = "must", source = { type = "world" },
-            enchant = { id = 25080, common = true }, status = "reported" },
+        { id = 10413, common = true, sets = { "damage", "utility" }, best = { "damage", "utility" },
+            tier = "must",
+            enchant = { id = 25080, common = true } },
         { id = 6586, common = true, sets = { "flag" }, best = { "flag" },
             enchant = { id = 25080, common = true } },
 
         -- Waist
-        { id = 10403, slot = "WAIST", sets = { "damage" }, best = { "damage" },
-            source = { type = "dungeon", dungeon = "DM" }, status = "reported" },
-        { id = 10412, slot = "WAIST", sets = { "utility" }, best = { "utility" },
-            tier = "want", source = { type = "dungeon", dungeon = "WC" }, status = "reported" },
-        { id = 6468, slot = "WAIST", sets = { "flag" }, best = { "flag" },
-            tier = "want", source = { type = "craft", profession = "Leatherworking" }, status = "reported" },
+        { id = 10403, common = true, sets = { "damage" }, best = { "damage" } },
+        { id = 10412, common = true, sets = { "utility" }, best = { "utility" },
+            tier = "want" },
+        { id = 6468, common = true, sets = { "flag" }, best = { "flag" },
+            tier = "want" },
         { id = 16987, slot = "WAIST", source = { type = "quest" }, status = "reported" },
 
         -- Legs
@@ -128,9 +125,9 @@ local pack = {
             tier = "want" },
 
         -- Feet
-        { id = 10411, slot = "FEET", sets = { "damage", "utility" }, best = { "damage" },
-            tier = "must", source = { type = "dungeon", dungeon = "WC" },
-            enchant = { id = 1328948, common = true }, status = "reported" },
+        { id = 10411, common = true, sets = { "damage", "utility" }, best = { "damage" },
+            tier = "must",
+            enchant = { id = 1328948, common = true } },
         { id = 19969, common = true, sets = { "utility", "flag" }, best = { "flag" },
             tier = "want",
             enchant = { id = 1328948, common = true } },
@@ -147,16 +144,16 @@ local pack = {
         -- Reported in the hunter's research, confirmed in the common row: the lower label stays
         { id = 274444, common = true, sets = { "damage", "utility", "flag" }, best = { "damage", "utility", "flag" },
             tier = "must", status = "reported" },
-        { id = 273298, slot = "TRINKET", sets = { "damage" }, best = { "damage" },
-            tier = "optional", source = { type = "dungeon", dungeon = "DM" }, status = "reported" },
+        { id = 273298, common = true, sets = { "damage" }, best = { "damage" },
+            tier = "optional" },
         { id = 4381, common = true, sets = { "utility", "flag" }, best = { "utility", "flag" },
             tier = "want" },
 
         -- Main hand
         { id = 6505, slot = "MAINHAND", sets = { "damage" }, best = { "damage" },
             source = { type = "quest", quest = 914 }, status = "reported" },
-        { id = 1937, slot = "MAINHAND", sets = { "utility" }, best = { "utility" },
-            tier = "want", source = { type = "dungeon", dungeon = "DM" }, status = "reported" },
+        { id = 1937, common = true, sets = { "utility" }, best = { "utility" },
+            tier = "want" },
         { id = 271204, common = true, sets = { "flag" }, best = { "flag" },
             tier = "want" },
 

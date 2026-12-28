@@ -337,6 +337,27 @@ ns.RegisterCommon({
             status = "reported" }, -- Lookie's Spyglass
         { id = 272996, slot = "MAINHAND", source = { type = "dungeon", dungeon = "RFC" },
             status = "reported" }, -- Trogg Scepter
+
+        -- Moved from the hunter pack on 28 December 2026, because the rogue's research names them
+        -- too. Values and labels as they were there.
+        { id = 5404, slot = "SHOULDER", source = { type = "dungeon", dungeon = "WC" },
+            status = "reported" }, -- Serpent's Shoulders
+        { id = 4314, slot = "SHOULDER",
+            status = "reported" }, -- Double-Stitched Woolen Shoulders: Tailoring 85 or auction house
+        { id = 6449, slot = "BACK", source = { type = "dungeon", dungeon = "WC" },
+            status = "reported" }, -- Glowing Lizardscale Cloak
+        { id = 2059, slot = "BACK", source = { type = "world" }, status = "confirmed" }, -- Sentry Cloak
+        { id = 10413, slot = "HANDS", source = { type = "world" }, status = "reported" }, -- Gloves of the Fang
+        { id = 10403, slot = "WAIST", source = { type = "dungeon", dungeon = "DM" },
+            status = "reported" }, -- Blackened Defias Belt
+        { id = 10412, slot = "WAIST", source = { type = "dungeon", dungeon = "WC" },
+            status = "reported" }, -- Belt of the Fang
+        { id = 6468, slot = "WAIST", source = { type = "craft", profession = "Leatherworking" },
+            status = "reported" }, -- Deviate Scale Belt
+        { id = 10411, slot = "FEET", source = { type = "dungeon", dungeon = "WC" },
+            status = "reported" }, -- Footpads of the Fang
+        { id = 1937, slot = "MAINHAND", source = { type = "dungeon", dungeon = "DM" },
+            status = "reported" }, -- Buzz Saw
     },
 
     -- Enchants by spell ID ([Mocha], REPORTED). Whether each applies to level 19 gear
