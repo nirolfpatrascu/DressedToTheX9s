@@ -99,10 +99,11 @@ local pack = {
         { id = 253919,
             slot = "HANDS", source = { type = "craft", profession = "Tailoring" }, status = "confirmed",
             sets = { "damage", "utility" }, tier = "must",
-            enchant = { kind = "spell", id = 25073, status = "confirmed" } }, -- Shadow Gloves; tier proposed
-        -- Jutebraid Gloves (H). No step: its quest has no ID; tier proposed
+            enchant = { kind = "spell", id = 25073, status = "baseline" } }, -- Shadow Gloves; tier proposed
+        -- Jutebraid Gloves (H). No step: optional. Horde Presence (3514, level 30, elite) after
+        -- The Runed Scroll (3513): 5,500 XP together, shown on the Gear tab; tier proposed
         { id = 10654, common = true, sets = { "damage" }, tier = "optional",
-            enchant = { kind = "spell", id = 25073, status = "confirmed" } },
+            enchant = { kind = "spell", id = 25073, status = "baseline" } },
         -- Waist
         { id = 253931,
             slot = "WAIST", source = { type = "craft", profession = "Tailoring" }, status = "confirmed",
@@ -170,21 +171,28 @@ local pack = {
         [1490] = "common", [914] = "common",
         [256] = "common", [92401] = "common", [6565] = "common",
         [78150] = "common", [8221] = "common", [8225] = "common",
+        -- Horde Presence and the quest before it (common rows), for the cost of Jutebraid Gloves
+        [3514] = "common", [3513] = "common",
 
         -- Summon Imp (section 2.3): no file has an XP
         [1598] = { minLevel = 1, xp = { status = "unknown" } }, -- The Stolen Tome (Human)
         [1599] = { minLevel = 1, xp = { status = "unknown" } }, -- Beginnings (Gnome)
         [1485] = { minLevel = 1, xp = { status = "unknown" } }, -- Vile Familiars (Orc, Troll)
         [1470] = { minLevel = 1, xp = { status = "unknown" } }, -- Piercing the Veil (Undead)
-        -- Summon Voidwalker (section 2.3). One site has totals for a whole chain only, with the
-        -- summons before it: about 1,670 (Alliance), 1,735 (Orc, Troll) and 1,460 (Undead). A
-        -- total cannot be planned per quest, so all but one are unknown
-        [1688] = { minLevel = 10, xp = { status = "unknown" } }, -- Surena Caledon (Human, Gnome)
-        [1689] = { minLevel = 10, xp = { value = 625, status = "reported" } }, -- The Binding (Human, Gnome)
-        [1501] = { minLevel = 10, xp = { status = "unknown" } }, -- Creature of the Void (Orc, Troll)
-        [1504] = { minLevel = 10, xp = { status = "unknown" } }, -- The Binding (Orc, Troll)
-        [1473] = { minLevel = 10, xp = { status = "unknown" } }, -- Creature of the Void (Undead)
-        [1471] = { minLevel = 10, xp = { status = "unknown" } }, -- The Binding (Undead)
+        -- Summon Voidwalker (section 2.3). XP per quest: missing-data-batch1.md, section 1.4
+        -- ([OOG]); the totals equal the chain totals of the warlock file. REPORTED. The summons
+        -- before them are optional and have no row: 1685 or 1715 (420), 1506 (210), 1478 (210).
+        -- Quest level: the file calls them level 10 quests. [OOG] lists 1501 and 1504 for Orcs
+        -- only: a Troll's may have other IDs (UNKNOWN), and then the Troll steps need Done by hand
+        -- Surena Caledon (Human, Gnome)
+        [1688] = { level = 10, minLevel = 10, xp = { value = 625, status = "reported" } },
+        [1689] = { level = 10, minLevel = 10, xp = { value = 625, status = "reported" } }, -- The Binding (Human, Gnome)
+        -- Creature of the Void (Orc, Troll)
+        [1501] = { level = 10, minLevel = 10, xp = { value = 875, status = "reported" } },
+        [1504] = { level = 10, minLevel = 10, xp = { value = 650, status = "reported" } }, -- The Binding (Orc, Troll)
+        -- Creature of the Void (Undead)
+        [1473] = { level = 10, minLevel = 10, xp = { value = 625, status = "reported" } },
+        [1471] = { level = 10, minLevel = 10, xp = { value = 625, status = "reported" } }, -- The Binding (Undead)
     },
 
     -- The quests that give a Warsong Gulch Mark of Honor: 8567 and 8569 for the Alliance,
