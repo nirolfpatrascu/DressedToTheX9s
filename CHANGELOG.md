@@ -43,6 +43,7 @@
 - Priest 19 (Horde and Alliance): a pack from research, for every race, with two roles: Healer (max healing, utility) and Damage (Shadow). The level 10 quest for the racial spell by race, training per faction, crafted cloth. The XP of the class quests is not known yet, so the ledger does not show it.
 - Shaman 19 (Horde and Alliance): a pack from research with three roles, Damage (Elemental), Damage (Enhancement) and Healer (Restoration), and flag carrying in each. The totem quests by race, training per faction, crafted leather.
 - Mage 19 (Horde and Alliance): a pack from research with five sets, Frost, Fire and Arcane damage, Utility and Flag carrying. Crafted cloth for each school, training per faction.
+- Warlock 19 (Horde and Alliance): a pack from research with two sets, Shadow damage and Utility. The Voidwalker quests by race, crafted Shadow cloth, and a warning that refilling Soul Shards at 19 is an XP risk.
 
 ## 0.1.0
 
