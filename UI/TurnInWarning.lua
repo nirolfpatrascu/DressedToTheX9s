@@ -36,7 +36,12 @@ local lockedButton -- the Complete button this addon disabled, until it is enabl
 local shown
 
 local RELEASE_SECONDS = 30 -- how long /x9 release waits for its confirmation
+local WATCH_SECONDS = 0.1 -- how often an open reward window is looked at
+local watcher -- the ticker that does it, nil when nothing needs it
+local closing = false -- QUEST_FINISHED came, but the reward window is still open
 local releaseAsk -- the open question of /x9 release: { shown, at }, nil when none
+
+local StartWatching -- see "Watching the open window"
 
 --------------------------------------------------------------------------------
 -- The Complete button
@@ -445,6 +450,7 @@ end
 ns.TurnIn.OnWindow(function(kind, evaluation, recheck)
     local inFight = InCombatLockdown()
     if not recheck then
+        closing = false
         SetCompleteButtonLocked(false) -- a lock left from an earlier window (not in a fight)
     end
 
@@ -492,11 +498,65 @@ ns.On("PLAYER_REGEN_ENABLED", function()
     end
 end)
 
+--------------------------------------------------------------------------------
+-- Watching the open window
+--------------------------------------------------------------------------------
+
+local function StopWatching()
+    if watcher then
+        watcher:Cancel()
+        watcher = nil
+    end
+end
+
 -- Whatever happened before, the button the addon disabled is enabled again.
-ns.On("QUEST_FINISHED", function()
+local function CloseWarning()
+    ns.TurnIn.CloseWindow()
+    closing = false
+    StopWatching()
     shown = nil
     UnlockCompleteButton()
     HideWarning()
+end
+
+local function Look()
+    if closing and not ns.TurnIn.IsRewardStillOpen() then
+        CloseWarning()
+    elseif not closing then
+        StopWatching()
+    end
+end
+
+-- An error while looking ends the watch the safe way for the player: the
+-- button is given back if the window was closing, else it stays as it is.
+local function LookSafely()
+    local succeeded, message = pcall(Look)
+    if not succeeded then
+        ns.ReportError(message)
+        if closing then
+            CloseWarning()
+        end
+        StopWatching()
+    end
+end
+
+function StartWatching()
+    if not watcher and C_Timer and C_Timer.NewTicker then
+        watcher = C_Timer.NewTicker(WATCH_SECONDS, LookSafely)
+    end
+    return watcher ~= nil
+end
+
+-- The event can belong to the quest before the one that is open now. So the
+-- lock and the warning stay while the reward window is on the screen, and go
+-- as soon as it is not.
+ns.On("QUEST_FINISHED", function()
+    if shown and ns.TurnIn.IsRewardStillOpen() then
+        closing = true
+        StartWatching()
+    else
+        CloseWarning()
+    end
 end)
 
 -- Registered here because Core\Profile.lua loads after Core\TurnIn.lua.

@@ -247,15 +247,36 @@ end
 ns.On("QUEST_DETAIL", OnOfferOrProgress)
 ns.On("QUEST_PROGRESS", OnOfferOrProgress)
 
--- Kept to plain assignments, so it cannot fail before the warning's own
--- QUEST_FINISHED handler re-enables the button.
-ns.On("QUEST_FINISHED", function()
+-- Whether the reward window is still on the screen after QUEST_FINISHED: the
+-- event can belong to the quest before it. The caller must look again until it
+-- is false, so this is false when the client has no timer to do that with.
+-- UNVERIFIED NEW: IsVisible() of QuestFrameCompleteQuestButton is true exactly
+-- while the reward window is on the screen.
+function TurnIn.IsRewardStillOpen()
+    local button = _G.QuestFrameCompleteQuestButton
+    if type(button) ~= "table" or type(button.IsVisible) ~= "function"
+        or not (C_Timer and C_Timer.NewTicker) then
+        return false
+    end
+    return button:IsVisible() == true
+end
+
+-- The reward window is gone. Plain assignments, so it cannot fail.
+function TurnIn.CloseWindow()
     local record = openQuestID and seen[openQuestID]
     if record then
         record.at = ns.Now()
     end
     openQuestID = nil
     openReward = nil
+end
+
+-- While the window is still open, UI\TurnInWarning.lua looks again and calls
+-- TurnIn.CloseWindow() once it is gone.
+ns.On("QUEST_FINISHED", function()
+    if not TurnIn.IsRewardStillOpen() then
+        TurnIn.CloseWindow()
+    end
 end)
 
 --------------------------------------------------------------------------------
