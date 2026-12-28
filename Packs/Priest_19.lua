@@ -50,9 +50,10 @@ local pack = {
 
     xpPerLevel = "common",
 
-    -- Section 4. A common row brings its slot, source, faction and label. One enchant
-    -- fits a row, so an item both roles use has the healer's. For Shadow, warlock-19 has
-    -- 1249057 (neck), 1220624 (wrist) and 25073 (gloves): briefs\P-missing.md, part 5.
+    -- Section 4. A common row brings its slot, source, faction and label. An item both
+    -- roles use has the healer's enchant, and for the Shadow set another (enchantFor):
+    -- 1249057 (neck), 1220624 (wrist) and 25073 (gloves). The priest file has no IDs for
+    -- them; these are the warlock file's, a proposal (briefs\P-missing.md, part 5).
     items = {
         -- Head
         { id = 19972, common = true, sets = { "utility", "shadow" }, tier = "must",
@@ -61,11 +62,13 @@ local pack = {
             enchant = { id = 15389, common = true } }, -- Shadow Goggles; tier proposed
         -- Neck
         { id = 273457, common = true, sets = { "healing", "shadow" }, tier = "must",
-            enchant = { id = 1249058, common = true } }, -- Sorcerer Collar; tier proposed
+            enchant = { id = 1249058, common = true },
+            enchantFor = { shadow = { id = 1249057, common = true } } }, -- Sorcerer Collar; tier proposed
         { id = 279870, common = true, sets = { "utility" }, tier = "want",
             enchant = { id = 1249058, common = true } }, -- Tarnished Locket (A); tier proposed
         { id = 277203, common = true, sets = { "utility", "shadow" }, tier = "want",
-            enchant = { id = 1249058, common = true } }, -- Scholarly Pendant; tier proposed
+            enchant = { id = 1249058, common = true },
+            enchantFor = { shadow = { id = 1249057, common = true } } }, -- Scholarly Pendant; tier proposed
         -- Shoulder
         { id = 10657, common = true, sets = { "healing", "utility" }, tier = "must",
             needs = ALLIANCE, source = { type = "quest", quest = 3370 } }, -- Talbar Mantle (A); tier proposed
@@ -91,13 +94,16 @@ local pack = {
             enchant = { id = 20025, common = true, status = "conflicting" } }, -- Rotmender's Garb; tier proposed
         -- Wrist
         { id = 1974, common = true, sets = { "healing", "utility", "shadow" }, tier = "must",
-            enchant = { id = 23802, common = true } }, -- Mindthrust Bracers; tier proposed
+            enchant = { id = 23802, common = true },
+            enchantFor = { shadow = { id = 1220624, common = true } } }, -- Mindthrust Bracers; tier proposed
         -- Tabitha's Cuffs (H). No step: its quest has no known XP; tier proposed
         { id = 251486, common = true, sets = { "shadow", "utility" }, tier = "optional",
-            enchant = { id = 23802, common = true } },
+            enchant = { id = 23802, common = true },
+            enchantFor = { shadow = { id = 1220624, common = true } } },
         -- Hands
         { id = 253913, common = true, sets = { "healing", "utility", "shadow" }, tier = "must",
-            enchant = { id = 25079, common = true } }, -- Pristine Gloves; tier proposed
+            enchant = { id = 25079, common = true },
+            enchantFor = { shadow = { kind = "spell", id = 25073, status = "confirmed" } } }, -- Pristine Gloves; tier proposed
         -- Tattered Mittens (H). No step: its quest has no known XP; tier proposed
         { id = 270030, common = true, sets = { "utility" }, tier = "optional",
             enchant = { id = 25079, common = true } },

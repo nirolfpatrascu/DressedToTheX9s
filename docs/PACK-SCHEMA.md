@@ -182,7 +182,7 @@ A list of quest IDs. When one of them opens a quest window, the turn-in warning 
 | `instanceID` | number | The eighth value of `GetInstanceInfo()` inside it, for the dungeon alarm |
 | `status` | text | A status value |
 | `entryLevel` | number | Addition of 25 December 2026. The level to enter. Data only: nothing shows it yet |
-| `carryNote` | text | Addition of 25 December 2026. A note on being carried there, such as the helper level that keeps kill XP at zero. Data only: nothing shows it yet |
+| `carryNote` | text | Addition of 25 December 2026. A note on being carried there, such as the helper level that keeps kill XP at zero. Since 28 December 2026 it shows as "Carry: ..." under the tracker's note and in the Route tab's tooltip, for a dungeon step and for a quest step whose quest names the dungeon |
 
 ## `steps`
 
@@ -482,3 +482,27 @@ A list at the top of the pack: what the character should hold for its crafts. On
 | `status` | text | A status label, as elsewhere |
 
 `/x9 packcheck` asks the game for these IDs too. No pack has the list yet: the research files name three materials without counts (P-missing, part 2).
+
+### `items[].enchantFor`
+
+A table from set ID to an enchant (the same fields as `enchant`, `{ id = <id>, common = true }` included). For an item that two roles use with different enchants: `enchant` stays the default, `enchantFor` names another for some sets.
+
+The enchant shown (Gear tab, ready check) is the one of the first set the player chose that the item belongs to, the role's sets first, then pack order: that set's `enchantFor` entry, or `enchant` when it has none. A tick in the ready check is kept for the enchant it was made for.
+
+```lua
+{ id = 253913, common = true, sets = { "healing", "utility", "shadow" },
+    enchant = { id = 25079, common = true },
+    enchantFor = { shadow = { kind = "spell", id = 25073, status = "confirmed" } } },
+```
+
+### `steps[].needs.set` as a list
+
+`needs.set` may be a list of set IDs: the step is in the route when any one of them is chosen. A single text works as before.
+
+### `sets[].switch` and `sets[].needs`
+
+A set with `switch = true` is only an answer in Setup row 8 (for steps that name it in `needs.set`): it holds no gear, so the Gear tab's set buttons, the twink card and the set celebrations leave it out, and a pack without roles starts with it off. Its optional `needs` (`carry`, `materials`, `extraTalents`, each true or false) say when Setup shows it; while they fail the button is hidden.
+
+```lua
+{ id = "held", title = "Held quests (level 18)", switch = true, needs = { carry = true } },
+```

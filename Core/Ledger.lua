@@ -318,11 +318,10 @@ local function KeepExpected(rows)
     end
 end
 
--- The step a logged gain belongs to: the quest step of its quest, or the
--- explore step of its area.
-local function FindStep(entry)
-    local pack = ns.Packs.GetActive()
-    for _, step in ipairs(pack and pack.steps or EMPTY) do
+-- The step among steps a logged gain belongs to: the quest step of its
+-- quest, or the explore step of its area.
+local function FindStepIn(steps, entry)
+    for _, step in ipairs(steps or EMPTY) do
         if entry.source == "quest" and step.type == "quest" and step.quest == entry.questID then
             return step
         end
@@ -332,6 +331,14 @@ local function FindStep(entry)
         end
     end
     return nil
+end
+
+-- The route's step first (the one the setup answers keep), then any step of
+-- the pack: a quest can have two steps, one planned and one held.
+local function FindStep(entry)
+    local pack = ns.Packs.GetActive()
+    return FindStepIn(ns.Route.GetSteps(), entry) or FindStepIn(ns.Route.GetPlannedSteps(), entry)
+        or FindStepIn(pack and pack.steps, entry)
 end
 
 -- After a logged gain: compares the real XP with the row the ledger expected

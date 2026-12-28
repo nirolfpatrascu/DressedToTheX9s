@@ -869,6 +869,25 @@ function Route.GetStepNote(step)
     return note
 end
 
+-- The pack's note on being carried through the dungeon of a step (the
+-- dungeon step's own, or the dungeon of its quest), such as the helper level
+-- that keeps kill XP at zero. nil when the step has no dungeon or the
+-- dungeon no note.
+function Route.GetCarryNote(step)
+    local pack = ns.Packs.GetActive()
+    if not pack then
+        return nil
+    end
+    local quest = step.quest and pack.quests and pack.quests[step.quest]
+    local key = step.dungeon or (type(quest) == "table" and quest.dungeon) or nil
+    local dungeon = key and pack.dungeons and pack.dungeons[key]
+    local note = type(dungeon) == "table" and dungeon.carryNote or nil
+    if type(note) ~= "string" or note == "" then
+        return nil
+    end
+    return note
+end
+
 --------------------------------------------------------------------------------
 -- When to rebuild
 --------------------------------------------------------------------------------

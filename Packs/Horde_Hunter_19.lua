@@ -55,7 +55,7 @@ local pack = {
         { id = "flag", title = "Flag carrying" },
         { id = "utility", title = "Utility and sustain" },
         -- No gear: a switch in Setup row 8 for the three held quests at level 18 (carry on only).
-        { id = "held", title = "Held quests (level 18)" },
+        { id = "held", title = "Held quests (level 18)", switch = true, needs = { carry = true } },
     },
     -- One role, so Setup does not ask for it: it gives a new character the three gear sets
     -- and leaves the held quests off (Florin, 28 December 2026).

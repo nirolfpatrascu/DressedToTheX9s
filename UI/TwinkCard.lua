@@ -168,7 +168,7 @@ end
 local function GetSelectedSet(pack)
     local saved = Widgets.GetSaved("mainWindow").gearSet
     local first
-    for _, set in ipairs(pack and pack.sets or {}) do
+    for _, set in ipairs(ns.Gear.GetGearSets(pack)) do
         first = first or set
         if set.id == saved then
             return set
@@ -219,7 +219,7 @@ local function Fill()
     end
 
     -- Set buttons on the card switch the selected set.
-    local sets = pack and pack.sets or {}
+    local sets = ns.Gear.GetGearSets(pack)
     local x = 0
     for index, entry in ipairs(sets) do
         local button = parts.setButtons[index]

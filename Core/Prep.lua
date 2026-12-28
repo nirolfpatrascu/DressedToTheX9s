@@ -224,13 +224,17 @@ function Prep.GetEnchants()
     local ticks = GetManualEnchants(false)
     local rows, seen = {}, {}
     for _, item in ipairs(pack and pack.items or EMPTY) do
-        if item.enchant and not seen[item.id] then
+        local enchant = ns.Gear.GetEnchant(item)
+        if enchant and not seen[item.id] then
             for setID in pairs(wanted) do
                 if not seen[item.id] and ns.Gear.GetPick(item.slot, setID) == item then
                     seen[item.id] = true
                     local collected = HAVE[ns.Gear.GetItemState(item.id)] == true
-                    local ticked = ticks[item.id] == true
-                    table.insert(rows, { list = "enchants", item = item.id, enchant = item.enchant,
+                    -- A tick is for the enchant it was made for (its ID); an
+                    -- older tick (true) counts for the item's own enchant.
+                    local tick = ticks[item.id]
+                    local ticked = tick == enchant.id or (tick == true and enchant == item.enchant)
+                    table.insert(rows, { list = "enchants", item = item.id, enchant = enchant,
                         collected = collected, ticked = ticked, done = collected and ticked })
                 end
             end
@@ -241,7 +245,9 @@ end
 
 -- Ticks or unticks an enchant row. The tick stays until the player removes it.
 function Prep.SetEnchantDone(itemID, on)
-    GetManualEnchants(true)[itemID] = on and true or nil
+    local item = ns.Gear.FindItem(itemID)
+    local enchant = item and ns.Gear.GetEnchant(item)
+    GetManualEnchants(true)[itemID] = on and (enchant and enchant.id or true) or nil
     Notify(changeHandlers)
 end
 

@@ -184,6 +184,18 @@ local function Validate(pack)
                     sets[set.id] = true
                 end
                 Required(Path(path, "title"), set.title, "string")
+                -- Addition of 28 December 2026: a set that is only a switch in
+                -- Setup (no gear), shown there while its needs hold.
+                Optional(Path(path, "switch"), set.switch, "boolean")
+                if Optional(Path(path, "needs"), set.needs, "table") then
+                    for key, value in pairs(set.needs) do
+                        if key == "carry" or key == "materials" or key == "extraTalents" then
+                            IsType(Path(Path(path, "needs"), key), value, "boolean")
+                        else
+                            Fault(Path(path, "needs"), L.PACK_FAULT_UNKNOWN_KEY:format(tostring(key)))
+                        end
+                    end
+                end
             end
         end
     end
@@ -269,6 +281,18 @@ local function Validate(pack)
                     OneOf(Path(enchantPath, "kind"), enchant.kind, ENCHANT_KINDS)
                     Optional(Path(enchantPath, "id"), enchant.id, "number")
                     OneOf(Path(enchantPath, "status"), enchant.status, STATUSES)
+                end
+                -- Addition of 28 December 2026: another enchant for some sets.
+                if Optional(Path(path, "enchantFor"), item.enchantFor, "table") then
+                    for setID, other in pairs(item.enchantFor) do
+                        local otherPath = Path(Path(path, "enchantFor"), setID)
+                        SetID(otherPath, setID)
+                        if IsType(otherPath, other, "table") then
+                            OneOf(Path(otherPath, "kind"), other.kind, ENCHANT_KINDS)
+                            Optional(Path(otherPath, "id"), other.id, "number")
+                            OneOf(Path(otherPath, "status"), other.status, STATUSES)
+                        end
+                    end
                 end
                 Optional(Path(path, "count"), item.count, "number")
                 OneOf(Path(path, "status"), item.status, STATUSES)
@@ -435,7 +459,17 @@ local function Validate(pack)
                         elseif kind == "gold" then
                             OneOf(keyPath, value, GOLD)
                         elseif kind == "set" then
-                            SetID(keyPath, value)
+                            -- Addition of 28 December 2026: one set ID, or a list of them.
+                            if type(value) == "table" then
+                                if #value == 0 then
+                                    Fault(keyPath, L.PACK_FAULT_EMPTY)
+                                end
+                                for setIndex, setID in ipairs(value) do
+                                    SetID(Path(keyPath, setIndex), setID)
+                                end
+                            else
+                                SetID(keyPath, value)
+                            end
                         elseif kind == "spec" then
                             if IsType(keyPath, value, "string") and not specs[value] then
                                 Fault(keyPath, L.PACK_FAULT_NO_SPEC:format(value))
@@ -646,6 +680,16 @@ local function Resolve(pack)
                     FillFrom(enchant, found)
                 else
                     Fault(Path(path, "enchant"), enchant.id)
+                end
+            end
+            for setID, other in pairs(type(item.enchantFor) == "table" and item.enchantFor or {}) do
+                if type(other) == "table" and other.common == true then
+                    local found = shared.enchants and shared.enchants[other.id]
+                    if found then
+                        FillFrom(other, found)
+                    else
+                        Fault(Path(Path(path, "enchantFor"), setID), other.id)
+                    end
                 end
             end
         end
@@ -1083,6 +1127,15 @@ local function CollectIDs(pack)
         local enchant = item.enchant
         if enchant then
             Add(enchant.kind == "item" and "item" or "spell", enchant.id)
+        end
+        local setIDs = {}
+        for setID in pairs(item.enchantFor or {}) do
+            table.insert(setIDs, setID)
+        end
+        table.sort(setIDs)
+        for _, setID in ipairs(setIDs) do
+            local other = item.enchantFor[setID]
+            Add(other.kind == "item" and "item" or "spell", other.id)
         end
     end
     local prep = pack.prep or {}

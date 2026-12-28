@@ -229,9 +229,56 @@ function Gear.GetUnknownCostLevel(item)
     return pack.targetLevel
 end
 
+-- The pack's sets that hold gear: every set but the ones that are only a
+-- switch in Setup.
+function Gear.GetGearSets(pack)
+    local sets = {}
+    for _, set in ipairs(pack and pack.sets or EMPTY) do
+        if not set.switch then
+            table.insert(sets, set)
+        end
+    end
+    return sets
+end
+
+-- The enchant planned for an item: the one of the first set the player
+-- chose that the item belongs to (the role's sets first, then pack order),
+-- when the item names another enchant for that set (enchantFor); else the
+-- item's enchant. nil when it has none.
+function Gear.GetEnchant(item)
+    local bySet = item.enchantFor
+    if type(bySet) ~= "table" then
+        return item.enchant
+    end
+    local pack = ns.Packs.GetActive()
+    local profile = ns.Profile.Get()
+    local chosen = profile and profile.sets or EMPTY
+    local belongs = {}
+    for _, setID in ipairs(item.sets or EMPTY) do
+        belongs[setID] = true
+    end
+    local order = {}
+    for _, role in ipairs(pack and pack.roles or EMPTY) do
+        if profile and role.id == profile.role then
+            for _, setID in ipairs(role.sets or EMPTY) do
+                table.insert(order, setID)
+            end
+        end
+    end
+    for _, set in ipairs(pack and pack.sets or EMPTY) do
+        table.insert(order, set.id)
+    end
+    for _, setID in ipairs(order) do
+        if chosen[setID] == true and belongs[setID] then
+            return bySet[setID] or item.enchant
+        end
+    end
+    return item.enchant
+end
+
 -- The target enchant's name from the client, or its ID in words.
 function Gear.GetEnchantText(item)
-    local enchant = item.enchant
+    local enchant = Gear.GetEnchant(item)
     if not enchant then
         return nil
     end

@@ -442,6 +442,7 @@ ns.L = {
     ROUTE_VIEWS = { road = "Show road", steps = "Show steps", ledger = "Show ledger", whatif = "Show what if" },
     STEP_NEXT = "next",
     STEP_NOTE = "Note: %s",
+    STEP_CARRY = "Carry: %s",
     -- A training step's name, built from its abilities when it has no note
     STEP_TRAIN = "Train: %s.",
     STEP_TRAIN_UP_TO = "Train every ability up to level %d", -- the first step from the strict level

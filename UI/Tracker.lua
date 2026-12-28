@@ -291,8 +291,17 @@ local function FillText()
         if items then
             panel.Items:SetText(table.concat(items, NEWLINE))
         end
+        -- The note, and the dungeon's carry note under it.
+        local carryNote = ns.Route.GetCarryNote(step)
+        local noteLines = {}
         if note then
-            panel.Note:SetText(L.STEP_NOTE:format(note))
+            table.insert(noteLines, L.STEP_NOTE:format(note))
+        end
+        if carryNote then
+            table.insert(noteLines, L.STEP_CARRY:format(carryNote))
+        end
+        if #noteLines > 0 then
+            panel.Note:SetText(table.concat(noteLines, NEWLINE))
         end
         local where = Tracker.GetWhere(step, pack)
         if where then

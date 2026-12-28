@@ -126,7 +126,7 @@ function Profile.SelectPack(id, keepTarget)
         else
             profile.sets = {}
             for _, set in ipairs(pack.sets or {}) do
-                profile.sets[set.id] = true
+                profile.sets[set.id] = not set.switch or nil -- a switch starts off
             end
         end
         if not (keepTarget and ns.XPGuard.GetSettings().target) then
@@ -193,7 +193,15 @@ function Profile.NeedsHold(needs)
         elseif key == "crafter" then
             holds = profile.crafters[value] == true
         elseif key == "set" then
-            holds = profile.sets[value] == true
+            -- One set, or a list of sets: any one of them chosen is enough.
+            if type(value) == "table" then
+                holds = false
+                for _, setID in ipairs(value) do
+                    holds = holds or profile.sets[setID] == true
+                end
+            else
+                holds = profile.sets[value] == true
+            end
         elseif key == "race" then
             holds = select(2, ns.Packs.GetCharacter()) == value -- nil when unknown: never holds
         elseif key == "faction" then

@@ -139,6 +139,10 @@ local function ShowStepTooltip(row)
     if note then
         GameTooltip:AddLine(L.STEP_NOTE:format(note), quiet.r, quiet.g, quiet.b, true)
     end
+    local carryNote = ns.Route.GetCarryNote(step)
+    if carryNote then
+        GameTooltip:AddLine(L.STEP_CARRY:format(carryNote), quiet.r, quiet.g, quiet.b, true)
+    end
     GameTooltip:Show()
 end
 

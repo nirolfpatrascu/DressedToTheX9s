@@ -158,7 +158,7 @@ function ns.DollView.Create(parent)
         local pack = ns.Packs.GetActive()
         local chosen = ns.GearTab.GetSetMode() == "chosen" and ns.Profile.Get().sets or nil
         local sets = {}
-        for _, set in ipairs(pack and pack.sets or {}) do
+        for _, set in ipairs(ns.Gear.GetGearSets(pack)) do
             if not chosen or chosen[set.id] then
                 table.insert(sets, set)
             end

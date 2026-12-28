@@ -60,7 +60,7 @@ local function GetTrueMoments(pack)
             table.insert(moments, { key = "phase:" .. milestone.level, kind = "phase", data = milestone })
         end
     end
-    for _, set in ipairs(pack.sets or EMPTY) do
+    for _, set in ipairs(ns.Gear.GetGearSets(pack)) do
         local progress = ns.Gear.GetSetProgress(set.id)
         if progress.total > 0 and progress.collected == progress.total then
             table.insert(moments, { key = "set:" .. set.id, kind = "set", data = { set = set, progress = progress } })

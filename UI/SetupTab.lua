@@ -207,7 +207,10 @@ end
 local function GetSetEntries(pack)
     local entries = {}
     for _, set in ipairs(pack.sets or {}) do
-        table.insert(entries, { key = set.id, text = set.title })
+        -- A switch shows only while its needs hold (such as a carry).
+        if not set.switch or ns.Profile.NeedsHold(set.needs) then
+            table.insert(entries, { key = set.id, text = set.title })
+        end
     end
     return entries
 end
