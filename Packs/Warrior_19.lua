@@ -69,7 +69,8 @@ local pack = {
         -- tier proposed:
         { id = 3480, common = true, sets = { "damage", "utility" }, tier = "must" }, -- Rough Bronze Shoulders
         { id = 6189, common = true, sets = { "flag" }, tier = "want" }, -- Durable Chain Shoulders (A); tier proposed
-        { id = 270024, common = true, sets = { "flag" }, tier = "want" }, -- Bronzed Shoulderguards (H); tier proposed
+        -- Bronzed Shoulderguards (H): optional since 28 December 2026, no step (see the route)
+        { id = 270024, common = true, sets = { "flag" }, tier = "optional" },
         -- Back
         { id = 5444, common = true, sets = { "damage", "utility" }, tier = "must",
             enchant = { id = 20014, common = true } }, -- Miner's Cape; tier proposed
@@ -84,6 +85,10 @@ local pack = {
             enchant = { id = 20025, common = true } }, -- Mutant Scale Breastplate; tier proposed
         { id = 10399, common = true, sets = { "flag" }, tier = "want",
             enchant = { id = 20026, common = true } }, -- Blackened Defias Armor; tier proposed
+        -- Guard's Chain Shirt, the file's flag chest: ID from missing-data-batch1.md, section 2.
+        -- Bind on pickup, Blacksmithing 80, plans from a dungeon drop: no step; tier proposed
+        { id = 250489, common = true, sets = { "flag" }, tier = "optional",
+            enchant = { id = 20026, common = true } },
         -- Wrist: the file marks one must per faction; the other has no tier there
         { id = 273293, common = true, sets = { "damage", "utility", "flag" }, tier = "must", needs = ALLIANCE,
             enchant = { id = 20011, common = true } }, -- Bandsaw Wristbands (A); tier proposed
@@ -135,8 +140,9 @@ local pack = {
         -- tier proposed:
         { id = 4381, common = true, sets = { "damage", "utility", "flag" }, tier = "want" }, -- Minor Recombobulator
         -- Main hand and two-hand. Two-hand enchant CONFLICTING: Crusader, or one without an ID (X9)
-        { id = 5815, common = true, sets = { "damage" }, tier = "must",
-            enchant = { id = 20034, common = true } }, -- Glacial Stone (A), two-hand; tier proposed
+        -- Glacial Stone (A), two-hand: optional since 28 December 2026, no steps (17,385 XP at 18)
+        { id = 5815, common = true, sets = { "damage" }, tier = "optional",
+            enchant = { id = 20034, common = true } },
         { id = 270018, common = true, sets = { "damage" }, tier = "must",
             enchant = { id = 20034, common = true } }, -- Hammerbone (H), two-hand; tier proposed
         { id = 1482, common = true, sets = { "damage", "utility" }, tier = "must",
@@ -144,6 +150,13 @@ local pack = {
         { id = 271204, common = true, sets = { "flag" }, tier = "must" }, -- Meathook Slicer; tier proposed
         { id = 3822, common = true, sets = { "damage" }, tier = "optional",
             enchant = { id = 20034, common = true } }, -- Runic Darkblade (H), two-hand; tier proposed
+        -- Ironforge Greathammer (A) and Axe of Orgrimmar (H), two-hand: IDs from
+        -- missing-data-batch1.md, section 2. No steps: which quest of the chain gives them is
+        -- not known; tier proposed
+        { id = 279895, common = true, sets = { "damage" }, tier = "optional",
+            enchant = { id = 20034, common = true } },
+        { id = 15424, common = true, sets = { "damage" }, tier = "optional",
+            enchant = { id = 20034, common = true } },
         { id = 20440, common = true, sets = { "utility" }, tier = "optional" }, -- Protector's Sword (A); tier proposed
         { id = 20430, common = true, sets = { "utility" },
             tier = "optional", slot = "MAINHAND" }, -- Legionnaire's Sword (H); tier proposed
@@ -182,20 +195,27 @@ local pack = {
         [1489] = "common", [1490] = "common",
         [550] = "common", [78150] = "common", [8221] = "common", [8225] = "common",
 
-        -- The level 10 class quests (section 2.3). No Forever XP is known for any of them;
-        -- old comments give 100 (Dwarf, Gnome) and 850 (Night Elf).
-        [1638] = { level = 10, minLevel = 10, xp = { status = "unknown" } }, -- A Warrior's Training
-        [1639] = { level = 10, minLevel = 10, xp = { status = "unknown" } }, -- Bartleby the Drunk
-        [1640] = { level = 10, minLevel = 10, xp = { status = "unknown" } }, -- Beat Bartleby
-        [1665] = { level = 10, minLevel = 10, xp = { status = "unknown" } }, -- Bartleby's Mug
-        [1679] = { minLevel = 10, xp = { status = "unknown" } }, -- Muren Stormpike
-        [1678] = { minLevel = 10, xp = { status = "unknown" } }, -- Vejrek
-        [1684] = { minLevel = 10, xp = { status = "unknown" } }, -- Elanaria
-        [1683] = { minLevel = 10, xp = { status = "unknown" } }, -- Vorlus Vilehoof
-        [1505] = { minLevel = 10, xp = { status = "unknown" } }, -- Veteran Uzzek
-        [1498] = { minLevel = 10, xp = { status = "unknown" } }, -- Path of Defense
-        [1818] = { minLevel = 10, xp = { status = "unknown" } }, -- Speak with Dillinger
-        [1819] = { minLevel = 10, xp = { status = "unknown" } }, -- Ulag the Cleaver
+        -- The level 10 class quests (section 2.3). XP: missing-data-batch1.md, section 1.4
+        -- ([OOG], game data 1.60.1), REPORTED. A character does one chain. Quest level: the
+        -- file calls them level 10 quests and gives a level for Vejrek only (11)
+        [1638] = { level = 10, minLevel = 10, xp = { value = 85, status = "reported" } }, -- A Warrior's Training
+        [1639] = { level = 10, minLevel = 10, xp = { value = 85, status = "reported" } }, -- Bartleby the Drunk
+        [1640] = { level = 10, minLevel = 10, xp = { value = 210, status = "reported" } }, -- Beat Bartleby
+        [1665] = { level = 10, minLevel = 10, xp = { value = 420, status = "reported" } }, -- Bartleby's Mug
+        [1679] = { level = 10, minLevel = 10, xp = { value = 85, status = "reported" } }, -- Muren Stormpike
+        [1678] = { level = 11, minLevel = 10, xp = { value = 1100, status = "reported" } }, -- Vejrek
+        [1684] = { level = 10, minLevel = 10, xp = { value = 85, status = "reported" } }, -- Elanaria
+        [1683] = { level = 10, minLevel = 10, xp = { value = 850, status = "reported" } }, -- Vorlus Vilehoof
+        [1505] = { level = 10, minLevel = 10, xp = { value = 85, status = "reported" } }, -- Veteran Uzzek
+        [1498] = { level = 10, minLevel = 10, xp = { value = 625, status = "reported" } }, -- Path of Defense
+        [1818] = { level = 10, minLevel = 10, xp = { value = 85, status = "reported" } }, -- Speak with Dillinger
+        [1819] = { level = 10, minLevel = 10, xp = { value = 850, status = "reported" } }, -- Ulag the Cleaver
+        [94003] = { level = 10, minLevel = 10, xp = { value = 850, status = "reported" } }, -- The Skybreaker Bulwark (Skyborne)
+
+        -- The quests of the two two-handers without a step (common rows): the Gear tab shows
+        -- what they would cost
+        [96391] = "common", [96393] = "common",
+        [5726] = "common", [5727] = "common", [5728] = "common", [5729] = "common", [5730] = "common",
     },
 
     -- The quests that give a Warsong Gulch Mark of Honor: 8567 and 8569 for the Alliance,
@@ -228,7 +248,6 @@ local pack = {
 
         -- The level 10 class quest, by race (section 2.3): Defensive Stance, Taunt and
         -- Sunder Armor. The race words are what UnitRace should give (UNVERIFIED ID02).
-        -- Skyborne have their own quest (94003), but no known race word: not here.
         { id = "human-1638", type = "quest", quest = 1638, phase = 10, needs = { race = "Human" },
             note = "A Warrior's Training",
             location = {
@@ -354,6 +373,15 @@ local pack = {
                     place = "Brill", npc = "Deathguard Dillinger" },
                 { point = "objective", zone = "Tirisfal Glades", x = 59, y = 48, status = "baseline",
                     npc = "Skull stone" },
+            } },
+        -- Skyborne of both factions (missing-data-batch1.md, section 1.4). Their race word is
+        -- not known, so the step is for every race but the eight above.
+        { id = "skyborne-94003", type = "quest", quest = 94003, phase = 10,
+            needs = { notRace = { "Human", "Dwarf", "Gnome", "NightElf", "Orc", "Tauren", "Troll", "Scourge" } },
+            note = "The Skybreaker Bulwark",
+            location = {
+                { point = "giver", zone = "Zephras Isle", x = 59.9, y = 72.9, status = "reported",
+                    npc = "Seena Skybreaker" },
             } },
 
         -- Professions (section 8): Engineering and Mining from the start (a reading: nothing
@@ -618,13 +646,10 @@ local pack = {
                 { point = "turnin", zone = "Thunder Bluff", x = 71, y = 34, status = "baseline",
                     place = "Elder Rise", npc = "Bashana Runetotem" },
             } },
-        { id = "silverpine-1098", type = "quest", quest = 1098, phase = 18,
-            needs = { faction = "Horde", carry = true, set = "flag" },
-            note = "Deathstalkers in Shadowfang",
-            location = {
-                { point = "giver", zone = "Silverpine Forest", status = "reported",
-                    place = "The Sepulcher", npc = "High Executor Hadrec" },
-            } },
+        -- Deathstalkers in Shadowfang (1098, Bronzed Shoulderguards) has no step: at 5,350 XP
+        -- (CONFLICTING with 2,000) it does not fit in level 18 with Arugal Must Die and
+        -- Blackfathom Villainy: 8,850 + 7,850 + 5,350 = 22,050 of 19,400. The Gear tab shows
+        -- the cost. If it is measured at 2,000, the three fit again (18,700).
         { id = "bfd-1198", type = "quest", quest = 1198, phase = 18,
             needs = { faction = "Alliance", carry = true },
             note = "In Search of Thaelrid" },
@@ -636,61 +661,11 @@ local pack = {
                 { point = "turnin", zone = "Darnassus", x = 56, y = 24, status = "baseline",
                     npc = "Dawnwatcher Selgorm" },
             } },
-        { id = "ashenvale-991", type = "quest", quest = 991, phase = 18, -- level proposed
-            needs = { faction = "Alliance", set = "damage" },
-            note = "Raene's Cleansing, quest 1 of 11",
-            location = {
-                { point = "giver", zone = "Ashenvale", status = "reported",
-                    place = "Astranaar", npc = "Raene Wolfrunner" },
-            } },
-        { id = "ashenvale-1023", type = "quest", quest = 1023, phase = 18, -- level proposed
-            needs = { faction = "Alliance", set = "damage" },
-            after = { "ashenvale-991" },
-            note = "Raene's Cleansing, quest 2 of 11" },
-        { id = "ashenvale-1024", type = "quest", quest = 1024, phase = 18, -- level proposed
-            needs = { faction = "Alliance", set = "damage" },
-            after = { "ashenvale-1023" },
-            note = "Raene's Cleansing, quest 3 of 11" },
-        { id = "ashenvale-1026", type = "quest", quest = 1026, phase = 18, -- level proposed
-            needs = { faction = "Alliance", set = "damage" },
-            after = { "ashenvale-1024" },
-            note = "Raene's Cleansing, quest 4 of 11" },
-        { id = "ashenvale-1027", type = "quest", quest = 1027, phase = 18, -- level proposed
-            needs = { faction = "Alliance", set = "damage" },
-            after = { "ashenvale-1026" },
-            note = "Raene's Cleansing, quest 5 of 11" },
-        { id = "ashenvale-1028", type = "quest", quest = 1028, phase = 18, -- level proposed
-            needs = { faction = "Alliance", set = "damage" },
-            after = { "ashenvale-1027" },
-            note = "Raene's Cleansing, quest 6 of 11" },
-        { id = "ashenvale-1055", type = "quest", quest = 1055, phase = 18, -- level proposed
-            needs = { faction = "Alliance", set = "damage" },
-            after = { "ashenvale-1028" },
-            note = "Raene's Cleansing, quest 7 of 11" },
-        { id = "ashenvale-1029", type = "quest", quest = 1029, phase = 18, -- level proposed
-            needs = { faction = "Alliance", set = "damage" },
-            after = { "ashenvale-1055" },
-            note = "Raene's Cleansing, quest 8 of 11" },
-        { id = "ashenvale-1030", type = "quest", quest = 1030, phase = 18, -- level proposed
-            needs = { faction = "Alliance", set = "damage" },
-            after = { "ashenvale-1029" },
-            note = "Raene's Cleansing, quest 9 of 11" },
-        { id = "ashenvale-1045", type = "quest", quest = 1045, phase = 18, -- level proposed
-            needs = { faction = "Alliance", set = "damage" },
-            after = { "ashenvale-1030" },
-            note = "Raene's Cleansing, quest 10 of 11" },
-        { id = "ashenvale-1046", type = "quest", quest = 1046, phase = 18,
-            needs = { faction = "Alliance", set = "damage" },
-            after = { "ashenvale-1045" },
-            note = "Raene's Cleansing, quest 11 of 11",
-            location = {
-                { point = "giver", zone = "Ashenvale", status = "reported",
-                    place = "Astranaar", npc = "Raene Wolfrunner" },
-                { point = "turnin", zone = "Ashenvale", status = "reported",
-                    place = "Astranaar", npc = "Raene Wolfrunner" },
-            } },
+        -- Raene's Cleansing (Glacial Stone) has no steps: its eleven quests need level 18 and
+        -- give 17,385 XP (missing-data-batch1.md, section 1.2), so they cannot share level 18
+        -- with Blackfathom Villainy (7,850). The Gear tab shows the cost.
         { id = "level-19", type = "level", level = 19, phase = 18,
-            after = { "silverpine-1014", "bfd-6561", "silverpine-1098", "bfd-1200", "ashenvale-1046" } },
+            after = { "silverpine-1014", "bfd-6561", "bfd-1200" } },
 
         -- Left for the target level: the two that need 19 to equip. Battle of Hillsbrad (550,
         -- Deadskull Shield or Runic Darkblade) has no step: its seven turn-ins at 19 come out
