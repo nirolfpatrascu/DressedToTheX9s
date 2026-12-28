@@ -480,6 +480,10 @@ ns.L = {
         unknown = "[?] %s",
         unchecked = "[-] %s (rank not checked)",
     },
+    -- Why a step may need the Done button (tracker and Route tab tooltip)
+    DONE_HINT_TRAIN = "If this does not tick off after your training, press Done.",
+    DONE_HINT_TRAIN_UNREADABLE = "The addon cannot read your spellbook here: press Done once you have trained this.",
+    DONE_HINT_EXPLORE = "Ticks off when you discover the area. If you found it before, press Done.",
     ROUTE_TIP_STATE = "State: %s",
     LEDGER_EMPTY = "No open step of the route carries XP.",
     LEDGER_SUMMARY = "The route ends at level %d with %d XP in the bar.",

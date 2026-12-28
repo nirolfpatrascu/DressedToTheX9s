@@ -33,7 +33,8 @@ local LINE_GAP = Style.SPACE.xxs
 local BUTTON_HEIGHT = Style.SIZES.buttonHeight
 local BUTTON_WIDTH = Style.SIZES.viewButtonWidth
 -- Under the title. Items: a step's list of things to get, one per line.
-local LINES = { "What", "Items", "Note", "Where", "Why", "XP", "Also", "Next" }
+-- Hint: when the step may need the Done button.
+local LINES = { "What", "Items", "Hint", "Note", "Where", "Why", "XP", "Also", "Next" }
 local MAX_ALSO = 2
 local DEFAULT_Y = Style.SIZES.trackerDefaultY
 
@@ -169,7 +170,7 @@ local function CreateTracker()
     for _, key in ipairs(LINES) do
         local font = key == "What" and Style.FONTS.body or Style.FONTS.small
         local line = frame:CreateFontString(nil, "OVERLAY", font)
-        if key == "Note" then
+        if key == "Note" or key == "Hint" then
             Widgets.PaintText(line, "quiet")
         elseif key == "Items" then
             Widgets.PaintText(line, "body") -- the open ones stay as readable as the known ones
@@ -290,6 +291,9 @@ local function FillText()
         panel.What:SetText(text)
         if items then
             panel.Items:SetText(table.concat(items, NEWLINE))
+        end
+        if ns.Detect.IsStepDone(step) == nil then
+            panel.Hint:SetText(ns.Detect.GetDoneHint(step) or "")
         end
         -- The note, and the dungeon's carry note under it.
         local carryNote = ns.Route.GetCarryNote(step)

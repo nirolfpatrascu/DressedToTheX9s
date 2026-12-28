@@ -136,6 +136,10 @@ local function ShowStepTooltip(row)
             GameTooltip:AddLine(line, body.r, body.g, body.b, true)
         end
     end
+    local hint = not ns.Route.IsClosed(step) and ns.Detect.IsStepDone(step) == nil and ns.Detect.GetDoneHint(step)
+    if hint then
+        GameTooltip:AddLine(hint, quiet.r, quiet.g, quiet.b, true)
+    end
     local note = ns.Route.GetStepNote(step)
     if note then
         GameTooltip:AddLine(L.STEP_NOTE:format(note), quiet.r, quiet.g, quiet.b, true)

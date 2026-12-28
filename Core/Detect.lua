@@ -14,6 +14,7 @@
 --                                 (pack tooltip items only)
 
 local addonName, ns = ...
+local L = ns.L
 
 local Detect = {}
 ns.Detect = Detect
@@ -339,6 +340,8 @@ end
 -- Spellbook and pet
 --------------------------------------------------------------------------------
 
+-- MEASURED in build 71619: the three functions below are missing there, so
+-- ReadLinedSpellbook is the one that is used. They stay for other builds.
 -- UNVERIFIED NEW: GetNumSpellTabs() returns the number of spellbook tabs,
 -- GetSpellTabInfo(tab) returns a tab's offset third and its number of spells
 -- fourth, and GetSpellBookItemName(slot, "spell") returns a spell's name.
@@ -366,6 +369,9 @@ local function ReadTabbedSpellbook(names)
     return true
 end
 
+-- MEASURED in build 71619: the functions exist. What they return is not
+-- measured yet, so a training step always keeps its Done button and says so
+-- (Detect.GetDoneHint).
 -- UNVERIFIED NEW: C_SpellBook.GetNumSpellBookSkillLines() returns the number of
 -- spellbook lines, C_SpellBook.GetSpellBookSkillLineInfo(line) returns a table
 -- with itemIndexOffset and numSpellBookItems, and
@@ -408,7 +414,9 @@ local function ReadSpellbook()
     end
     local names = {}
     local read = ReadTabbedSpellbook(names) or ReadLinedSpellbook(names)
-    lastBook = read and names or false
+    -- Every character knows something, so a book without a single name was not
+    -- really read.
+    lastBook = read and next(names) ~= nil and names or false
     return lastBook
 end
 
@@ -690,6 +698,18 @@ function Detect.IsStepDone(step)
     return result
 end
 
+-- Why an open step may need the Done button, in one sentence, or nil: for a
+-- training step (is the spellbook readable or not) and an area (only the
+-- game's message at the moment of discovery is seen).
+function Detect.GetDoneHint(step)
+    if step.type == "train" then
+        return Detect.GetSpellbookNames() and L.DONE_HINT_TRAIN or L.DONE_HINT_TRAIN_UNREADABLE
+    elseif step.type == "explore" then
+        return L.DONE_HINT_EXPLORE
+    end
+    return nil
+end
+
 -- Marks every step the game shows as done, skipped or not.
 local function Run()
     runTimer = nil
@@ -749,8 +769,8 @@ local function OnBankClosed(handler)
     pcall(ns.On, "BANKFRAME_CLOSED", handler)
 end
 
--- UNVERIFIED NEW: SPELLS_CHANGED and LEARNED_SPELL_IN_TAB fire when the
--- spellbook changes, UNIT_PET when a pet comes or goes. Without them the
+-- UNVERIFIED NEW: SPELLS_CHANGED and LEARNED_SPELL_IN_TAB (MEASURED: missing in
+-- build 71619, SPELLS_CHANGED exists there) fire when the spellbook changes, UNIT_PET when a pet comes or goes. Without them the
 -- training and taming steps are seen at the next check another event starts.
 for _, event in ipairs({ "SPELLS_CHANGED", "LEARNED_SPELL_IN_TAB", "UNIT_PET" }) do
     pcall(ns.On, event, Detect.Schedule)

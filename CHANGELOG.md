@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Training and explore steps say on the tracker, and in the Route tab's tooltip, when to press Done yourself. A spellbook that reads as empty counts as "cannot tell" instead of "nothing learned".
 - The "Where you left off" card also shows when you play a plan without having pressed "Finish setup". Before, the card stayed away without a word and the Setup tab opened at every login. The card now asks you to finish setup; the Setup tab opens by itself only while no step of the plan is done, or when the card is switched off.
 - Feedback: the README and the CurseForge text say where to send bug reports and measured values, and GitHub gets a form for each. Once the addresses are set, the `/x9 bug` and `/x9 export` windows end with "Paste this at:" and the addresses, each selected with a click.
 - Turn-in guard: it says "locked" only when the button it locked is one you can see and press. With another quest window, or when it cannot tell, a red chat line says that the guard could not lock this quest window.
