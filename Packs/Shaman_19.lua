@@ -137,7 +137,8 @@ local pack = {
             enchant = { id = 25079, common = true } }, -- Scouting Gloves of Stamina; tier proposed
         { id = 5970, common = true, sets = { "elemental" }, tier = "optional",
             enchant = { id = 1248645, common = true } }, -- Serpent Gloves; tier proposed
-        -- Jutebraid Gloves (H). No step: its quest has no ID; tier proposed
+        -- Jutebraid Gloves (H). No step: optional. Horde Presence (3514, level 30, elite) after
+        -- The Runed Scroll (3513): 5,500 XP together, shown on the Gear tab; tier proposed
         { id = 10654, common = true, sets = { "elemental" }, tier = "optional",
             enchant = { id = 1248645, common = true } },
         -- Waist
@@ -225,8 +226,9 @@ local pack = {
             sets = { "enhancement" }, tier = "want" }, -- Night Reaver, two-hand; tier proposed
         { id = 284386, common = true, sets = { "enhancement" }, tier = "want",
             enchant = { id = 13898, common = true } }, -- Whipfang's Skinsearer. No step: kill XP risk; tier proposed
-        -- Glacial Stone, two-hand (A). No step: no XP known for 11 quests; tier proposed
-        { id = 5815, common = true, sets = { "enhancement" }, tier = "want" },
+        -- Glacial Stone, two-hand (A). No steps: its eleven quests need level 18 and give 17,385
+        -- XP, shown on the Gear tab. Optional since 28 December 2026
+        { id = 5815, common = true, sets = { "enhancement" }, tier = "optional" },
         -- Hammerbone, two-hand (H); tier proposed
         { id = 270018, common = true, sets = { "enhancement" }, tier = "optional" },
         { id = 6505, common = true, sets = { "elemental" }, tier = "optional",
@@ -264,27 +266,71 @@ local pack = {
         [886] = "common", [870] = "common", [877] = "common", [880] = "common", [1489] = "common",
         [1490] = "common", [914] = "common",
         [1046] = "common", [550] = "common",
+        -- The ten quests before 1046 (Raene's Cleansing), for the cost of Glacial Stone
+        [991] = "common", [1023] = "common", [1024] = "common", [1026] = "common", [1027] = "common",
+        [1028] = "common", [1055] = "common", [1029] = "common", [1030] = "common", [1045] = "common",
         [78150] = "common", [8221] = "common", [8225] = "common",
+        -- Horde Presence and the quest before it (common rows), for the cost of Jutebraid Gloves
+        [3514] = "common", [3513] = "common",
 
-        -- Call of Fire (section 2.3), which gives the relic: no file has an XP
-        [94449] = { minLevel = 10, xp = { status = "unknown" } }, -- Call of Fire, quest 1 of 5 (Dwarf)
-        [94465] = { minLevel = 10, xp = { status = "unknown" } }, -- Call of Fire, quest 2 of 5 (Dwarf)
-        [94466] = { minLevel = 10, xp = { status = "unknown" } }, -- Call of Fire, quest 3 of 5 (Dwarf)
-        [94467] = { minLevel = 10, xp = { status = "unknown" } }, -- Call of Fire, quest 4 of 5 (Dwarf)
-        [94468] = { level = 14, minLevel = 10, xp = { status = "unknown" } }, -- Call of Fire, the last quest (Dwarf)
-        [1522] = { minLevel = 10, xp = { status = "unknown" } }, -- Call of Fire (Orc, Troll)
-        [1523] = { minLevel = 10, xp = { status = "unknown" } }, -- Call of Fire (Tauren)
-        [1524] = { minLevel = 10, xp = { status = "unknown" } }, -- Call of Fire, quest 2 of 5
-        [1525] = { minLevel = 10, xp = { status = "unknown" } }, -- Call of Fire, quest 3 of 5
-        [1526] = { minLevel = 10, xp = { status = "unknown" } }, -- Call of Fire, quest 4 of 5
-        [1527] = { level = 13, minLevel = 10, xp = { status = "unknown" } }, -- Call of Fire, the last quest
-        [97257] = { minLevel = 10, xp = { status = "unknown" } }, -- Call of Fire, the last quest (Skyborne)
-        -- Call of Earth (section 2.3), which gives the Earth Totem: no file has an XP
-        [96243] = { minLevel = 4, xp = { status = "unknown" } }, -- Call of Earth (Dwarf)
-        [1516] = { minLevel = 4, xp = { status = "unknown" } }, -- Call of Earth, quest 1 of 3 (Orc, Troll)
-        [1517] = { minLevel = 4, xp = { status = "unknown" } }, -- Call of Earth, quest 2 of 3 (Orc, Troll)
-        [1518] = { minLevel = 4, xp = { status = "unknown" } }, -- Call of Earth, the last quest (Orc, Troll)
-        [1519] = { minLevel = 4, xp = { status = "unknown" } }, -- Call of Earth (Tauren)
+        -- Call of Fire (section 2.3), which gives the relic. XP: missing-data-batch1.md, section
+        -- 1.4 and 5 ([OOG], game data 1.60.1), REPORTED. Quest level: the last quests have the
+        -- class file's; the others are read as 10, the level the file calls them
+        -- Call of Fire, quest 1 of 5 (Dwarf)
+        [94449] = { level = 10, minLevel = 10, xp = { value = 420, status = "reported" } },
+        -- Call of Fire, quest 2 of 5 (Dwarf)
+        [94465] = { level = 10, minLevel = 10, xp = { value = 650, status = "reported" } },
+        -- Call of Fire, quest 3 of 5 (Dwarf)
+        [94466] = { level = 10, minLevel = 10, xp = { value = 975, status = "reported" } },
+        -- Call of Fire, quest 4 of 5 (Dwarf)
+        [94467] = { level = 10, minLevel = 10, xp = { value = 1250, status = "reported" } },
+        -- Call of Fire, the last quest (Dwarf)
+        [94468] = { level = 14, minLevel = 10, xp = { value = 1250, status = "reported" } },
+        -- The first Horde quest depends on the trainer, not the race: 1522 (Orgrimmar), 1523
+        -- (Thunder Bluff), 2983 (Razor Hill) or 2984 (Bloodhoof Village), 420 XP each. A step
+        -- waits for one ID, so after another start it needs Done by hand
+        [1522] = { level = 10, minLevel = 10, xp = { value = 420, status = "reported" } }, -- Call of Fire (Orgrimmar)
+        -- Call of Fire (Thunder Bluff)
+        [1523] = { level = 10, minLevel = 10, xp = { value = 420, status = "reported" } },
+        [1524] = { level = 10, minLevel = 10, xp = { value = 650, status = "reported" } }, -- Call of Fire, quest 2 of 5
+        [1525] = { level = 10, minLevel = 10, xp = { value = 900, status = "reported" } }, -- Call of Fire, quest 3 of 5
+        -- Call of Fire, quest 4 of 5
+        [1526] = { level = 10, minLevel = 10, xp = { value = 1150, status = "reported" } },
+        -- Call of Fire, the last quest
+        [1527] = { level = 13, minLevel = 10, xp = { value = 1150, status = "reported" } },
+        -- Skyborne (Windshaper, Horde): the file settles the order, 97243 and 97245 are quests 2 and 4
+        -- Call of Fire, quest 1 of 5 (Skyborne)
+        [98517] = { level = 10, minLevel = 10, xp = { value = 420, status = "reported" } },
+        -- Call of Fire, quest 2 of 5 (Skyborne)
+        [97243] = { level = 10, minLevel = 10, xp = { value = 420, status = "reported" } },
+        -- Call of Fire, quest 3 of 5 (Skyborne)
+        [97244] = { level = 10, minLevel = 10, xp = { value = 850, status = "reported" } },
+        -- Call of Fire, quest 4 of 5 (Skyborne)
+        [97245] = { level = 10, minLevel = 10, xp = { value = 850, status = "reported" } },
+        -- Call of Fire, the last quest (Skyborne)
+        [97257] = { level = 10, minLevel = 10, xp = { value = 1050, status = "reported" } },
+        -- Call of Earth (section 2.3), which gives the Earth Totem. XP from the same file. No
+        -- file gives a quest level: read as the level they are offered at (4; Skyborne 3).
+        -- The steps stand at 10, six and seven levels above, so the ledger plans 80 percent
+        -- (Skyborne 60). If the real level is higher, they give up to 198 XP more (Skyborne
+        -- 324), at a level where XP is free (check M6: the level in the quest log)
+        [96243] = { level = 4, minLevel = 4, xp = { value = 180, status = "reported" } }, -- Call of Earth, quest 1 of 4 (Dwarf)
+        [94373] = { level = 4, minLevel = 4, xp = { value = 270, status = "reported" } }, -- Call of Earth, quest 2 of 4 (Dwarf)
+        [94374] = { level = 4, minLevel = 4, xp = { value = 270, status = "reported" } }, -- Call of Earth, quest 3 of 4 (Dwarf)
+        [94375] = { level = 4, minLevel = 4, xp = { value = 450, status = "reported" } }, -- Call of Earth, the last quest (Dwarf)
+        -- Call of Earth, quest 1 of 3 (Orc, Troll)
+        [1516] = { level = 4, minLevel = 4, xp = { value = 270, status = "reported" } },
+        -- Call of Earth, quest 2 of 3 (Orc, Troll)
+        [1517] = { level = 4, minLevel = 4, xp = { value = 270, status = "reported" } },
+        -- Call of Earth, the last quest (Orc, Troll)
+        [1518] = { level = 4, minLevel = 4, xp = { value = 450, status = "reported" } },
+        [1519] = { level = 4, minLevel = 4, xp = { value = 270, status = "reported" } }, -- Call of Earth, quest 1 of 3 (Tauren)
+        [1520] = { level = 4, minLevel = 4, xp = { value = 180, status = "reported" } }, -- Call of Earth, quest 2 of 3 (Tauren)
+        [1521] = { level = 4, minLevel = 4, xp = { value = 450, status = "reported" } }, -- Call of Earth, the last quest (Tauren)
+        [92466] = { level = 3, minLevel = 3, xp = { value = 270, status = "reported" } }, -- Call of Earth, quest 1 of 3 (Skyborne)
+        [92467] = { level = 3, minLevel = 3, xp = { value = 180, status = "reported" } }, -- Call of Earth, quest 2 of 3 (Skyborne)
+        -- Call of Earth, the last quest (Skyborne)
+        [92468] = { level = 3, minLevel = 3, xp = { value = 360, status = "reported" } },
         -- Gerenzo Wrenchwhistle and the chain before it: no file has an XP
         [1483] = { minLevel = 16, xp = { status = "unknown" } }, -- chain, quest 1 of 5
         [1093] = { minLevel = 16, xp = { status = "unknown" } }, -- chain, quest 2 of 5
@@ -325,11 +371,28 @@ local pack = {
 
         -- Call of Earth, by race: it gives the Earth Totem, which the earth totems need (the
         -- source calls it a must). It is offered at 4, but the free levels show no steps, so it
-        -- stands at 10. The Tauren's two last quests are known from Classic only.
+        -- stands at 10. Every chain is whole since 28 December 2026 (missing-data-batch1.md,
+        -- section 1.4). Skyborne (Horde only): their race word is not known, so their steps
+        -- are for every Horde race but the three named ones.
         -- level proposed:
         { id = "dwarf-96243", type = "quest", quest = 96243, phase = 10,
             needs = { race = "Dwarf" },
-            note = "Call of Earth, with the quests that follow it" },
+            note = "Call of Earth, quest 1 of 4" },
+        -- level proposed:
+        { id = "dwarf-94373", type = "quest", quest = 94373, phase = 10,
+            needs = { race = "Dwarf" },
+            after = { "dwarf-96243" },
+            note = "Call of Earth, quest 2 of 4" },
+        -- level proposed:
+        { id = "dwarf-94374", type = "quest", quest = 94374, phase = 10,
+            needs = { race = "Dwarf" },
+            after = { "dwarf-94373" },
+            note = "Call of Earth, quest 3 of 4" },
+        -- level proposed:
+        { id = "dwarf-94375", type = "quest", quest = 94375, phase = 10,
+            needs = { race = "Dwarf" },
+            after = { "dwarf-94374" },
+            note = "Call of Earth, the last quest" },
         -- level proposed:
         { id = "orc-1516", type = "quest", quest = 1516, phase = 10,
             needs = { race = "Orc" },
@@ -361,7 +424,35 @@ local pack = {
         -- level proposed:
         { id = "tauren-1519", type = "quest", quest = 1519, phase = 10,
             needs = { race = "Tauren" },
-            note = "Call of Earth, with the quests that follow it" },
+            note = "Call of Earth, quest 1 of 3" },
+        -- level proposed:
+        { id = "tauren-1520", type = "quest", quest = 1520, phase = 10,
+            needs = { race = "Tauren" },
+            after = { "tauren-1519" },
+            note = "Call of Earth, quest 2 of 3" },
+        -- level proposed:
+        { id = "tauren-1521", type = "quest", quest = 1521, phase = 10,
+            needs = { race = "Tauren" },
+            after = { "tauren-1520" },
+            note = "Call of Earth, the last quest" },
+        -- level proposed:
+        { id = "skyborne-92466", type = "quest", quest = 92466, phase = 10,
+            needs = { faction = "Horde", notRace = { "Orc", "Troll", "Tauren" } },
+            note = "Call of Earth, quest 1 of 3",
+            location = {
+                { point = "giver", zone = "Zephras Isle", x = 42.8, y = 23.6, status = "reported",
+                    npc = "Windshaper Boro" },
+            } },
+        -- level proposed:
+        { id = "skyborne-92467", type = "quest", quest = 92467, phase = 10,
+            needs = { faction = "Horde", notRace = { "Orc", "Troll", "Tauren" } },
+            after = { "skyborne-92466" },
+            note = "Call of Earth, quest 2 of 3" },
+        -- level proposed:
+        { id = "skyborne-92468", type = "quest", quest = 92468, phase = 10,
+            needs = { faction = "Horde", notRace = { "Orc", "Troll", "Tauren" } },
+            after = { "skyborne-92467" },
+            note = "Call of Earth, the last quest" },
         -- Call of Fire, by race: the relic is in every set. The race words are what UnitRace
         -- should give (UNVERIFIED ID02)
         { id = "dwarf-94449", type = "quest", quest = 94449, phase = 10,
@@ -393,7 +484,11 @@ local pack = {
             } },
         { id = "orc-1522", type = "quest", quest = 1522, phase = 10,
             needs = { race = "Orc" },
-            note = "Call of Fire" },
+            note = "Call of Fire. From another trainer it is another quest: then press Done.",
+            location = {
+                { point = "giver", zone = "Orgrimmar", x = 38.0, y = 37.7, status = "reported",
+                    npc = "Searn Firewarder" },
+            } },
         { id = "orc-1524", type = "quest", quest = 1524, phase = 10,
             needs = { race = "Orc" },
             after = { "orc-1522" },
@@ -416,7 +511,11 @@ local pack = {
             } },
         { id = "troll-1522", type = "quest", quest = 1522, phase = 10,
             needs = { race = "Troll" },
-            note = "Call of Fire" },
+            note = "Call of Fire. From another trainer it is another quest: then press Done.",
+            location = {
+                { point = "giver", zone = "Orgrimmar", x = 38.0, y = 37.7, status = "reported",
+                    npc = "Searn Firewarder" },
+            } },
         { id = "troll-1524", type = "quest", quest = 1524, phase = 10,
             needs = { race = "Troll" },
             after = { "troll-1522" },
@@ -439,7 +538,11 @@ local pack = {
             } },
         { id = "tauren-1523", type = "quest", quest = 1523, phase = 10,
             needs = { race = "Tauren" },
-            note = "Call of Fire" },
+            note = "Call of Fire. From another trainer it is another quest: then press Done.",
+            location = {
+                { point = "giver", zone = "Thunder Bluff", x = 25.2, y = 20.5, status = "reported",
+                    npc = "Xanis Flameweaver" },
+            } },
         { id = "tauren-1524", type = "quest", quest = 1524, phase = 10,
             needs = { race = "Tauren" },
             after = { "tauren-1523" },
@@ -459,6 +562,34 @@ local pack = {
             location = {
                 { point = "turnin", zone = "The Barrens", status = "reported",
                     npc = "Kranal Fiss" },
+            } },
+        -- Skyborne (Windshaper): missing-data-batch1.md, section 5
+        { id = "skyborne-98517", type = "quest", quest = 98517, phase = 10,
+            needs = { faction = "Horde", notRace = { "Orc", "Troll", "Tauren" } },
+            note = "Call of Fire, quest 1 of 5",
+            location = {
+                { point = "turnin", zone = "Zephras Isle", x = 58.3, y = 78.5, status = "reported",
+                    npc = "Sessaria Skystride" },
+            } },
+        { id = "skyborne-97243", type = "quest", quest = 97243, phase = 10,
+            needs = { faction = "Horde", notRace = { "Orc", "Troll", "Tauren" } },
+            after = { "skyborne-98517" },
+            note = "Call of Fire, quest 2 of 5" },
+        { id = "skyborne-97244", type = "quest", quest = 97244, phase = 10,
+            needs = { faction = "Horde", notRace = { "Orc", "Troll", "Tauren" } },
+            after = { "skyborne-97243" },
+            note = "Call of Fire, quest 3 of 5" },
+        { id = "skyborne-97245", type = "quest", quest = 97245, phase = 10,
+            needs = { faction = "Horde", notRace = { "Orc", "Troll", "Tauren" } },
+            after = { "skyborne-97244" },
+            note = "Call of Fire, quest 4 of 5" },
+        { id = "skyborne-97257", type = "quest", quest = 97257, phase = 10,
+            needs = { faction = "Horde", notRace = { "Orc", "Troll", "Tauren" } },
+            after = { "skyborne-97245" },
+            note = "Call of Fire, the last quest",
+            location = {
+                { point = "turnin", zone = "Zephras Isle", x = 58.3, y = 78.5, status = "reported",
+                    npc = "Sessaria Skystride" },
             } },
 
         -- Professions (section 8): the bind on pickup leather first, then Engineering in the
