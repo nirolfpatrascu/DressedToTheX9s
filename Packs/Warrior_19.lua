@@ -211,7 +211,8 @@ local pack = {
         [1498] = { level = 10, minLevel = 10, xp = { value = 625, status = "reported" } }, -- Path of Defense
         [1818] = { level = 10, minLevel = 10, xp = { value = 85, status = "reported" } }, -- Speak with Dillinger
         [1819] = { level = 10, minLevel = 10, xp = { value = 850, status = "reported" } }, -- Ulag the Cleaver
-        [94003] = { level = 10, minLevel = 10, xp = { value = 850, status = "reported" } }, -- The Skybreaker Bulwark (Skyborne)
+        -- The Skybreaker Bulwark (Skyborne)
+        [94003] = { level = 10, minLevel = 10, xp = { value = 850, status = "reported" } },
 
         -- The quests of the two two-handers without a step (common rows): the Gear tab shows
         -- what they would cost

@@ -258,31 +258,56 @@ local pack = {
         -- missing-data-batch1.md, section 1.4 ([OOG], game data 1.60.1), REPORTED. Quest
         -- level: no file gives one; read as the minimum level, 12
         [90902] = { level = 2, xp = { value = 85, status = "reported" } }, -- Rediscovering the Light
-        [1641] = { level = 12, minLevel = 12, xp = { value = 0, status = "reported" } }, -- Redemption (Human), quest 1 of 9
-        [1642] = { level = 12, minLevel = 12, xp = { value = 90, status = "reported" } }, -- Redemption (Human), quest 2 of 9
-        [1643] = { level = 12, minLevel = 12, xp = { value = 460, status = "reported" } }, -- Redemption (Human), quest 3 of 9
-        [1644] = { level = 12, minLevel = 12, xp = { value = 900, status = "reported" } }, -- Redemption (Human), quest 4 of 9
-        [1780] = { level = 12, minLevel = 12, xp = { value = 230, status = "reported" } }, -- Redemption (Human), quest 5 of 9
-        [1781] = { level = 12, minLevel = 12, xp = { value = 0, status = "reported" } }, -- Redemption (Human), quest 6 of 9
-        [1786] = { level = 12, minLevel = 12, xp = { value = 675, status = "reported" } }, -- Redemption (Human), quest 7 of 9
-        [1787] = { level = 12, minLevel = 12, xp = { value = 675, status = "reported" } }, -- Redemption (Human), quest 8 of 9
-        [1788] = { level = 12, minLevel = 12, xp = { value = 1150, status = "reported" } }, -- Redemption (Human), quest 9 of 9
-        [1645] = { level = 12, minLevel = 12, xp = { value = 0, status = "reported" } }, -- Redemption (Dwarf), quest 1 of 9
-        [1646] = { level = 12, minLevel = 12, xp = { value = 90, status = "reported" } }, -- Redemption (Dwarf), quest 2 of 9
-        [1647] = { level = 12, minLevel = 12, xp = { value = 460, status = "reported" } }, -- Redemption (Dwarf), quest 3 of 9
-        [1648] = { level = 12, minLevel = 12, xp = { value = 900, status = "reported" } }, -- Redemption (Dwarf), quest 4 of 9
-        [1778] = { level = 12, minLevel = 12, xp = { value = 230, status = "reported" } }, -- Redemption (Dwarf), quest 5 of 9
-        [1779] = { level = 12, minLevel = 12, xp = { value = 0, status = "reported" } }, -- Redemption (Dwarf), quest 6 of 9
-        [1783] = { level = 12, minLevel = 12, xp = { value = 675, status = "reported" } }, -- Redemption (Dwarf), quest 7 of 9
-        [1784] = { level = 12, minLevel = 12, xp = { value = 675, status = "reported" } }, -- Redemption (Dwarf), quest 8 of 9
-        [1785] = { level = 12, minLevel = 12, xp = { value = 1150, status = "reported" } }, -- Redemption (Dwarf), quest 9 of 9
-        [94427] = { level = 12, minLevel = 12, xp = { value = 230, status = "reported" } }, -- Redemption (Undead), quest 1 of 7
-        [94434] = { level = 12, minLevel = 12, xp = { value = 900, status = "reported" } }, -- Redemption (Undead), quest 2 of 7
-        [94435] = { level = 12, minLevel = 12, xp = { value = 230, status = "reported" } }, -- Redemption (Undead), quest 3 of 7
-        [94436] = { level = 12, minLevel = 12, xp = { value = 90, status = "reported" } }, -- Redemption (Undead), quest 4 of 7
-        [94438] = { level = 12, minLevel = 12, xp = { value = 900, status = "reported" } }, -- Redemption (Undead), quest 5 of 7
-        [94440] = { level = 12, minLevel = 12, xp = { value = 675, status = "reported" } }, -- Redemption (Undead), quest 6 of 7
-        [94441] = { level = 12, minLevel = 12, xp = { value = 230, status = "reported" } }, -- Redemption (Undead), quest 7 of 7
+        -- Redemption (Human), quest 1 of 9
+        [1641] = { level = 12, minLevel = 12, xp = { value = 0, status = "reported" } },
+        -- Redemption (Human), quest 2 of 9
+        [1642] = { level = 12, minLevel = 12, xp = { value = 90, status = "reported" } },
+        -- Redemption (Human), quest 3 of 9
+        [1643] = { level = 12, minLevel = 12, xp = { value = 460, status = "reported" } },
+        -- Redemption (Human), quest 4 of 9
+        [1644] = { level = 12, minLevel = 12, xp = { value = 900, status = "reported" } },
+        -- Redemption (Human), quest 5 of 9
+        [1780] = { level = 12, minLevel = 12, xp = { value = 230, status = "reported" } },
+        -- Redemption (Human), quest 6 of 9
+        [1781] = { level = 12, minLevel = 12, xp = { value = 0, status = "reported" } },
+        -- Redemption (Human), quest 7 of 9
+        [1786] = { level = 12, minLevel = 12, xp = { value = 675, status = "reported" } },
+        -- Redemption (Human), quest 8 of 9
+        [1787] = { level = 12, minLevel = 12, xp = { value = 675, status = "reported" } },
+        -- Redemption (Human), quest 9 of 9
+        [1788] = { level = 12, minLevel = 12, xp = { value = 1150, status = "reported" } },
+        -- Redemption (Dwarf), quest 1 of 9
+        [1645] = { level = 12, minLevel = 12, xp = { value = 0, status = "reported" } },
+        -- Redemption (Dwarf), quest 2 of 9
+        [1646] = { level = 12, minLevel = 12, xp = { value = 90, status = "reported" } },
+        -- Redemption (Dwarf), quest 3 of 9
+        [1647] = { level = 12, minLevel = 12, xp = { value = 460, status = "reported" } },
+        -- Redemption (Dwarf), quest 4 of 9
+        [1648] = { level = 12, minLevel = 12, xp = { value = 900, status = "reported" } },
+        -- Redemption (Dwarf), quest 5 of 9
+        [1778] = { level = 12, minLevel = 12, xp = { value = 230, status = "reported" } },
+        -- Redemption (Dwarf), quest 6 of 9
+        [1779] = { level = 12, minLevel = 12, xp = { value = 0, status = "reported" } },
+        -- Redemption (Dwarf), quest 7 of 9
+        [1783] = { level = 12, minLevel = 12, xp = { value = 675, status = "reported" } },
+        -- Redemption (Dwarf), quest 8 of 9
+        [1784] = { level = 12, minLevel = 12, xp = { value = 675, status = "reported" } },
+        -- Redemption (Dwarf), quest 9 of 9
+        [1785] = { level = 12, minLevel = 12, xp = { value = 1150, status = "reported" } },
+        -- Redemption (Undead), quest 1 of 7
+        [94427] = { level = 12, minLevel = 12, xp = { value = 230, status = "reported" } },
+        -- Redemption (Undead), quest 2 of 7
+        [94434] = { level = 12, minLevel = 12, xp = { value = 900, status = "reported" } },
+        -- Redemption (Undead), quest 3 of 7
+        [94435] = { level = 12, minLevel = 12, xp = { value = 230, status = "reported" } },
+        -- Redemption (Undead), quest 4 of 7
+        [94436] = { level = 12, minLevel = 12, xp = { value = 90, status = "reported" } },
+        -- Redemption (Undead), quest 5 of 7
+        [94438] = { level = 12, minLevel = 12, xp = { value = 900, status = "reported" } },
+        -- Redemption (Undead), quest 6 of 7
+        [94440] = { level = 12, minLevel = 12, xp = { value = 675, status = "reported" } },
+        -- Redemption (Undead), quest 7 of 7
+        [94441] = { level = 12, minLevel = 12, xp = { value = 230, status = "reported" } },
     },
 
     -- The quests that give a Warsong Gulch Mark of Honor: 8567 and 8569 for the Alliance,
