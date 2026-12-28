@@ -512,6 +512,8 @@ ns.RegisterCommon({
         [1248645] = { kind = "spell", id = 1248645, status = "reported" }, -- gloves: +20 Nature damage
         [22749] = { kind = "spell", id = 22749, status = "reported" }, -- main hand: +30 spell power
         [13898] = { kind = "spell", id = 13898, status = "reported" }, -- main hand: Fiery Weapon
+        -- Added from druid-19-pack-data.md, section 9.1 (the mage and hunter files too)
+        [1219577] = { kind = "spell", id = 1219577, status = "reported" }, -- held in off hand: +9 Intellect
     },
 
     -- Consumables and buffs ([Mocha], REPORTED). minLevel is the level to use the
