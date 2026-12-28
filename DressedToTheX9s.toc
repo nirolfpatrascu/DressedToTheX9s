@@ -56,6 +56,7 @@ UI\BugReport.lua
 UI\Settings.lua
 Packs\Common.lua
 Packs\Horde_Hunter_19.lua
+Packs\Warrior_19.lua
 #@do-not-package@
 Packs\Dev_Test.lua
 Packs\Template.lua

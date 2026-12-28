@@ -22,6 +22,10 @@
 --   enchants         batch1, section 6
 --   consumables      batch1, section 6
 --   profession caps  hunter-19-bis-and-profession-order.md, section 1
+-- Added on 28 December 2026 from warrior-19-pack-data.md (25 December 2026, both
+-- factions): the entry levels, the gear quests with their chains, the gear, the
+-- Alliance reputation items, enchants and consumables that other classes' research
+-- files name too. Where a row was here already, it keeps its value and label.
 -- What the files have no ID for stays out (briefs\P-missing.md).
 
 local addonName, ns = ...
@@ -57,20 +61,21 @@ ns.RegisterCommon({
 
     -- enemyMaxLevel is the highest enemy level, for the carry rule (a helper more
     -- than 12 levels above the enemies gets you no kill XP: CONFIRMED). carryNote is
-    -- the helper level the research gives. No research file gives entry levels
-    -- (entryLevel) or instance IDs (check C5).
+    -- the helper level the research gives. entryLevel: warrior
+    -- file, section 6 (REPORTED; whether the portal enforces it is unknown); none is
+    -- listed for the two new dungeons. No file gives instance IDs (check C5).
     dungeons = {
-        RFC = { enemyMaxLevel = 16, status = "reported",
+        RFC = { enemyMaxLevel = 16, entryLevel = 10, status = "reported",
             carryNote = "A helper at level 29 or higher keeps your kill XP at zero." },
-        WC = { enemyMaxLevel = 24, status = "conflicting",
+        WC = { enemyMaxLevel = 24, entryLevel = 10, status = "conflicting",
             carryNote = "A helper at level 35 or higher keeps your kill XP at zero; 37 if the enemies "
                 .. "reach 24 (sources say 22 or 24)." },
-        DM = { enemyMaxLevel = 21, status = "conflicting",
+        DM = { enemyMaxLevel = 21, entryLevel = 10, status = "conflicting",
             carryNote = "A helper at level 34 or higher keeps your kill XP at zero (sources say the "
                 .. "enemies reach 20 or 21)." },
-        SFK = { enemyMaxLevel = 26, status = "reported",
+        SFK = { enemyMaxLevel = 26, entryLevel = 14, status = "reported",
             carryNote = "A helper at level 39 or higher keeps your kill XP at zero." },
-        BFD = { enemyMaxLevel = 28, status = "reported",
+        BFD = { enemyMaxLevel = 28, entryLevel = 15, status = "reported",
             carryNote = "A helper at level 41 or higher keeps your kill XP at zero." },
         ["Hall of Thanes"] = { enemyMaxLevel = 20, status = "conflicting",
             carryNote = "The two new dungeons have enemies up to 18 and 20 (helper 31 and 33); "
@@ -116,13 +121,57 @@ ns.RegisterCommon({
         [959] = { level = 18, minLevel = 14, dungeon = "WC", xp = { value = 1350, status = "reported" } },
         -- Deviate Eradication
         [1487] = { level = 21, minLevel = 15, dungeon = "WC", xp = { value = 2050, status = "reported" } },
+
+        -- Added from warrior-19-pack-data.md, section 5. A quest without a value there has
+        -- xp unknown; without a minimum level it has none here.
+        -- The Defias Brotherhood: the final quest, then the chain before it, in order
+        [166] = { level = 22, minLevel = 14, dungeon = "DM", xp = { value = 9750, status = "reported" } },
+        [65] = { xp = { status = "unknown" } },
+        [132] = { xp = { status = "unknown" } },
+        [135] = { xp = { status = "unknown" } },
+        [141] = { xp = { status = "unknown" } },
+        [142] = { xp = { status = "unknown" } },
+        [155] = { xp = { status = "unknown" } },
+        -- Blackfathom Villainy (Alliance), and In Search of Thaelrid before it
+        [1200] = { level = 27, minLevel = 18, dungeon = "BFD",
+            xp = { value = 7850, low = 3300, status = "conflicting" } },
+        [1198] = { xp = { status = "unknown" } },
+        -- Raene's Cleansing: the final quest (old comments: 3,050 XP; no Forever value),
+        -- then the chain before it, in order
+        [1046] = { level = 30, minLevel = 18, xp = { status = "unknown" } },
+        [991] = { xp = { status = "unknown" } },
+        [1023] = { xp = { status = "unknown" } },
+        [1024] = { xp = { status = "unknown" } },
+        [1026] = { xp = { status = "unknown" } },
+        [1027] = { xp = { status = "unknown" } },
+        [1028] = { xp = { status = "unknown" } },
+        [1055] = { xp = { status = "unknown" } },
+        [1029] = { xp = { status = "unknown" } },
+        [1030] = { xp = { status = "unknown" } },
+        [1045] = { xp = { status = "unknown" } },
+        -- WANTED: Chok'sul
+        [256] = { level = 22, minLevel = 17, xp = { status = "unknown" } },
+        -- Remember That I Love You: part 2, then the part before it
+        [95161] = { level = 22, minLevel = 15, xp = { status = "unknown" } },
+        [92415] = { dungeon = "Ruins of Lordaeron", xp = { status = "unknown" } },
+        -- Deathstalkers in Shadowfang
+        [1098] = { level = 25, minLevel = 18, dungeon = "SFK", xp = { status = "unknown" } },
+        -- Battle of Hillsbrad, the final quest (old comment: 2,250 XP; no Forever value)
+        [550] = { level = 32, minLevel = 19, xp = { status = "unknown" } },
+        -- The chain before Leaders of the Fang (914), before Hamuul Runetotem (1489). The
+        -- order is in the warrior file; level and XP are the Barrens file's, section 2, the
+        -- same values the Hunter 19 (Horde) pack has in its own rows.
+        [886] = { level = 10, minLevel = 10, xp = { value = 85, status = "reported" } }, -- The Barrens Oases
+        [870] = { level = 13, minLevel = 10, xp = { value = 675, status = "reported" } }, -- The Forgotten Pools
+        [877] = { level = 16, minLevel = 10, xp = { value = 1150, status = "reported" } }, -- The Stagnant Oasis
+        [880] = { level = 16, minLevel = 10, xp = { value = 1150, status = "reported" } }, -- Altered Beings
     },
 
     -- Warsong Gulch reputation items: the Warsong Outriders (batch2, section 2; vendor
-    -- Kelm Hargunth in the northern Barrens). The research is for the Horde, so the
-    -- rows are limited to it; the Alliance side is not in the research yet. A class
-    -- pack adds its own sets, best, tier and enchant. The last three have no slot in
-    -- the research files.
+    -- Kelm Hargunth in the northern Barrens), limited to the Horde. Their Alliance twins,
+    -- the Silverwing Sentinels (vendor Illiyana Moonblaze in Ashenvale), follow them. A
+    -- class pack adds its own sets, best, tier and enchant. The three without a slot
+    -- have none in the hunter files, where these rows come from.
     items = {
         -- Honored
         { id = 20442, slot = "NECK", source = { type = "reputation" }, needs = { faction = "Horde" },
@@ -142,6 +191,92 @@ ns.RegisterCommon({
             status = "reported" }, -- Scout's Blade
         { id = 20425, source = { type = "reputation" }, needs = { faction = "Horde" },
             status = "reported" }, -- Advisor's Gnarled Staff
+        -- Silverwing Sentinels (warrior file, sections 4 and 7). Honored
+        { id = 20444, slot = "NECK", source = { type = "reputation" }, needs = { faction = "Alliance" },
+            status = "confirmed" }, -- Sentinel's Medallion
+        { id = 20428, slot = "BACK", source = { type = "reputation" }, needs = { faction = "Alliance" },
+            status = "reported" }, -- Caretaker's Cape
+        { id = 20439, slot = "FINGER", source = { type = "reputation" }, needs = { faction = "Alliance" },
+            status = "reported" }, -- Protector's Band
+        -- Revered
+        { id = 20438, slot = "RANGED", source = { type = "reputation" }, needs = { faction = "Alliance" },
+            status = "reported" }, -- Outrunner's Bow
+        { id = 20440, slot = "MAINHAND", source = { type = "reputation" }, needs = { faction = "Alliance" },
+            status = "reported" }, -- Protector's Sword
+
+        -- Gear that several classes' research files name (warrior file, section 4)
+        { id = 19972, slot = "HEAD", source = { type = "quest", quest = 8221 },
+            status = "reported" }, -- Lucky Fishing Hat
+        { id = 279870, slot = "NECK", source = { type = "quest", quest = 95161 }, needs = { faction = "Alliance" },
+            status = "reported" }, -- Tarnished Locket
+        { id = 277204, slot = "NECK", source = { type = "quest", quest = 78150 },
+            status = "reported" }, -- Erudite's Amulet
+        { id = 3480, slot = "SHOULDER", source = { type = "craft", profession = "Blacksmithing" },
+            status = "confirmed" }, -- Rough Bronze Shoulders
+        { id = 6189, slot = "SHOULDER", source = { type = "quest", quest = 256 }, needs = { faction = "Alliance" },
+            status = "reported" }, -- Durable Chain Shoulders
+        { id = 270024, slot = "SHOULDER", source = { type = "quest", quest = 1098 }, needs = { faction = "Horde" },
+            status = "reported" }, -- Bronzed Shoulderguards
+        { id = 5444, slot = "BACK", source = { type = "dungeon", dungeon = "DM" },
+            status = "reported" }, -- Miner's Cape
+        { id = 6629, slot = "BACK", source = { type = "dungeon", dungeon = "WC" },
+            status = "reported" }, -- Sporid Cape
+        { id = 6627, slot = "CHEST", source = { type = "dungeon", dungeon = "WC" },
+            status = "reported" }, -- Mutant Scale Breastplate
+        { id = 10399, slot = "CHEST", source = { type = "dungeon", dungeon = "DM" },
+            status = "reported" }, -- Blackened Defias Armor
+        { id = 273293, slot = "WRIST", source = { type = "dungeon", dungeon = "DM" },
+            status = "reported" }, -- Bandsaw Wristbands
+        -- Blackfathom Villainy's rewards (one per character) have no source here: the quest
+        -- is 1200 for the Alliance and 6561 for the Horde, so the class pack names it.
+        { id = 270032, slot = "WRIST", status = "reported" }, -- Cultist's Armguards
+        { id = 7002, slot = "OFFHAND", status = "reported" }, -- Arctic Buckler
+        { id = 12994, slot = "HANDS", source = { type = "world" },
+            status = "confirmed" }, -- Thorbia's Gauntlets
+        { id = 6586, slot = "HANDS", source = { type = "world" },
+            status = "reported" }, -- Scouting Gloves of Stamina
+        { id = 6460, slot = "WAIST", source = { type = "dungeon", dungeon = "WC" },
+            status = "reported" }, -- Cobrahn's Grasp
+        { id = 271201, slot = "WAIST", source = { type = "dungeon", dungeon = "Ruins of Lordaeron" },
+            status = "reported" }, -- Atrophic Girdle
+        { id = 6087, slot = "LEGS", source = { type = "quest", quest = 166 }, needs = { faction = "Alliance" },
+            status = "reported" }, -- Chausses of Westfall
+        { id = 10410, slot = "LEGS", source = { type = "dungeon", dungeon = "WC" },
+            status = "reported" }, -- Leggings of the Fang
+        { id = 270260, slot = "LEGS", source = { type = "dungeon", dungeon = "Hall of Thanes" },
+            status = "reported" }, -- Direhammer Leggings
+        { id = 19969, slot = "FEET", source = { type = "quest", quest = 8225 },
+            status = "reported" }, -- Nat Pagle's Extreme Anglin' Boots
+        { id = 282283, slot = "FINGER", source = { type = "world" }, needs = { faction = "Alliance" },
+            status = "reported" }, -- Malignant Root (a trade, no quest)
+        { id = 6414, slot = "FINGER", source = { type = "quest", quest = 1014 }, needs = { faction = "Horde" },
+            status = "reported" }, -- Seal of Sylvanas
+        { id = 284715, slot = "FINGER", source = { type = "dungeon", dungeon = "DM" },
+            status = "reported" }, -- First Mate Band
+        { id = 274445, slot = "TRINKET", source = { type = "pvp" }, needs = { faction = "Alliance" },
+            status = "confirmed" }, -- Greater Insignia of the Alliance
+        { id = 274444, slot = "TRINKET", source = { type = "pvp" }, needs = { faction = "Horde" },
+            status = "confirmed" }, -- Greater Insignia of the Horde
+        { id = 4381, slot = "TRINKET", source = { type = "craft", profession = "Engineering" },
+            status = "reported" }, -- Minor Recombobulator
+        { id = 5815, slot = "MAINHAND", source = { type = "quest", quest = 1046 }, needs = { faction = "Alliance" },
+            status = "reported" }, -- Glacial Stone
+        { id = 270018, slot = "MAINHAND", source = { type = "quest", quest = 914 }, needs = { faction = "Horde" },
+            status = "reported" }, -- Hammerbone
+        { id = 3822, slot = "MAINHAND", source = { type = "quest", quest = 550 }, needs = { faction = "Horde" },
+            status = "reported" }, -- Runic Darkblade
+        { id = 1482, slot = "MAINHAND", source = { type = "world" },
+            status = "confirmed" }, -- Shadowfang
+        { id = 271204, slot = "MAINHAND", source = { type = "dungeon", dungeon = "Ruins of Lordaeron" },
+            status = "reported" }, -- Meathook Slicer
+        { id = 12997, slot = "OFFHAND", source = { type = "world" },
+            status = "confirmed" }, -- Redbeard Crest
+        { id = 3761, slot = "OFFHAND", source = { type = "quest", quest = 550 }, needs = { faction = "Horde" },
+            status = "reported" }, -- Deadskull Shield
+        { id = 5443, slot = "OFFHAND", source = { type = "dungeon", dungeon = "DM" },
+            status = "reported" }, -- Gold-plated Buckler
+        { id = 285292, slot = "RANGED", source = { type = "dungeon", dungeon = "DM" },
+            status = "reported" }, -- Dull Sawblade
     },
 
     -- Enchants by spell ID ([Mocha], REPORTED). Whether each applies to level 19 gear
@@ -161,6 +296,13 @@ ns.RegisterCommon({
         [23800] = { kind = "spell", id = 23800, status = "reported" }, -- main hand: +15 Agility
         [1217206] = { kind = "spell", id = 1217206, status = "reported" }, -- ranged: Obsidian Scope
         [3976] = { kind = "spell", id = 3976, status = "reported" }, -- ranged: Accurate Scope (fallback)
+        -- Added from warrior-19-pack-data.md, section 9.1
+        [1249019] = { kind = "spell", id = 1249019, status = "reported" }, -- neck: +5 Strength
+        [20026] = { kind = "spell", id = 20026, status = "reported" }, -- chest: +10 Stamina
+        [1248640] = { kind = "spell", id = 1248640, status = "confirmed" }, -- gloves: +15 Strength
+        [20032] = { kind = "spell", id = 20032, status = "confirmed" }, -- one-hand: Lifestealing
+        [20034] = { kind = "spell", id = 20034, status = "conflicting" }, -- two-hand: Crusader
+        [1219581] = { kind = "spell", id = 1219581, status = "confirmed" }, -- shield: +12 Stamina
     },
 
     -- Consumables and buffs ([Mocha], REPORTED). minLevel is the level to use the
@@ -176,6 +318,14 @@ ns.RegisterCommon({
             { item = 3389, minLevel = 16, status = "reported" }, -- Elixir of Lesser Defense
             { item = 2454, status = "reported" }, -- Elixir of Minor Strength
             { item = 7676, minLevel = 5, status = "reported" }, -- Thistle Tea
+            -- Added from warrior-19-pack-data.md, section 9.2
+            { item = 2871, minLevel = 15, status = "confirmed" }, -- Heavy Sharpening Stone
+            { item = 3241, minLevel = 15, status = "confirmed" }, -- Heavy Weightstone
+            { item = 3665, minLevel = 15, status = "confirmed" }, -- Curiously Tasty Omelet
+            { item = 14530, status = "reported" }, -- Heavy Runecloth Bandage (First Aid 225)
+            { item = 6452, status = "reported" }, -- Anti-Venom
+            { item = 4380, status = "reported" }, -- Big Bronze Bomb (Engineering 140)
+            { item = 4384, status = "reported" }, -- Explosive Sheep (Engineering 150)
         },
         buffs = {},
         campBuffs = {},
