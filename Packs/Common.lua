@@ -26,6 +26,8 @@
 -- factions): the entry levels, the gear quests with their chains, the gear, the
 -- Alliance reputation items, enchants and consumables that other classes' research
 -- files name too. Where a row was here already, it keeps its value and label.
+-- Added on the same day from paladin-19-pack-data.md (25 December 2026): the Seal
+-- of Wrynn chain, The Stockade, and gear, enchants and consumables for healers.
 -- What the files have no ID for stays out (briefs\P-missing.md).
 
 local addonName, ns = ...
@@ -83,6 +85,9 @@ ns.RegisterCommon({
         ["Ruins of Lordaeron"] = { enemyMaxLevel = 20, status = "conflicting",
             carryNote = "The two new dungeons have enemies up to 18 and 20 (helper 31 and 33); "
                 .. "the source does not say which is which, so plan a helper at 33." },
+        -- Druid, hunter-19-alliance, mage, priest and shaman files, dungeon sections
+        Stockade = { enemyMaxLevel = 29, entryLevel = 15, status = "reported",
+            carryNote = "A helper at level 42 or higher keeps your kill XP at zero." },
     },
 
     -- Gear quests any class can do, the quests done inside a dungeon, and the
@@ -175,6 +180,26 @@ ns.RegisterCommon({
         [870] = { level = 13, minLevel = 10, xp = { value = 675, status = "reported" } }, -- The Forgotten Pools
         [877] = { level = 16, minLevel = 10, xp = { value = 1150, status = "reported" } }, -- The Stagnant Oasis
         [880] = { level = 16, minLevel = 10, xp = { value = 1150, status = "reported" } }, -- Altered Beings
+
+        -- Added from paladin-19-pack-data.md, section 5, on 28 December 2026.
+        -- In Nightmares, Alliance (2,000 XP in four files)
+        [3370] = { level = 25, minLevel = 15, dungeon = "WC", xp = { value = 2000, status = "reported" } },
+        -- The Seal of Wrynn chain, in order: levels and XP from hunter-19-alliance (the
+        -- paladin file has the order, and 3,750 for the last quest from old comments only)
+        -- The Unsent Letter (the item drops from Edwin VanCleef)
+        [373] = { level = 22, minLevel = 16, dungeon = "DM", xp = { value = 2050, status = "reported" } },
+        [389] = { level = 22, minLevel = 16, xp = { value = 440, status = "reported" } }, -- Bazil Thredd
+        -- The Stockade Riots
+        [391] = { level = 29, minLevel = 16, dungeon = "Stockade", xp = { value = 4950, status = "reported" } },
+        [392] = { level = 29, minLevel = 16, xp = { value = 600, status = "reported" } }, -- The Curious Visitor
+        [393] = { level = 29, minLevel = 16, xp = { value = 600, status = "reported" } }, -- Shadow of the Past
+        [350] = { level = 31, minLevel = 16, xp = { value = 250, status = "reported" } }, -- Look to an Old Friend
+        [2745] = { level = 31, minLevel = 16, xp = { value = 250, status = "reported" } }, -- Infiltrating the Castle
+        [2746] = { level = 31, minLevel = 16, xp = { value = 625, status = "reported" } }, -- Items of Some Consequence
+        [434] = { level = 31, minLevel = 16, xp = { value = 1900, status = "reported" } }, -- The Attack!
+        [394] = { level = 31, minLevel = 16, xp = { value = 250, status = "reported" } }, -- The Head of the Beast
+        [395] = { level = 31, minLevel = 16, xp = { value = 625, status = "reported" } }, -- Brotherhood's End
+        [396] = { level = 31, minLevel = 16, xp = { value = 3750, status = "reported" } }, -- An Audience with the King
     },
 
     -- Warsong Gulch reputation items: the Warsong Outriders (batch2, section 2; vendor
@@ -287,6 +312,31 @@ ns.RegisterCommon({
             status = "reported" }, -- Gold-plated Buckler
         { id = 285292, slot = "RANGED", source = { type = "dungeon", dungeon = "DM" },
             status = "reported" }, -- Dull Sawblade
+
+        -- Added from paladin-19-pack-data.md, section 4, on 28 December 2026: gear that other
+        -- classes' research files name too. Files that differ on a label: the lower one.
+        { id = 4373, slot = "HEAD", source = { type = "craft", profession = "Engineering" },
+            status = "reported" }, -- Shadow Goggles
+        { id = 277203, slot = "NECK", source = { type = "quest", quest = 78150 },
+            status = "reported" }, -- Scholarly Pendant
+        -- The quest behind the next two differs by faction, so the class pack names it:
+        -- In Nightmares (3370 or 3369) and Blackfathom Villainy (1200 or 6561)
+        { id = 10657, slot = "SHOULDER", status = "reported" }, -- Talbar Mantle
+        { id = 270031, slot = "LEGS", status = "reported" }, -- Dark Ritual Leggings
+        { id = 1974, slot = "WRIST", source = { type = "world" },
+            status = "reported" }, -- Mindthrust Bracers
+        { id = 273289, slot = "LEGS", source = { type = "dungeon", dungeon = "DM" },
+            status = "reported" }, -- Ogre Loincloth
+        { id = 2933, slot = "FINGER", source = { type = "quest", quest = 396 }, needs = { faction = "Alliance" },
+            status = "reported" }, -- Seal of Wrynn
+        { id = 20431, slot = "FINGER", source = { type = "reputation" }, needs = { faction = "Alliance" },
+            status = "confirmed" }, -- Lorekeeper's Ring
+        { id = 6332, slot = "FINGER", source = { type = "world" },
+            status = "reported" }, -- Black Pearl Ring
+        { id = 273298, slot = "TRINKET", source = { type = "dungeon", dungeon = "DM" },
+            status = "reported" }, -- Lookie's Spyglass
+        { id = 272996, slot = "MAINHAND", source = { type = "dungeon", dungeon = "RFC" },
+            status = "reported" }, -- Trogg Scepter
     },
 
     -- Enchants by spell ID ([Mocha], REPORTED). Whether each applies to level 19 gear
@@ -313,6 +363,12 @@ ns.RegisterCommon({
         [20032] = { kind = "spell", id = 20032, status = "confirmed" }, -- one-hand: Lifestealing
         [20034] = { kind = "spell", id = 20034, status = "conflicting" }, -- two-hand: Crusader
         [1219581] = { kind = "spell", id = 1219581, status = "confirmed" }, -- shield: +12 Stamina
+        -- Added from paladin-19-pack-data.md, section 9.1. Confirmed there, reported in the
+        -- druid file: the lower label
+        [1249058] = { kind = "spell", id = 1249058, status = "reported" }, -- neck: +11 healing
+        [23802] = { kind = "spell", id = 23802, status = "reported" }, -- wrist: +24 healing
+        [25079] = { kind = "spell", id = 25079, status = "reported" }, -- gloves: +35 healing
+        [22750] = { kind = "spell", id = 22750, status = "reported" }, -- main hand: +55 healing
     },
 
     -- Consumables and buffs ([Mocha], REPORTED). minLevel is the level to use the
@@ -336,6 +392,9 @@ ns.RegisterCommon({
             { item = 6452, status = "reported" }, -- Anti-Venom
             { item = 4380, status = "reported" }, -- Big Bronze Bomb (Engineering 140)
             { item = 4384, status = "reported" }, -- Explosive Sheep (Engineering 150)
+            -- Added from paladin-19-pack-data.md, section 9.2
+            { item = 250933, minLevel = 15, status = "reported" }, -- Lesser Spellblasting Potion
+            { item = 20744, minLevel = 5, status = "reported" }, -- Minor Wizard Oil
         },
         buffs = {},
         campBuffs = {},
