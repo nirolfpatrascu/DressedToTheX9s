@@ -237,6 +237,8 @@ ns.RegisterCommon({
         [96393] = { level = 16, minLevel = 9, dungeon = "Hall of Thanes",
             xp = { value = 3200, status = "reported" } },
         [96391] = { level = 15, minLevel = 9, xp = { value = 1050, status = "reported" } },
+        -- WANTED: Incinerator Gar'im (elite; Incinerator's Boots, Disjointed Shoes), Alliance
+        [95999] = { level = 28, minLevel = 16, xp = { value = 2550, status = "reported" } },
 
         -- Added for the other hunter packs on 28 December 2026: the Barrens for levels 12 to 17, from
         -- hunter-19-barrens-route-12-to-17.md, section 2; the Orc pack has the same values.
