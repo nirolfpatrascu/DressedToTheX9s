@@ -98,7 +98,8 @@ ns.L = {
     MARK_HARD = "hard reserve",
     LEGEND_MARK = "| %s %d",
     LEGEND_SEPARATOR = "   ",
-    GHOST_AT_TARGET = "+%d XP, headroom %d afterwards (%s)",
+    -- One line of the guard display: it must fit there, or its end sticks out of the panel
+    GHOST_AT_TARGET = "+%d XP: headroom %d, %s",
     GHOST_PLUS = "+%d XP",
     GHOST_REACHES = "+%d XP, reaches level %d",
     GHOST_PAST = "+%d XP: levels past your target",
