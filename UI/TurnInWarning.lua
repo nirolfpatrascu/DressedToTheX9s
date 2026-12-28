@@ -5,6 +5,9 @@
 -- needs a hold stays locked, the chat says why, and /x9 release followed by
 -- /x9 release confirm is the way out in place of the hold button. A turn-in
 -- that needs no hold is never locked.
+--
+-- In a fight the button is never disabled. A turn-in that needs a hold and
+-- opens in a fight is locked when the fight ends, and the chat says so in red.
 
 local addonName, ns = ...
 local L = ns.L
@@ -18,7 +21,10 @@ local LINE = 16
 
 local warning -- the window: nil before the first try, false when the client cannot show it
 local lockedButton -- the Complete button this addon disabled, until it is enabled again
-local shown -- what the window shows: { kind, evaluation, locked, needsHold }, nil when closed
+-- What the window shows, nil when closed: kind, evaluation, needsHold, locked,
+-- inFight (it opened in a fight), confirmed (the player released it) and
+-- presented (the window or its chat lines had their turn).
+local shown
 
 local RELEASE_SECONDS = 30 -- how long /x9 release waits for its confirmation
 local releaseAsk -- the open question of /x9 release: { shown, at }, nil when none
@@ -56,12 +62,50 @@ local function SetCompleteButtonLocked(locked)
     return true
 end
 
--- Enables the button now, or as soon as the fight is over.
+-- Whether the button this addon disabled is still disabled.
+local function IsStillLocked()
+    if not lockedButton then
+        return false
+    end
+    return type(lockedButton.IsEnabled) ~= "function" or not lockedButton:IsEnabled()
+end
+
+-- Makes the button match the open turn-in: locked while that needs a hold the
+-- player has not given, enabled otherwise. Only outside a fight.
+local function SyncLock()
+    if not (shown and shown.needsHold) or shown.confirmed then
+        SetCompleteButtonLocked(false)
+    else
+        shown.locked = IsStillLocked() or SetCompleteButtonLocked(true)
+    end
+end
+
+-- UNVERIFIED NEW: QuestFrameCompleteQuestButton is not a protected frame
+-- (IsProtected() is false), so Enable() on it works in a fight.
+-- The one change this addon makes to the button in a fight: it gives back a
+-- lock left from an earlier quest, so a turn-in that needs no hold does not
+-- inherit it. When the client does not allow it, the chat says so and the
+-- lock ends with the fight.
+local function UnlockInFight()
+    if not lockedButton then
+        return
+    end
+    local button = lockedButton
+    if not (type(button.IsProtected) == "function" and button:IsProtected()) then
+        pcall(button.Enable, button)
+        if not IsStillLocked() or type(button.IsEnabled) ~= "function" then
+            lockedButton = nil
+            return
+        end
+    end
+    print(L.TURNIN_LOUD:format(L.TURNIN_FIGHT_STUCK))
+end
+
+-- Enables the button now, or as soon as the fight is over, unless another
+-- turn-in that needs the lock is open by then.
 local function UnlockCompleteButton()
     if lockedButton then
-        Widgets.AfterCombat("turnInButton", function()
-            SetCompleteButtonLocked(false)
-        end)
+        Widgets.AfterCombat("turnInButton", SyncLock)
     end
 end
 
@@ -187,6 +231,9 @@ end
 
 local function OnConfirmed()
     ns.TurnIn.Confirm()
+    if shown then
+        shown.confirmed = true
+    end
     UnlockCompleteButton()
     if warning then
         warning.Sentence:SetText(L.TURNIN_CONFIRMED)
@@ -303,22 +350,30 @@ local function TellWithoutWindow()
     end
 end
 
--- Shows what is in `shown`, now or after the fight.
-local function ShowWarning()
-    Widgets.AfterCombat("turnInWarning", function()
-        if not shown then
+-- Locks what needs a lock, then shows what is in `shown`. Outside a fight.
+local function Present()
+    if not shown then
+        return
+    end
+    shown.presented = true
+    SyncLock()
+    if shown.inFight and shown.needsHold and not shown.locked then
+        print(L.TURNIN_LOUD:format(L.TURNIN_FIGHT_LOCK_FAILED))
+    end
+    if EnsureWarning() then
+        local placed, message = pcall(PlaceWarning)
+        if placed then
             return
         end
-        if EnsureWarning() then
-            local placed, message = pcall(PlaceWarning)
-            if placed then
-                return
-            end
-            ns.ReportError(message)
-            pcall(warning.Hide, warning)
-        end
-        TellWithoutWindow()
-    end)
+        ns.ReportError(message)
+        pcall(warning.Hide, warning)
+    end
+    TellWithoutWindow()
+end
+
+-- Shows what is in `shown`, now or after the fight.
+local function ShowWarning()
+    Widgets.AfterCombat("turnInWarning", Present)
 end
 
 local function HideWarning()
@@ -369,15 +424,24 @@ end
 --------------------------------------------------------------------------------
 
 ns.TurnIn.OnWindow(function(kind, evaluation)
-    SetCompleteButtonLocked(false) -- a lock left from an earlier window
+    local inFight = InCombatLockdown()
+    SetCompleteButtonLocked(false) -- a lock left from an earlier window (not in a fight)
 
     local warns = NeedsHold(evaluation.decision)
-    local locked = kind == "reward" and warns and SetCompleteButtonLocked(true)
+    local needsHold = kind == "reward" and warns
+    local locked = false
+    if needsHold then
+        -- In a fight only a lock that is still there from before can hold it.
+        locked = SetCompleteButtonLocked(true) or IsStillLocked()
+    elseif inFight then
+        UnlockInFight()
+    end
     shown = {
         kind = kind,
         evaluation = evaluation,
         locked = locked,
-        needsHold = kind == "reward" and warns,
+        needsHold = needsHold,
+        inFight = inFight,
     }
 
     if warns then
@@ -386,14 +450,28 @@ ns.TurnIn.OnWindow(function(kind, evaluation)
         if InCombatLockdown() or (kind == "reward" and not locked) then
             print(L.TURNIN_CHAT:format(GetTitle(kind, evaluation), GetSentence(kind, evaluation, locked)))
         end
+        if inFight and needsHold and not locked then
+            print(L.TURNIN_LOUD:format(L.TURNIN_FIGHT_NOT_LOCKED))
+        end
     end
     ShowWarning()
 end)
 
+-- The fight is over. Present normally ran a moment ago as a waiting change
+-- (Widgets.AfterCombat); if an error elsewhere kept it from running, it runs
+-- now, so the lock never depends on another part of the addon.
+ns.On("PLAYER_REGEN_ENABLED", function()
+    if shown and not shown.presented then
+        Present()
+    else
+        SyncLock()
+    end
+end)
+
 -- Whatever happened before, the button the addon disabled is enabled again.
 ns.On("QUEST_FINISHED", function()
-    UnlockCompleteButton()
     shown = nil
+    UnlockCompleteButton()
     HideWarning()
 end)
 

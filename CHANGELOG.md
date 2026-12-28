@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Turn-in guard in a fight: a turn-in that needs a hold and opens during a fight is locked as soon as the fight ends (before, it stayed unlocked), and a red chat line says it is not locked until then. A turn-in that needs no hold no longer inherits the lock of a quest opened earlier in the same fight.
 - `/x9 probe` also checks the methods that move a window, the other window methods and scripts used without a check before, and seven names it left out. It only reports them: which windows open is decided as before.
 - Shaman 19 pack: the Call of Earth quests are planned at their full reported XP (they were planned at 60 or 80 percent, from a guessed quest level). New quest field `levelProposed`: the ledger does not reduce the XP by such a level and shows it as "proposed".
 - The "Where you left off" card opens to the left of the guard display instead of over it, and is always drawn under the guard display and the compact strip, also when one is dragged onto the other.

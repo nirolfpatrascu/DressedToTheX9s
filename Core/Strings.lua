@@ -167,6 +167,13 @@ ns.L = {
     TURNIN_NO_WINDOW = "x9s: COMPLETE IS LOCKED. The warning window with the hold button could not be shown, "
         .. "so the guard keeps this turn-in locked. Closing the quest window loses nothing.",
     TURNIN_NO_WINDOW_RELEASE = "x9s: to unlock it all the same, type /x9 release",
+    -- A turn-in in a fight
+    TURNIN_FIGHT_NOT_LOCKED = "x9s: COMPLETE IS NOT LOCKED. The guard cannot lock it during a fight and locks it "
+        .. "as soon as the fight ends. Do not click Complete.",
+    TURNIN_FIGHT_LOCK_FAILED = "x9s: COMPLETE IS NOT LOCKED. The fight is over, but the button could not be locked. "
+        .. "Do not click Complete.",
+    TURNIN_FIGHT_STUCK = "x9s: Complete is still locked from the quest before, and the game does not let the guard "
+        .. "unlock it during a fight. It unlocks when the fight ends. This turn-in needs no lock.",
     RELEASE_ASK = "x9s: to unlock Complete for this turn-in, type /x9 release confirm within %d seconds.",
     RELEASE_ASK_FIRST = "x9s: still locked. Type /x9 release first, read what it says, then confirm.",
     RELEASE_DONE = "x9s: unlocked. Click Complete yourself if you are sure.",
