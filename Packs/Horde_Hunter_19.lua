@@ -343,7 +343,13 @@ local pack = {
         [1487] = "common", -- Deviate Eradication
     },
 
-    neverTurnIn = {},
+    -- The same list as every other class pack (28 December 2026). Past Efforts (8567, 8569) and
+    -- Past Victories (8568, 8570) are UNVERIFIED until their XP at 19 is measured (RUN test 201)
+    -- and stay on the list until it is. After them, the Warsong hand-ins a level 10 to 19 can
+    -- take (missing-data-batch1.md, section 1.3, REPORTED): the marks hand-ins 8289, 8290 and
+    -- 8372 (Alliance, 1,450 XP), 8295, 8296 and 8368 (Horde, 725 XP), and Battle of Warsong
+    -- Gulch, 8268 (Alliance) and 8266 (Horde).
+    neverTurnIn = { 8567, 8569, 8568, 8570, 8289, 8290, 8372, 8295, 8296, 8368, 8268, 8266 },
 
     -- Every dungeon: common rows (Packs\Common.lua)
     dungeons = {
