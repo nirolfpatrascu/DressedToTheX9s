@@ -1,6 +1,6 @@
 -- The ghost: which XP preview the guard's bar shows right now, if any. No
 -- frames. A preview comes from a source: "turnin" (an open reward window),
--- "tracker" or "route" (a hovered step). The turn-in preview wins over every
+-- "tracker" (the hovered next step section) or "route" (a hovered step). The turn-in preview wins over every
 -- hover.
 --
 -- A preview never outlives its cause: while one is set, a slow look checks that

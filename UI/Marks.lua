@@ -1,19 +1,21 @@
 -- Step marks: where the route's current step is, on the world map (an x9s
 -- pin, and smaller pins for the other available steps), on the minimap (a pin
--- that moves to the edge when the place is out of range) and on the screen
--- (an arrow panel with the direction, the distance, the step's name, its list
--- of things to get and where it points; long lines wrap and the panel grows to
--- fit, outside combat). The
+-- that moves to the edge when the place is out of range) and in the addon's
+-- box (UI\GuardDisplay.lua): the where to go section, an arrow with the
+-- direction, the distance and what it points at. While the next step section
+-- is off it also has the step's name, its list of things to get and the place;
+-- while that section is on they stand there, and only there. The
 -- targets come from Core\Locate.lua; a target with a zone and no position
--- gets no pin, and the arrow and the tracker show its zone name.
+-- gets no pin.
 --
--- Settings per character in ns.charDB.marking: map, minimap, arrow (all on
--- by default).
+-- Settings per character in ns.charDB.marking: map, minimap (both on by
+-- default). The section's switch is Box.IsOn("whereToGo") (Core\Box.lua).
 --
--- Combat: nothing is shown, hidden or moved in a fight. The minimap pin and
--- the arrow hide as a fight starts (UNVERIFIED UI09: PLAYER_REGEN_DISABLED,
--- before the lockdown) and come back after it. Without that event they stay:
--- the art turns clear and the arrow reads "Paused until the fight ends". The
+-- Combat: nothing is shown, hidden or moved in a fight. The minimap pin hides
+-- as a fight starts (UNVERIFIED UI09: PLAYER_REGEN_DISABLED, before the
+-- lockdown) and comes back after it; without that event it turns clear. The
+-- section stays, so the box keeps its size: its arrow turns clear and it reads
+-- "Paused until the fight ends". The
 -- world map pins keep their places; when the map shown changes during a fight
 -- they turn clear until it ends. Instances: no minimap pin and no arrow.
 --
@@ -29,11 +31,10 @@ local SIZES, SPACE, TIMING, LEVELS = Style.SIZES, Style.SPACE, Style.TIMING, Sty
 local Marks = {}
 ns.Marks = Marks
 
-local KINDS = { "map", "minimap", "arrow" }
+local KINDS = { "map", "minimap" }
 Marks.KINDS = KINDS
-local DEFAULTS = { map = true, minimap = true, arrow = true }
+local DEFAULTS = { map = true, minimap = true }
 
-local PADDING = Widgets.PANEL_PADDING
 local GAP = SPACE.s
 local LINE_HEIGHT = SIZES.lineHeight
 local SMALL_LINE_HEIGHT = SIZES.smallLineHeight
@@ -56,11 +57,13 @@ local mapDirty = true
 local mapClear = false -- true while the pins are clear in a fight
 local mapTicker
 local minimapPin -- nil before the first try, false without a minimap
-local arrow -- nil before the first try, false when it could not be built
-local ticker -- follows the character while the arrow or the minimap pin is out
+local arrow -- the where to go section, nil until the box is built
+local placeShown = false -- the next step section names the place
+local withStep = true -- the section names the step and its place: the next step section is off
+local ticker -- follows the character while the section or the minimap pin is out
 local paused = false -- true while the marks wait for a fight to end
 local pendingSwitch = false -- the switch was clicked in a fight: it acts when the fight ends
-local switches = {} -- the switch buttons of the guard display, the tracker and the strip
+local switches = {} -- the switch buttons of the box and the strip
 
 ns.On("ADDON_LOADED", function(_, loadedAddon)
     if loadedAddon ~= addonName then
@@ -491,23 +494,20 @@ end
 local ARROW_LINES = { "Way", "Step", "Items", "Where" } -- top to bottom
 local NEWLINE = "\n"
 
-local function CreateArrow()
-    local panel = Widgets.CreatePanel("arrow", nil, { title = L.MARK_ARROW_TITLE, lines = L.MARK_ARROW_HELP })
-    local top = PADDING + Widgets.PANEL_TITLE_HEIGHT + GAP
+-- Builds the section on the box, width wide. Called once by the box.
+function Marks.CreateSection(box, width)
+    local panel = Widgets.CreateSection(box, width, { title = L.MARK_ARROW_TITLE, lines = L.MARK_ARROW_HELP })
     local withArt = CanRotate(panel:CreateTexture(nil, "ARTWORK"))
-    local left = PADDING
+    local left = 0
     if withArt then
         panel.Art = panel:CreateTexture(nil, "ARTWORK")
         panel.Art:SetSize(SIZES.arrowArt, SIZES.arrowArt)
-        panel.Art:SetPoint("TOPLEFT", panel, "TOPLEFT", PADDING, -top)
+        panel.Art:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, 0)
         panel.Art:SetAtlas(GetAtlas("arrow"))
-        left = PADDING + SIZES.arrowArt + GAP
+        left = SIZES.arrowArt + GAP
     end
-    panel.x9Top, panel.x9Left = top, left
-    panel.x9TextWidth = SIZES.arrowWidth - left - PADDING
-    local textHeight = LINE_HEIGHT + 2 * SMALL_LINE_HEIGHT
-    panel:SetSize(SIZES.arrowWidth, top + math.max(textHeight, panel.Art and SIZES.arrowArt or 0) + PADDING)
-    panel:SetDefaultPoint("CENTER", UIParent, "CENTER", 0, SIZES.arrowDefaultY)
+    panel.x9Left = left
+    panel.x9TextWidth = width - left
 
     -- Way: which way and how far. Step: the step's name, or "Train 1/3". Items:
     -- its list, one line per thing. Where: the point and the place.
@@ -515,7 +515,7 @@ local function CreateArrow()
     local roles = { Step = "title", Items = "body", Where = "quiet" }
     for _, key in ipairs(ARROW_LINES) do
         local line = panel:CreateFontString(nil, "OVERLAY", fonts[key] or Style.FONTS.small)
-        line:SetPoint("TOPLEFT", panel, "TOPLEFT", left, -top)
+        line:SetPoint("TOPLEFT", panel, "TOPLEFT", left, 0)
         line:SetWidth(panel.x9TextWidth)
         line:SetJustifyH("LEFT")
         -- UNVERIFIED NEW (as on the tracker): SetJustifyV("TOP") keeps a cut
@@ -531,7 +531,7 @@ local function CreateArrow()
         panel[key] = line
     end
 
-    -- Every line wraps and the panel grows; the tooltip has the whole text of
+    -- Every line wraps and the section grows; the tooltip has the whole text of
     -- a line that is longer than its most lines.
     panel.AddTooltipContent = function(_, addLine)
         for _, key in ipairs(ARROW_LINES) do
@@ -541,14 +541,16 @@ local function CreateArrow()
             end
         end
     end
+    arrow = panel
     return panel
 end
 
--- Stacks the arrow's lines, each wrapped to its width, leaves an empty one
--- out and sizes the panel to fit. Outside combat only, and only when a text
--- changed since the last time (the ticker fills the text ten times a second).
+-- Stacks the section's lines, each wrapped to its width, leaves an empty one
+-- out and sizes the section, and the box, to fit. Not in a fight, nor from the
+-- moment one starts (the box keeps its size), and only when a text changed
+-- since the last time (the ticker fills the text ten times a second).
 local function LayOutArrow()
-    if not arrow or InCombatLockdown() then
+    if not arrow or paused or InCombatLockdown() then
         return
     end
     local texts = {}
@@ -560,7 +562,7 @@ local function LayOutArrow()
         return
     end
     arrow.x9LaidOut = key
-    local y = -arrow.x9Top
+    local y = 0
     for _, lineKey in ipairs(ARROW_LINES) do
         local line = arrow[lineKey]
         local text = line:GetText()
@@ -573,25 +575,39 @@ local function LayOutArrow()
             line:Show()
         end
     end
-    local textHeight = -y - arrow.x9Top
-    arrow:SetHeight(arrow.x9Top + math.max(textHeight, arrow.Art and SIZES.arrowArt or 0) + PADDING)
+    local height = math.max(-y, arrow.Art and SIZES.arrowArt or 0)
+    if height ~= arrow.x9Height then
+        arrow.x9Height = height
+        arrow:SetHeight(height)
+        ns.GuardDisplay.Refit()
+    end
 end
 
--- The arrow's lines and its art's turn. Text and texture only; outside
--- combat the lines are laid out again when a text changed.
-local function FillArrow(target, distance, bearing)
+-- The way in words when the direction is not known. The zone is named only
+-- while the next step section does not name it.
+local function DescribeNoWay(target)
+    local isThere = not target.x and ns.Detect.GetZoneName() == target.zone
+    if not withStep then
+        return isThere and L.MARK_NO_POSITION or L.MARK_NO_DIRECTION
+    end
+    return (isThere and L.MARK_IN_ZONE or L.MARK_GO_TO):format(target.zone or "")
+end
+
+-- The section's lines and its art's turn. target: nil when no place is known
+-- for the step. Text and texture only; outside combat the lines are laid out
+-- again when a text changed.
+local function FillArrow(step, target, distance, bearing)
     if not arrow then
         return
     end
     local way
     local turn -- the art's turn in radians, nil to clear it
-    if paused then
+    if not target then
+        way = L.MARK_NO_PLACE
+    elseif paused then
         way = L.MARK_PAUSED
-    elseif not target.x then
-        way = ns.Detect.GetZoneName() == target.zone and L.MARK_IN_ZONE:format(target.zone)
-            or L.MARK_GO_TO:format(target.zone or "")
-    elseif not bearing then
-        way = L.MARK_GO_TO:format(target.zone or "")
+    elseif not target.x or not bearing then
+        way = DescribeNoWay(target)
     elseif distance and distance < SIZES.markArriveYards then
         way = L.MARK_HERE
     else
@@ -606,10 +622,16 @@ local function FillArrow(target, distance, bearing)
         way = distance and L.MARK_WAY:format(word, L.MARK_DISTANCE:format(math.floor(distance + 0.5))) or word
     end
     arrow.Way:SetText(way)
-    local text, items = ns.Route.GetStepDetail(target.step)
-    arrow.Step:SetText(text)
+    local text, items
+    if withStep then
+        text, items = ns.Route.GetStepDetail(step)
+    end
+    arrow.Step:SetText(text or "")
     arrow.Items:SetText(items and table.concat(items, NEWLINE) or "")
-    local point, place = DescribePoint(target), ns.Locate.DescribePlace(target)
+    local point = target and DescribePoint(target)
+    -- The next step section names a dungeon step's dungeon instead of its
+    -- place: the place then stays here.
+    local place = target and not placeShown and ns.Locate.DescribePlace(target)
     arrow.Where:SetText(point and place and L.MARK_PLACE:format(point, place) or point or place or "")
     if arrow.Art then
         SetArtClear(arrow.Art, turn == nil)
@@ -641,7 +663,7 @@ local function Pause()
     end
     local target = ns.Locate.GetMarks().current
     if arrow and target then
-        FillArrow(target)
+        FillArrow(target.step, target)
     end
 end
 
@@ -660,8 +682,8 @@ local function Follow()
     if minimapPin and Marks.IsOn("minimap") and target.x then
         SetShown(minimapPin, PlaceMinimapPin(target, distance, bearing))
     end
-    if arrow and Marks.IsOn("arrow") then
-        FillArrow(target, distance, bearing)
+    if arrow and arrow:IsVisible() then
+        FillArrow(target.step, target, distance, bearing)
     end
 end
 
@@ -675,17 +697,22 @@ local function Apply()
     local target = ns.Locate.GetMarks().current
     local outside = not IsInInstanceNow()
 
-    local wantArrow = Marks.IsOn("arrow") and target ~= nil and outside
-    if wantArrow and arrow == nil then
-        arrow = false -- one try: a failed build is not repeated on every change
-        arrow = Widgets.IsSupported() and CreateArrow() or false
-    end
     if arrow then
-        arrow:SetLocked(ns.XPGuard.GetSettings().locked)
+        local pack = ns.Packs.GetActive()
+        local step
+        if pack and not ns.Route.GetFreeGoal() then
+            step = ns.Route.GetCurrent()
+        end
+        withStep = not ns.Tracker.IsWanted()
+        placeShown = not withStep and target ~= nil
+            and ns.Tracker.GetWhere(target.step, pack) == ns.Locate.DescribePlace(target)
+        -- A step without a known place says so only when nothing else names it.
+        local wantArrow = ns.Box.IsOn("whereToGo") and step ~= nil and outside and (target ~= nil or withStep)
         if wantArrow then
-            FillArrow(target, ns.Locate.GetDirection(target))
+            FillArrow(step, target, ns.Locate.GetDirection(target))
         end
         SetShown(arrow, wantArrow)
+        ns.GuardDisplay.Refit()
     end
 
     local wantPin = Marks.IsOn("minimap") and target ~= nil and target.x ~= nil and outside
@@ -705,7 +732,7 @@ local function Apply()
     end
 
     local follow = target ~= nil and target.x ~= nil and outside
-        and ((arrow and wantArrow) or (minimapPin and wantPin))
+        and ((arrow and arrow:IsVisible()) or (minimapPin and wantPin))
     if follow and not ticker and C_Timer and C_Timer.NewTicker then
         ticker = C_Timer.NewTicker(TIMING.markUpdate, Follow)
     elseif not follow then
@@ -845,10 +872,10 @@ end
 -- A small map-pin button for a panel's title line: one click turns every
 -- mark off, the next turns them back on. Fixed size (the longer word fits),
 -- so nothing moves when it changes. The caller anchors it. Not in combat.
--- It stands at the right end of the title line, where the panel's settings
--- button is, so it takes that button in at its own right end: the two always
--- stand side by side, wherever the caller puts the switch.
-function Marks.CreateSwitch(parent)
+-- At the right end of a title line, where the panel's settings button is, it
+-- takes that button in at its own right end: the two then stand side by side,
+-- wherever the caller puts the switch. alone: the caller places both.
+function Marks.CreateSwitch(parent, alone)
     local button = CreateFrame("Button", nil, parent)
     local icon = SIZES.markSwitchIcon
     local atlas = GetAtlas("current")
@@ -877,7 +904,7 @@ function Marks.CreateSwitch(parent)
     end
     button.Word:SetWidth(widest)
     local width = icon + SPACE.xxs + widest
-    local settings = parent.SettingsButton
+    local settings = not alone and parent.SettingsButton
     if settings then
         width = width + settings:GetWidth()
         settings:ClearAllPoints()
@@ -915,22 +942,13 @@ local function OnFightStart()
         Pause()
         return
     end
-    StopTicker()
-    if arrow then
-        arrow:Hide()
-    end
+    Pause()
     if minimapPin then
         minimapPin:Hide()
     end
 end
 
 ns.XPGuard.OnEnterWorld(Apply)
--- /x9 lock locks the arrow with the guard display (not in combat).
-ns.XPGuard.OnChange(function()
-    if arrow and not InCombatLockdown() then
-        arrow:SetLocked(ns.XPGuard.GetSettings().locked)
-    end
-end)
 ns.Locate.OnChange(function()
     mapDirty = true
     Apply()

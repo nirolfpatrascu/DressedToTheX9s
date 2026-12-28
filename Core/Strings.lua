@@ -16,7 +16,7 @@ ns.L = {
     INFO_PROJECT = "WOW_PROJECT_ID: %s",
     USAGE = "Commands: /x9, /x9 target <level>, /x9 target off, /x9 reserve hard <xp>, "
         .. "/x9 reserve target <xp>, /x9 guard, /x9 lock, /x9 log clear, /x9 alarm clear, "
-        .. "/x9 hold <seconds>, /x9 release, /x9 sound on|off, /x9 export, /x9 packs, /x9 packcheck, /x9 tracker, /x9 tracker lock, "
+        .. "/x9 hold <seconds>, /x9 release, /x9 sound on|off, /x9 export, /x9 packs, /x9 packcheck, /x9 tracker, "
         .. "/x9 theme <classic|horde|midnight>, /x9 animations on|off, /x9 compact, /x9 celebrations on|off, "
         .. "/x9 card, /x9 marks, /x9 marks map|minimap|arrow on|off, /x9 bug, /x9 undo, /x9 undo list, /x9 last, /x9 last on|off, /x9 find <words>, /x9 quartermaster, /x9 quartermaster print|on|off, /x9 quartermaster forget <name>, "
         .. "/x9 info, /x9 probe, "
@@ -49,8 +49,8 @@ ns.L = {
     THEME_NAMES = { classic = "Classic", horde = "Horde", midnight = "Midnight" },
     ANIMATIONS_ON = "Animations are on.",
     ANIMATIONS_OFF = "Animations are off: everything shows in its final state at once.",
-    COMPACT_ON = "Compact mode is on: the strip replaces the guard display and the tracker.",
-    COMPACT_OFF = "Compact mode is off: the guard display and the tracker are back.",
+    COMPACT_ON = "Compact mode is on: the strip replaces the XP guard box and its sections.",
+    COMPACT_OFF = "Compact mode is off: the XP guard box is back.",
     CELEBRATIONS_ON = "Celebrations are on: small toasts for new pieces, finished phases and complete sets.",
     CELEBRATIONS_OFF = "Celebrations are off. Moments are still recorded, so none is replayed later.",
 
@@ -90,8 +90,20 @@ ns.L = {
         "Shows your level, your XP and how much more XP you can take before you pass your target level.",
         "Drag it to move it. /x9 lock locks or unlocks it.",
         "/x9 guard hides or shows it, as does Options, AddOns, Dressed to the x9s.",
-        "The pin at the top right turns every step mark off, and back on.",
+        "In its title line: the pin switches the step pins, \"Next step\" and \"Where to go\" each add or "
+            .. "remove their part of this box, and the cogwheel opens Setup.",
     },
+    -- The sections of the box and their toggles
+    BOX_SECTIONS = { nextStep = "Next step", whereToGo = "Where to go" },
+    BOX_TOGGLE_ON = "On. Click to take it out of the box.",
+    BOX_TOGGLE_OFF = "Off. Click to add it to the box.",
+    BOX_TIPS = {
+        nextStep = "The next step of your plan, what it gives, Skip and Done. Shows nothing without a plan.",
+        whereToGo = "An arrow to the current step, how far, and what it points at. Shows nothing without a "
+            .. "current step, while you level freely, and in dungeons.",
+    },
+    BOX_SET = "x9s: %s %s.", -- "x9s: Next step off."
+    BOX_NOT_SHOWN = "The box is not on the screen now: /x9 guard shows or hides it, /x9 compact ends compact mode.",
     TIP_TARGET = "Target level: %d",
     TIP_MARK = "Mark: %s begins at %d XP in the bar",
     MARK_TARGET = "target reserve",
@@ -113,7 +125,7 @@ ns.L = {
         "/x9 reserve hard <xp>, /x9 reserve target <xp>",
         "/x9 guard, /x9 lock",
         "/x9 alarm clear, /x9 hold <seconds>, /x9 sound on|off",
-        "/x9 tracker, /x9 tracker lock",
+        "/x9 tracker, /x9 marks arrow on|off",
     },
 
     -- Alarms
@@ -290,6 +302,8 @@ ns.L = {
     SETUP_LEVELLING_ROUTE = "10. Show a levelling route",
     PANEL_SETTINGS_TITLE = "x9s: settings",
     PANEL_SETTINGS_TIP = "Click to open the Setup tab. In a fight it opens when the fight ends.",
+    SETUP_NEXT_STEP = "Next step",
+    SETUP_WHERE_TO_GO = "Where to go",
     SETUP_PINS_MAP = "Pins on the map",
     SETUP_PINS_MINIMAP = "Pins on the minimap",
     SETUP_TARGET = "Target level",
@@ -395,20 +409,18 @@ ns.L = {
     COMPACT_HELP = {
         "Shows your level, your XP, your headroom and the next step of your pack in one line.",
         "Drag it to move it. /x9 lock locks or unlocks it.",
-        "/x9 compact brings back the guard display and the tracker. /x9 opens the main window.",
-        "The pin at the right end turns every step mark off, and back on.",
+        "/x9 compact brings back the XP guard box. /x9 opens the main window.",
+        "The pin at the right end turns the step pins off, and back on.",
     },
     COMPACT_LEVEL = "Lv %d",
     COMPACT_LEVEL_TARGET = "Lv %d / %d",
 
-    -- Tracker
-    TRACKER_TITLE = "x9s: next step",
-    TRACKER_HEADER = "x9s: next step (%d left in this phase)",
+    -- Next step section
+    TRACKER_TITLE = "Next step",
+    TRACKER_HEADER = "Next step (%d left in this phase)",
     TRACKER_HELP = {
         "Shows the next step of your pack's route, what it gives and what it does to your XP.",
-        "Drag it to move it. /x9 tracker lock locks or unlocks it.",
-        "/x9 tracker hides or shows it, as does Options, AddOns, Dressed to the x9s.",
-        "The pin at the top right turns every step mark off, and back on.",
+        "\"Next step\" in the title line, Setup or /x9 tracker takes it out of the box.",
         "A training step lists what it teaches: [x] known, [ ] still to learn, [-] a rank the addon "
             .. "cannot check, [?] the game cannot tell.",
         "Below your pack's strict level it shows one goal: level any way you like. From that level "
@@ -441,17 +453,13 @@ ns.L = {
         "Drag it to move it.",
     },
     -- Free levelling, below the pack's strict level: one goal, no steps
-    FREE_TITLE = "x9s: free levelling",
+    FREE_TITLE = "Free levelling",
     FREE_GOAL = "Level to %d any way you like",
     FREE_THEN = "At %d: train your abilities, then follow the steps.",
     FREE_PROGRESS = "Now level %d of %d, %d%% of this level done.",
     FREE_PROGRESS_LEVEL = "Now level %d of %d.",
     TRACKER_SKIP = "Skip",
     TRACKER_DONE = "Done",
-    TRACKER_SHOWN = "Tracker shown.",
-    TRACKER_HIDDEN = "Tracker hidden. /x9 tracker shows it again.",
-    TRACKER_LOCKED = "Tracker locked.",
-    TRACKER_UNLOCKED = "Tracker unlocked: drag it to move it.",
 
     -- Route tab
     ROUTE_NO_PACK = "No pack is active, so there is no route: choose one under \"1. Plan\" on the Setup tab "
@@ -486,7 +494,7 @@ ns.L = {
         unknown = "[?] %s",
         unchecked = "[-] %s (rank not checked)",
     },
-    -- Why a step may need the Done button (tracker and Route tab tooltip)
+    -- Why a step may need the Done button (next step section and Route tab tooltip)
     DONE_HINT_TRAIN = "If this does not tick off after your training, press Done.",
     DONE_HINT_TRAIN_UNREADABLE = "The addon cannot read your spellbook here: press Done once you have trained this.",
     DONE_HINT_EXPLORE = "Ticks off when you discover the area. If you found it before, press Done.",
@@ -661,13 +669,10 @@ ns.L = {
     SETTINGS_GUARD_SHOWN = "Show the guard display",
     SETTINGS_GUARD_LOCKED = "Lock the guard display",
     SETTINGS_GUARD_SCALE = "Guard display scale (%)",
-    SETTINGS_TRACKER_SHOWN = "Show the tracker",
-    SETTINGS_TRACKER_LOCKED = "Lock the tracker",
-    SETTINGS_TRACKER_SCALE = "Tracker scale (%)",
     SETTINGS_WINDOW_SCALE = "Main window scale (%)",
     SETTINGS_THEME = "Theme",
     SETTINGS_ANIMATIONS = "Animations",
-    SETTINGS_COMPACT = "Compact mode (strip in place of guard and tracker)",
+    SETTINGS_COMPACT = "Compact mode (strip in place of the box)",
     SETTINGS_CELEBRATIONS = "Celebrations (toasts)",
 
     -- Twink card
@@ -857,12 +862,12 @@ ns.L = {
     PAGE_FADE = "Fade out and in",
     PAGE_PULSE = "pulse",
 
-    -- Step marks: world map pins, minimap pin, arrow
-    MARK_ARROW_TITLE = "x9s: where to go",
+    -- Step marks: world map pins, minimap pin, the where to go section
+    MARK_ARROW_TITLE = "Where to go",
     MARK_ARROW_HELP = {
-        "Points to the current step of your pack's route: which way, how far, and the step.",
-        "Drag it to move it; /x9 lock locks or unlocks it with the guard display. It hides in fights and in dungeons.",
-        "/x9 marks arrow off hides it, as does Options, AddOns, Dressed to the x9s.",
+        "Points to the current step of your pack's route: which way, how far, and to whom or what.",
+        "With \"Next step\" off it also names the step and the place. It pauses in fights and hides in dungeons.",
+        "\"Where to go\" in the title line, Setup or /x9 marks arrow off takes it out of the box.",
         "A training step lists what it teaches: [x] known, [ ] still to learn, [-] a rank the addon "
             .. "cannot check, [?] the game cannot tell.",
     },
@@ -875,6 +880,10 @@ ns.L = {
     MARK_HERE = "You are there",
     MARK_GO_TO = "Go to %s",
     MARK_IN_ZONE = "In %s: no position known",
+    -- The same two while the next step section names the zone, and a step without a place
+    MARK_NO_DIRECTION = "No direction from here",
+    MARK_NO_POSITION = "In the right zone: no position known",
+    MARK_NO_PLACE = "No place is known for this step",
     MARK_PAUSED = "Paused until the fight ends",
     MARK_POINTS = {
         giver = "Giver", objective = "Objective", turnin = "Turn in", trainer = "Trainer", vendor = "Vendor",
@@ -888,24 +897,24 @@ ns.L = {
     MARK_FROM_GAME = "Position: the game's quest mark",
     MARK_FROM_PACK = "Position: the pack's (%s)",
     MARK_TIP_EDGE = "Out of the minimap's range: the pin stands at the edge, on the way there.",
-    MARK_KINDS = { map = "map pins", minimap = "minimap pin", arrow = "arrow" },
+    MARK_KINDS = { map = "map pins", minimap = "minimap pin" },
     MARK_SET = "x9s: %s %s.", -- "x9s: map pins off."
     MARK_ON = "on",
     MARK_OFF = "off",
-    MARK_STATUS = "x9s marks: map pins %s, minimap pin %s, arrow %s.",
+    MARK_STATUS = "x9s marks: map pins %s, minimap pin %s, where to go %s.",
     MARK_LIST_SEPARATOR = ", ",
-    MARK_SWITCH_TITLE = "x9s: step marks",
+    MARK_SWITCH_TITLE = "x9s: step pins",
     MARK_SWITCH_STATE_ON = "On: %s.",
-    MARK_SWITCH_STATE_OFF = "Every step mark is off.",
-    MARK_SWITCH_CLICK_OFF = "Click to turn every step mark off.",
+    MARK_SWITCH_STATE_OFF = "Every step pin is off.",
+    MARK_SWITCH_CLICK_OFF = "Click to turn every step pin off.",
     MARK_SWITCH_CLICK_ON = "Click to turn back on: %s.",
     MARK_SWITCH_FIGHT = "In a fight, a click takes effect when the fight ends.",
     MARK_SWITCH_PENDING_OFF = "Turns off when the fight ends. Click again to cancel.",
     MARK_SWITCH_PENDING_ON = "Turns back on when the fight ends. Click again to cancel.",
-    MARK_SWITCH_LATER = "x9s: the step marks change when the fight ends.",
-    MARK_SWITCH_CANCELLED = "x9s: the step marks stay as they are.",
-    MARK_SWITCH_MORE = "Each kind on its own: the Setup tab (pins), /x9 marks, or Options, AddOns, Dressed to the x9s.",
-    SETTINGS_MARKS = "Step marks",
+    MARK_SWITCH_LATER = "x9s: the step pins change when the fight ends.",
+    MARK_SWITCH_CANCELLED = "x9s: the step pins stay as they are.",
+    MARK_SWITCH_MORE = "Each kind on its own: the Setup tab, /x9 marks, or Options, AddOns, Dressed to the x9s.",
+    SETTINGS_MARKS = "Step pins",
 
     -- Bug report (/x9 bug)
     BUG_TITLE = "Report a bug",
@@ -959,6 +968,5 @@ ns.L = {
     SETTINGS_MARK_CHOICES = {
         map = { on = "Map: on", off = "Map: off" },
         minimap = { on = "Minimap: on", off = "Minimap: off" },
-        arrow = { on = "Arrow: on", off = "Arrow: off" },
     },
 }

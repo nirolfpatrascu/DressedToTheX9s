@@ -130,7 +130,6 @@ local function BuildCanvas()
     AddScale(L.SETTINGS_WINDOW_SCALE, "mainWindow")
 
     local guard = ns.XPGuard.GetSettings
-    local tracker = ns.Tracker.GetSettings
 
     AddNumber(L.SETUP_TARGET, 1, nil, 1, function()
         local level = UnitLevel("player")
@@ -175,23 +174,16 @@ local function BuildCanvas()
     end)
     AddScale(L.SETTINGS_GUARD_SCALE, "guard")
 
-    AddChoice(L.SETTINGS_TRACKER_SHOWN, function()
-        return tracker().shown
-    end, function(value)
-        if value ~= (tracker().shown == true) then
-            ns.Tracker.ToggleShown()
-        end
-    end)
-    AddChoice(L.SETTINGS_TRACKER_LOCKED, function()
-        return tracker().locked
-    end, function(value)
-        if value ~= (tracker().locked == true) then
-            ns.Tracker.ToggleLocked()
-        end
-    end)
-    AddScale(L.SETTINGS_TRACKER_SCALE, "tracker")
+    -- The sections of the box.
+    for _, key in ipairs(ns.Box.KEYS) do
+        AddChoice(L.BOX_SECTIONS[key], function()
+            return ns.Box.IsOn(key)
+        end, function(value)
+            ns.Box.Set(key, value)
+        end)
+    end
 
-    -- Step marks: one row, a button for each kind (map, minimap, arrow).
+    -- Step marks: one row, a button for each kind (map, minimap).
     AddLabel(L.SETTINGS_MARKS)
     local left = PADDING + LABEL_WIDTH
     for _, kind in ipairs(ns.Marks.KINDS) do
@@ -312,3 +304,4 @@ Style.OnThemeChange(RefreshOpen)
 Style.OnAnimationsChange(RefreshOpen)
 Widgets.OnCompactChange(RefreshOpen)
 ns.Marks.OnSettingsChange(RefreshOpen)
+ns.Box.OnChange(RefreshOpen)

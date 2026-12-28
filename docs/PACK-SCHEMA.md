@@ -332,7 +332,7 @@ Names are compared exactly, as the game writes them: a localised client does not
 
 ### `steps[].location`
 
-Added on 24 December 2026. Optional. A list of points: where the step sends the player. The addon marks the current step's point on the world map, on the minimap and with an on-screen arrow, and names its zone in the tracker's "Where" line.
+Added on 24 December 2026. Optional. A list of points: where the step sends the player. The addon marks the current step's point on the world map, on the minimap and with the arrow of the box's "Where to go" section, and names its zone once in the box. ("The tracker" in this file is the box's "Next step" section.)
 
 ```lua
 { id = "orc-788", type = "quest", quest = 788, phase = 2, location = {

@@ -14,6 +14,7 @@ Core\Events.lua
 Core\DB.lua
 Core\Probe.lua
 Core\XPGuard.lua
+Core\Box.lua
 Core\Log.lua
 Core\TurnIn.lua
 Core\Alarms.lua

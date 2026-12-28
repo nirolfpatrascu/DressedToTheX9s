@@ -260,35 +260,45 @@ local function RunQuartermaster(option)
     end
 end
 
-local function RunTracker(option)
-    if option == "lock" then
-        ns.Tracker.ToggleLocked()
-        ReportSwitch(ns.Tracker.GetSettings().locked, L.TRACKER_LOCKED, L.TRACKER_UNLOCKED)
-        return
-    elseif option ~= "" then
-        return false
-    end
-    ns.Tracker.ToggleShown()
-    ReportSwitch(ns.Tracker.GetSettings().shown, L.TRACKER_SHOWN, L.TRACKER_HIDDEN)
+-- Says what a section's switch is now, and why it may not be on the screen.
+local function ReportSection(key)
+    print(L.BOX_SET:format(L.BOX_SECTIONS[key], ns.Box.IsOn(key) and L.MARK_ON or L.MARK_OFF))
     if InCombatLockdown() then
         print(L.UI_IN_COMBAT)
+    elseif ns.Box.IsOn(key) and (ns.Widgets.IsCompact() or not ns.XPGuard.GetSettings().shown) then
+        print(L.BOX_NOT_SHOWN)
     end
 end
 
+-- /x9 tracker switches the next step section of the box.
+local function RunTracker(option)
+    if option ~= "" then
+        return false
+    end
+    ns.Box.Toggle("nextStep")
+    ReportSection("nextStep")
+end
+
 -- /x9 marks: the state of the step marks. /x9 marks map|minimap|arrow on|off
--- switches one of them.
+-- switches one of them; arrow is the where to go section of the box.
 local function RunMarks(option)
     local Marks = ns.Marks
     if option == "" then
         local function Word(kind)
             return Marks.IsOn(kind) and L.MARK_ON or L.MARK_OFF
         end
-        print(L.MARK_STATUS:format(Word("map"), Word("minimap"), Word("arrow")))
+        print(L.MARK_STATUS:format(Word("map"), Word("minimap"),
+            ns.Box.IsOn("whereToGo") and L.MARK_ON or L.MARK_OFF))
         return
     end
     local kind, value = option:match("^(%S+)%s+(%S+)$")
-    if not (kind and L.MARK_KINDS[kind]) or (value ~= "on" and value ~= "off") then
+    if not (kind == "arrow" or kind and L.MARK_KINDS[kind]) or (value ~= "on" and value ~= "off") then
         return false
+    end
+    if kind == "arrow" then
+        ns.Box.Set("whereToGo", value == "on")
+        ReportSection("whereToGo")
+        return
     end
     Marks.Set(kind, value == "on")
     print(L.MARK_SET:format(L.MARK_KINDS[kind], value == "on" and L.MARK_ON or L.MARK_OFF))

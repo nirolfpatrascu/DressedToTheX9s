@@ -9,7 +9,7 @@ A WoW Forever addon for anyone levelling a twink: it shows how much XP you can s
 - **Alarms.** XP gained at the target level that you did not plan, rested XP at the target level, a dungeon without a helper high enough to stop kill XP, and an addon loaded that may turn quests in by itself.
 - **XP log and export.** Every gain with its source (quest, discovery, kill, unknown), level and zone. `/x9 export` gives tab-separated text of the measured values to copy out.
 - **Living XP bar.** At the target level the bar shows where your reserves begin, and a translucent "ghost" shows what a turn-in or a hovered step would add before you commit. The guard's border turns amber in the target reserve and red, with a slow pulse, in the hard reserve.
-- **Packs.** A pack describes one twink plan: target level, sets, items (with the best pick of each slot), quests, dungeons, route steps and preparation. With a pack for your class and faction you get the Setup, Route, Gear and Prep tabs, a next-step tracker and a ledger that simulates the route's XP. Without one, the guard, the log, the turn-in warning and the alarms still work.
+- **Packs.** A pack describes one twink plan: target level, sets, items (with the best pick of each slot), quests, dungeons, route steps and preparation. With a pack for your class and faction you get the Setup, Route, Gear and Prep tabs, the next step and an arrow to it in the guard's box, and a ledger that simulates the route's XP. Without one, the guard, the log, the turn-in warning and the alarms still work.
 - **Route tab.** Three views, one button each: the step list, What if and the ledger. What if: tick steps off and on and see the final headroom change, with nothing saved until you press Apply.
 - **Undo.** A skip, Done, a restore, an applied What if plan and a change of sets after setup can each be taken back: a short line with an Undo button, `/x9 undo`, and the last 10 changes per character. Nothing about the XP guard or a turn-in is ever undone or skipped.
 - **Where you left off.** After a login a card shows what your last session did to the plan and the next three steps. `/x9 last` shows it again.
@@ -17,7 +17,7 @@ A WoW Forever addon for anyone levelling a twink: it shows how much XP you can s
 - **Quartermaster.** Your other characters see what the twink still needs from them: crafts, things to buy, supplies that are short, empty bag slots. `/x9 quartermaster`. The lists are kept in your account's saved variables on your computer.
 - **Gear tab.** A paper doll with your character and the plan's slots around it, one button per set with a completion ring, and each slot's variants on a click. The list views by slot and by source stay.
 - **Prep tab.** A ready check with large icons that light up when ready, ending in a "Battleground ready" seal. Enchants are ticked by hand. Unknown is never shown as ready.
-- **Looks.** Three themes (Classic, Horde, Midnight), scale sliders, one switch for all animations, a compact strip in place of the guard display and the tracker, short toasts for a new piece, a finished phase or a complete set, and a twink card to screenshot.
+- **Looks.** Three themes (Classic, Horde, Midnight), scale sliders, one switch for all animations, a compact strip in place of the guard's box, short toasts for a new piece, a finished phase or a complete set, and a twink card to screenshot.
 
 ## Commands
 
@@ -27,7 +27,7 @@ A WoW Forever addon for anyone levelling a twink: it shows how much XP you can s
 | `/x9 target <level>`, `/x9 target off` | Set or clear the target level |
 | `/x9 reserve hard <xp>`, `/x9 reserve target <xp>` | Set the two reserves at the target level |
 | `/x9 guard`, `/x9 lock` | Show or hide, lock or unlock the guard display |
-| `/x9 tracker`, `/x9 tracker lock` | Show or hide, lock or unlock the next-step tracker |
+| `/x9 tracker` | Add or remove the next step in the guard display (also: "Next step" in its title line, and Setup) |
 | `/x9 hold <seconds>` | How long the confirm button must be held |
 | `/x9 release`, then `/x9 release confirm` | Unlock a turn-in the guard has locked, without the hold button (for when the warning window cannot be shown) |
 | `/x9 sound on`, `/x9 sound off` | The alarm sound |
@@ -38,8 +38,8 @@ A WoW Forever addon for anyone levelling a twink: it shows how much XP you can s
 | `/x9 packcheck` | Ask the game for the name of every ID in the active pack and list the ones it does not know |
 | `/x9 theme <classic\|horde\|midnight>` | Change the theme |
 | `/x9 animations on`, `/x9 animations off` | All fades, pulses and cross-fades |
-| `/x9 compact` | Switch between the compact strip and the guard display with the tracker |
-| `/x9 marks`, `/x9 marks map on`, `/x9 marks minimap off`, `/x9 marks arrow on` | Show which step marks are on; switch the pins on the map, the pin on the minimap or the arrow |
+| `/x9 compact` | Switch between the compact strip and the guard display |
+| `/x9 marks`, `/x9 marks map on`, `/x9 marks minimap off`, `/x9 marks arrow on` | Show which step marks are on; switch the pins on the map, the pin on the minimap or "Where to go", the arrow in the guard display |
 | `/x9 celebrations on`, `/x9 celebrations off` | The toasts |
 | `/x9 undo`, `/x9 undo list` | Take the last change back; list the last 10 |
 | `/x9 last`, `/x9 last on`, `/x9 last off` | Show the where you left off card; switch it at login |

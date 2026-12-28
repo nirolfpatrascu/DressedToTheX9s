@@ -1,18 +1,18 @@
--- The next-step tracker: a small panel, by default under the guard display,
--- that shows the current route step, its note, what it gives and what it does
--- to the XP bar, with Skip and Done buttons. Hidden while no pack is active, while
--- the active pack's route has no steps, and while compact mode is on.
+-- The next step: a section of the addon's box (UI\GuardDisplay.lua) that shows
+-- the current route step, its note, what it gives and what it does to the XP
+-- bar, with Skip and Done buttons. Hidden while its toggle is off, while no
+-- pack is active and while the active pack's route has no steps.
 -- A step that lists things to get (a training step's abilities) shows "Train
 -- 1/3" and one line per thing, each with its mark, ticked as it is learned.
 -- Long lines wrap (up to trackerMaxLines each, empty ones left out) and the
--- panel grows to fit, outside combat; hovering the panel shows the full text.
+-- section grows to fit, outside combat; hovering it shows the full text.
 -- While the character levels freely (below the pack's strict level) it shows
 -- one goal, the progress towards it and what comes at that level: no step,
 -- no buttons, nothing that holds the player back.
 --
--- Settings per character in ns.charDB.tracker: shown, locked.
+-- Its switch is Box.IsOn("nextStep") (Core\Box.lua).
 
-local addonName, ns = ...
+local _, ns = ...
 local L = ns.L
 local Style = ns.Style
 local Widgets = ns.Widgets
@@ -20,14 +20,11 @@ local Widgets = ns.Widgets
 local Tracker = {}
 ns.Tracker = Tracker
 
-local WIDTH = Style.SIZES.trackerWidth
-local PADDING = Widgets.PANEL_PADDING
 local LINE_HEIGHT = Style.SIZES.lineHeight
 local SMALL_LINE_HEIGHT = Style.SIZES.smallLineHeight
 local MAX_WRAP = Style.SIZES.trackerMaxLines
 local MAX_LIST = Style.SIZES.stepListMaxLines
 local NEWLINE = "\n"
-local TEXT_WIDTH = WIDTH - 2 * PADDING
 local GAP = Style.SPACE.xs
 local LINE_GAP = Style.SPACE.xxs
 local BUTTON_HEIGHT = Style.SIZES.buttonHeight
@@ -36,30 +33,11 @@ local BUTTON_WIDTH = Style.SIZES.viewButtonWidth
 -- Hint: when the step may need the Done button.
 local LINES = { "What", "Items", "Hint", "Note", "Where", "Why", "XP", "Also", "Next" }
 local MAX_ALSO = 2
-local DEFAULT_Y = Style.SIZES.trackerDefaultY
 
-local DEFAULTS = { shown = true, locked = false }
-
-local panel -- nil before the first try, false when it could not be built
-local current -- the step on the panel
-local hovered = false -- the mouse is over the panel
+local panel -- the section, nil until the box is built
+local current -- the step on the section
+local hovered = false -- the mouse is over the section
 local fullText = {} -- line key -> its whole text, for the tooltip
-
-ns.On("ADDON_LOADED", function(_, loadedAddon)
-    if loadedAddon ~= addonName then
-        return
-    end
-    ns.charDB.tracker = ns.charDB.tracker or {}
-    for key, value in pairs(DEFAULTS) do
-        if ns.charDB.tracker[key] == nil then
-            ns.charDB.tracker[key] = value
-        end
-    end
-end)
-
-function Tracker.GetSettings()
-    return ns.charDB.tracker
-end
 
 --------------------------------------------------------------------------------
 -- Text
@@ -148,11 +126,11 @@ function Tracker.GetXPText(step)
 end
 
 --------------------------------------------------------------------------------
--- Panel
+-- Section
 --------------------------------------------------------------------------------
 
--- The top edge of the first line, below the panel's title.
-local FIRST_LINE_Y = -PADDING - Widgets.PANEL_TITLE_HEIGHT
+-- The top edge of the first line, below the section's title.
+local FIRST_LINE_Y = -Widgets.PANEL_TITLE_HEIGHT
 
 local function PreviewStep(frame)
     local xp, status = ns.Ledger.GetXPNow(current)
@@ -163,19 +141,15 @@ local function PreviewStep(frame)
     end
 end
 
-local function CreateTracker()
-    local frame = Widgets.CreatePanel("tracker", nil, { title = L.TRACKER_TITLE, lines = L.TRACKER_HELP })
-    frame:SetSize(WIDTH, PADDING + Widgets.PANEL_TITLE_HEIGHT + #LINES * LINE_HEIGHT + GAP
-        + BUTTON_HEIGHT + PADDING)
-    frame:SetDefaultPoint("TOP", UIParent, "TOP", 0, DEFAULT_Y)
-
-    -- The switch for all step marks at the right end of the title line; the
-    -- title ends before it.
-    if ns.Marks then
-        frame.MarkSwitch = ns.Marks.CreateSwitch(frame)
-        frame.MarkSwitch:SetPoint("RIGHT", frame, "TOPRIGHT", -PADDING, -PADDING - Widgets.PANEL_TITLE_HEIGHT / 2)
-        frame.Title:SetPoint("RIGHT", frame.MarkSwitch, "LEFT", -GAP, 0)
-    end
+-- Builds the section on the box, width wide. Called once by the box.
+function Tracker.CreateSection(box, width)
+    local frame = Widgets.CreateSection(box, width, { title = L.TRACKER_TITLE, lines = L.TRACKER_HELP })
+    frame.Title = frame:CreateFontString(nil, "OVERLAY", Style.FONTS.title)
+    frame.Title:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
+    frame.Title:SetPoint("RIGHT", frame, "RIGHT", 0, 0)
+    frame.Title:SetJustifyH("LEFT")
+    frame.Title:SetWordWrap(false)
+    Widgets.PaintText(frame.Title, "title")
 
     for _, key in ipairs(LINES) do
         local font = key == "What" and Style.FONTS.body or Style.FONTS.small
@@ -187,8 +161,8 @@ local function CreateTracker()
         elseif key ~= "What" then
             Widgets.PaintText(line, "title")
         end
-        line:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING, FIRST_LINE_Y)
-        line:SetWidth(TEXT_WIDTH)
+        line:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, FIRST_LINE_Y)
+        line:SetWidth(width)
         line:SetJustifyH("LEFT")
         -- UNVERIFIED NEW: SetJustifyV("TOP") keeps a cut line's first lines.
         -- Without it the text sits in the middle, which is the same while the
@@ -199,19 +173,17 @@ local function CreateTracker()
         line.x9LineHeight = key == "What" and LINE_HEIGHT or SMALL_LINE_HEIGHT
         line.x9MaxLines = key == "Items" and MAX_LIST or MAX_WRAP
         -- The XP line ends where the tag starts.
-        line.x9Width = key == "XP" and (TEXT_WIDTH - Style.SIZES.tagWidth - GAP) or TEXT_WIDTH
+        line.x9Width = key == "XP" and (width - Style.SIZES.tagWidth - GAP) or width
         frame[key] = line
     end
 
-    -- The tag hangs from the panel, level with the top of the XP line.
+    -- The tag hangs from the section, level with the top of the XP line.
     frame.Tag = Widgets.CreateTag(frame, "unknown")
     frame.Tag.Text:SetText("")
-    frame.Tag:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PADDING, FIRST_LINE_Y)
+    frame.Tag:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, FIRST_LINE_Y)
 
     -- The tooltip starts with the whole text of every line.
     frame.AddTooltipContent = function(_, addLine)
-        -- The title line ends before the marks' pin, so a long header
-        -- ("... left in this phase") may be cut there: the tooltip has it whole.
         local header = frame.Title:GetText()
         if header and header ~= "" and header ~= L.TRACKER_TITLE then
             addLine(header)
@@ -223,8 +195,8 @@ local function CreateTracker()
         end
     end
 
-    -- Hovering the panel previews the current step's XP on the guard's bar
-    -- (the panel's tooltip stays). A step without XP previews nothing.
+    -- Hovering the section previews the current step's XP on the guard's bar
+    -- (the section's tooltip stays). A step without XP previews nothing.
     Widgets.AddScript(frame, "OnEnter", function()
         hovered = true
         PreviewStep(frame)
@@ -236,7 +208,7 @@ local function CreateTracker()
 
     frame.Skip = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
     frame.Skip:SetSize(BUTTON_WIDTH, BUTTON_HEIGHT)
-    frame.Skip:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", PADDING, PADDING)
+    frame.Skip:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 0, 0)
     frame.Skip:SetText(L.TRACKER_SKIP)
     frame.Skip:SetScript("OnClick", function()
         if current then
@@ -253,6 +225,7 @@ local function CreateTracker()
             ns.Route.MarkDone(current)
         end
     end)
+    panel = frame
     return frame
 end
 
@@ -354,8 +327,9 @@ end
 
 -- Stacks the lines under the title, each wrapped to its width and at most
 -- MAX_WRAP lines high, leaves the empty ones out, puts the tag level with the
--- XP line and sizes the panel to fit. Outside combat only: in a fight the
--- text changes in place and the end of the fight lays it out again.
+-- XP line and sizes the section to fit, with a row for the buttons when one
+-- shows. Outside combat only: in a fight the text changes in place and the end
+-- of the fight lays it out again.
 local function Layout()
     if InCombatLockdown() or not panel then
         return
@@ -368,41 +342,36 @@ local function Layout()
             line:Hide()
         else
             line:ClearAllPoints()
-            line:SetPoint("TOPLEFT", panel, "TOPLEFT", PADDING, y)
+            line:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, y)
             if key == "XP" then
                 panel.Tag:ClearAllPoints()
-                panel.Tag:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -PADDING, y)
+                panel.Tag:SetPoint("TOPRIGHT", panel, "TOPRIGHT", 0, y)
             end
             local height = Widgets.FitWrapped(line, line.x9Width, line.x9LineHeight, line.x9MaxLines)
             line:Show()
             y = y - height - LINE_GAP
         end
     end
-    panel:SetHeight(-y + GAP + BUTTON_HEIGHT + PADDING)
+    if panel.Skip:IsShown() or panel.Done:IsShown() then
+        y = y - GAP - BUTTON_HEIGHT
+    end
+    panel:SetHeight(-y)
 end
 
--- Shows or hides the panel and its buttons. Does nothing in combat: the end
+-- Whether the section is part of the box now. Nothing to show without a pack,
+-- or with a route of no steps: the Route tab says why.
+function Tracker.IsWanted()
+    return panel ~= nil and ns.Box.IsOn("nextStep") and ns.Packs.GetActive() ~= nil and #ns.Route.GetSteps() > 0
+end
+
+-- Shows or hides the section and its buttons. Does nothing in combat: the end
 -- of the fight calls it again.
 local function ApplySettings()
-    if InCombatLockdown() then
+    if InCombatLockdown() or not panel then
         return
     end
-    local settings = Tracker.GetSettings()
-    -- Nothing to track without a pack, or with a route of no steps: the Route
-    -- tab says why.
-    local wanted = settings.shown and not Widgets.IsCompact() and ns.Packs.GetActive() ~= nil
-        and #ns.Route.GetSteps() > 0
-    if wanted and panel == nil then
-        panel = false -- one try: a failed build is not repeated on every update
-        panel = Widgets.IsSupported() and CreateTracker() or false
-    end
-    if not panel then
-        return
-    end
-
-    panel:SetLocked(settings.locked)
+    local wanted = Tracker.IsWanted()
     FillText()
-    Layout()
     if current then
         panel.Skip:Show()
     else
@@ -413,14 +382,19 @@ local function ApplySettings()
     else
         panel.Done:Hide()
     end
+    Layout()
     if wanted then
         panel:Show()
     else
         panel:Hide()
+    end
+    if not panel:IsVisible() then -- its toggle, or the whole box
         hovered = false
         ns.Ghost.Clear("tracker")
     end
+    ns.GuardDisplay.Refit()
 end
+Tracker.Refresh = ApplySettings
 
 local function Update()
     if InCombatLockdown() then
@@ -430,23 +404,8 @@ local function Update()
     end
 end
 
-function Tracker.ToggleShown()
-    local settings = Tracker.GetSettings()
-    settings.shown = not settings.shown
-    ApplySettings()
-end
-
-function Tracker.ToggleLocked()
-    local settings = Tracker.GetSettings()
-    settings.locked = not settings.locked
-    if panel then
-        panel:SetLocked(settings.locked)
-    end
-end
-
 ns.XPGuard.OnEnterWorld(ApplySettings)
 ns.On("PLAYER_REGEN_ENABLED", ApplySettings)
-Widgets.OnCompactChange(ApplySettings)
 ns.Route.OnChange(Update)
 ns.XPGuard.OnChange(Update)
 ns.Packs.OnNameLoaded(Update)

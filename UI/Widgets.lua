@@ -373,6 +373,22 @@ end
 
 -- Makes a frame movable by drag. Restores its saved scale and position, and
 -- saves the position after each drag. frame.locked = true stops dragging.
+-- Rewrites a saved place that hangs from the frame's middle or bottom so it
+-- hangs from the top edge, at the same spot: the frame then grows downwards.
+local function AnchorByTop(frame, saved)
+    local point = saved.point
+    local height = frame:GetHeight()
+    if type(point) ~= "string" or point:sub(1, 3) == "TOP" or ns.IsSecret(height) or type(height) ~= "number" then
+        return
+    end
+    local isBottom = point:sub(1, 6) == "BOTTOM"
+    local side = point == "CENTER" and "" or (point:gsub("BOTTOM", ""))
+    saved.point = "TOP" .. side
+    saved.y = (saved.y or 0) + (isBottom and height or height / 2)
+    frame:ClearAllPoints()
+    frame:SetPoint(saved.point, UIParent, saved.relativePoint, saved.x, saved.y)
+end
+
 local function MakeMovable(frame, savedName)
     local saved = Widgets.GetSaved(savedName)
 
@@ -386,13 +402,16 @@ local function MakeMovable(frame, savedName)
 
         local point, _, relativePoint, x, y = frame:GetPoint()
         saved.point, saved.relativePoint, saved.x, saved.y = point, relativePoint, x, y
+        if frame.x9GrowsDown then
+            AnchorByTop(frame, saved)
+        end
     end
 
     frame:SetMovable(true)
     frame:SetClampedToScreen(true)
     frame:EnableMouse(true)
     frame:RegisterForDrag("LeftButton")
-    frame:SetScript("OnDragStart", function()
+    local function StartDrag()
         if frame.locked or InCombatLockdown() then
             return
         end
@@ -404,8 +423,10 @@ local function MakeMovable(frame, savedName)
                 StopDrag()
             end
         end)
-    end)
+    end
+    frame:SetScript("OnDragStart", StartDrag)
     frame:SetScript("OnDragStop", StopDrag)
+    frame.x9StartDrag, frame.x9StopDrag = StartDrag, StopDrag -- for its sections
 
     if saved.scale then
         frame:SetScale(saved.scale)
@@ -643,6 +664,37 @@ function Widgets.CreatePanel(name, parent, help)
     end
 
     return panel
+end
+
+-- Keeps the panel's top edge in place when its height changes. Call it once,
+-- after the panel has its first size.
+function Widgets.GrowDown(panel, name)
+    panel.x9GrowsDown = true
+    AnchorByTop(panel, Widgets.GetSaved(name))
+end
+
+-- The room above a section, with the line that divides it from what is above.
+Widgets.SECTION_GAP = 2 * SPACE.xs + SIZES.borderWidth
+
+-- A part of a panel with its own tooltip (help, as for CreatePanel). Dragging
+-- it drags the panel. It starts hidden; the panel's owner places it and the
+-- section's owner sets its height.
+function Widgets.CreateSection(panel, width, help)
+    local section = CreateFrame("Frame", nil, panel)
+    section:Hide()
+    section:SetSize(width, SIZES.lineHeight)
+    section.help = help
+    local rule = AddPaintedTexture(section, "ARTWORK", "panelBorder")
+    rule:SetHeight(SIZES.borderWidth)
+    rule:SetPoint("BOTTOMLEFT", section, "TOPLEFT", 0, SPACE.xs)
+    rule:SetPoint("BOTTOMRIGHT", section, "TOPRIGHT", 0, SPACE.xs)
+    section:EnableMouse(true)
+    section:RegisterForDrag("LeftButton")
+    section:SetScript("OnDragStart", panel.x9StartDrag)
+    section:SetScript("OnDragStop", panel.x9StopDrag)
+    AddScript(section, "OnEnter", ShowPanelTooltip)
+    AddScript(section, "OnLeave", HidePanelTooltip)
+    return section
 end
 
 --------------------------------------------------------------------------------

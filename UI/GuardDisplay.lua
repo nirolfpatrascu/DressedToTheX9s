@@ -1,6 +1,9 @@
--- The small guard display: level, XP and headroom, always visible, and the
--- newest alarm under them. Hidden while compact mode is on: the strip
--- (UI\CompactStrip.lua) shows the same texts through ns.GuardDisplay.
+-- The addon's one box. At the top the guard display: level, XP and headroom,
+-- always visible, and the newest alarm under them. Below it two sections,
+-- each switched by its toggle in the title line (Core\Box.lua): the next step
+-- (UI\Tracker.lua) and where to go (UI\Marks.lua). The box is as high as what
+-- it shows; its top edge stays in place. Hidden while compact mode is on: the
+-- strip (UI\CompactStrip.lua) shows the guard's texts through ns.GuardDisplay.
 
 local addonName, ns = ...
 local L = ns.L
@@ -143,7 +146,23 @@ ns.GuardDisplay.GetGhostView = GetGhostView
 ns.GuardDisplay.ApplyBorder = ApplyBorder
 ns.GuardDisplay.AddMarkLines = AddMarkLines
 
--- Fits the height to the legend and alarm lines. Waits until the fight is over.
+-- Puts the shown sections under the guard's lines, which end at height, and
+-- returns the box's height with them.
+local function PlaceSections(height)
+    for _, key in ipairs(ns.Box.KEYS) do
+        local section = panel.Sections[key]
+        if section and section:IsShown() then
+            local top = height - PADDING + Widgets.SECTION_GAP
+            section:ClearAllPoints()
+            section:SetPoint("TOPLEFT", panel, "TOPLEFT", PADDING, -top)
+            height = top + section:GetHeight() + PADDING
+        end
+    end
+    return height
+end
+
+-- Fits the height to the legend and alarm lines and the sections. Waits until
+-- the fight is over.
 local function Resize(alarmText, legendText)
     if InCombatLockdown() then
         return
@@ -163,7 +182,14 @@ local function Resize(alarmText, legendText)
         end
         height = height + GAP + alarmHeight
     end
-    panel:SetSize(WIDTH, height)
+    panel:SetSize(WIDTH, PlaceSections(height))
+end
+
+-- A section was shown, hidden or changed its height.
+function ns.GuardDisplay.Refit()
+    if panel then
+        Resize(panel.Alarm:GetText() or "", panel.Legend:GetText() or "")
+    end
 end
 
 -- Text and bar only, so this is fine in combat.
@@ -220,29 +246,125 @@ local function AddTooltipLines(_, addLine)
     end
 end
 
+--------------------------------------------------------------------------------
+-- The sections and their toggles
+--------------------------------------------------------------------------------
+
+local function ShowToggleTooltip(button)
+    if not (GameTooltip and GameTooltip.SetOwner and GameTooltip.SetText and GameTooltip.AddLine) then
+        return
+    end
+    local color = Style.COLORS.body
+    local on = ns.Box.IsOn(button.x9Key)
+    GameTooltip:SetOwner(button, "ANCHOR_BOTTOMRIGHT")
+    GameTooltip:SetText(L.BOX_SECTIONS[button.x9Key])
+    GameTooltip:AddLine(on and L.BOX_TOGGLE_ON or L.BOX_TOGGLE_OFF, color.r, color.g, color.b, true)
+    GameTooltip:AddLine(L.BOX_TIPS[button.x9Key], color.r, color.g, color.b, true)
+    GameTooltip:Show()
+end
+
+-- Filled square and bright word: on. Hollow square and quiet word: off. Colour
+-- only, so it may change in a fight.
+local function ShowToggleState(button)
+    local on = ns.Box.IsOn(button.x9Key)
+    Widgets.PaintTexture(button.Hole, "black", on and 0 or nil)
+    Widgets.PaintText(button.Word, on and "body" or "quiet")
+    if GameTooltip and GameTooltip.IsOwned and GameTooltip:IsOwned(button) then
+        ShowToggleTooltip(button)
+    end
+end
+
+local function CreateToggle(display, key)
+    local button = CreateFrame("Button", nil, display)
+    local mark = Style.SIZES.boxToggleMark
+    button.x9Key = key
+    button.Fill = button:CreateTexture(nil, "ARTWORK", nil, 1)
+    button.Fill:SetSize(mark, mark)
+    button.Fill:SetPoint("LEFT", button, "LEFT", 0, 0)
+    Widgets.PaintTexture(button.Fill, "accent")
+    button.Hole = button:CreateTexture(nil, "ARTWORK", nil, 2)
+    local hole = mark - 2 * Style.SIZES.borderWidth
+    button.Hole:SetSize(hole, hole)
+    button.Hole:SetPoint("CENTER", button.Fill, "CENTER", 0, 0)
+    button.Word = button:CreateFontString(nil, "OVERLAY", Style.FONTS.small)
+    button.Word:SetPoint("LEFT", button.Fill, "RIGHT", Style.SPACE.xxs, 0)
+    button.Word:SetText(L.BOX_SECTIONS[key])
+    button:SetSize(mark + Style.SPACE.xxs + math.ceil(Widgets.MeasureText(button.Word)), Widgets.PANEL_TITLE_HEIGHT)
+    button:EnableMouse(true)
+    button:SetScript("OnClick", function()
+        if InCombatLockdown() then
+            print(L.UI_IN_COMBAT)
+        end
+        ns.Box.Toggle(key)
+    end)
+    button:SetScript("OnEnter", ShowToggleTooltip)
+    button:SetScript("OnLeave", function()
+        if GameTooltip then
+            GameTooltip:Hide()
+        end
+    end)
+    ShowToggleState(button)
+    return button
+end
+
+-- Each section is built by its own file. One that fails is reported and left
+-- out: the guard's lines never depend on it.
+local function BuildSections()
+    local width = WIDTH - 2 * PADDING
+    for key, owner in pairs({ nextStep = ns.Tracker, whereToGo = ns.Marks }) do
+        local built, result = pcall(owner.CreateSection, panel, width)
+        if built then
+            panel.Sections[key] = result
+        else
+            ns.ReportError(result)
+        end
+    end
+end
+
+local function RefreshSections()
+    for _, owner in pairs({ nextStep = ns.Tracker, whereToGo = ns.Marks }) do
+        local succeeded, message = pcall(owner.Refresh)
+        if not succeeded then
+            ns.ReportError(message)
+        end
+    end
+end
+
 local function CreateDisplay()
     local display = Widgets.CreatePanel("guard", nil, { title = L.GUARD_PANEL_TITLE, lines = L.GUARD_HELP })
     display:SetSize(WIDTH, PADDING + TITLE_SPACE + BAR_HEIGHT + GAP + LINE_HEIGHT + PADDING)
     display:SetDefaultPoint("TOP", UIParent, "TOP", 0, Style.SIZES.guardDefaultY)
+    Widgets.GrowDown(display, "guard")
     display.AddTooltipLines = AddTooltipLines
+    display.Sections = {}
 
     display.Bar = Widgets.CreateBar(display)
     display.Bar:SetSize(WIDTH - 2 * PADDING, BAR_HEIGHT)
     display.Bar:SetPoint("TOP", display, "TOP", 0, -PADDING - TITLE_SPACE)
 
-    -- The title line, from the right: the switch for all step marks, then
-    -- "rested", centred on the line so it never runs into the line under the
-    -- bar ("... to level 19"); the title ends before them.
+    -- The title line, from the right: the settings button, the toggles of the
+    -- sections, the switch for the step pins, then "rested", centred on the
+    -- line so it never runs into the line under the bar ("... to level 19");
+    -- the title ends before them.
     local titleMiddle = -PADDING - Widgets.PANEL_TITLE_HEIGHT / 2
-    local rightmost = display
-    local rightPoint, rightX = "TOPRIGHT", -PADDING
+    local previous = display.SettingsButton
+    display.SettingsButton:ClearAllPoints()
+    display.SettingsButton:SetPoint("RIGHT", display, "TOPRIGHT", -PADDING, titleMiddle)
+    display.Toggles = {}
+    for index = #ns.Box.KEYS, 1, -1 do
+        local key = ns.Box.KEYS[index]
+        local toggle = CreateToggle(display, key)
+        toggle:SetPoint("RIGHT", previous, "LEFT", -GAP, 0)
+        display.Toggles[key] = toggle
+        previous = toggle
+    end
     if ns.Marks then
-        display.MarkSwitch = ns.Marks.CreateSwitch(display)
-        display.MarkSwitch:SetPoint("RIGHT", display, "TOPRIGHT", -PADDING, titleMiddle)
-        rightmost, rightPoint, rightX = display.MarkSwitch, "LEFT", -GAP
+        display.MarkSwitch = ns.Marks.CreateSwitch(display, true)
+        display.MarkSwitch:SetPoint("RIGHT", previous, "LEFT", -Style.SPACE.m, 0)
+        previous = display.MarkSwitch
     end
     display.Rested = display:CreateFontString(nil, "OVERLAY", Style.FONTS.small)
-    display.Rested:SetPoint("RIGHT", rightmost, rightPoint, rightX, rightmost == display and titleMiddle or 0)
+    display.Rested:SetPoint("RIGHT", previous, "LEFT", -GAP, 0)
     display.Rested:SetJustifyH("RIGHT")
     display.Title:SetPoint("RIGHT", display.Rested, "LEFT", -GAP, 0)
 
@@ -274,9 +396,13 @@ local function ApplySettings()
 
     local settings = XPGuard.GetSettings()
     local shown = settings.shown and not Widgets.IsCompact()
-    if shown and panel == nil then
+    local isNew = shown and panel == nil
+    if isNew then
         panel = false -- one try: a failed build is not repeated on every update
         panel = Widgets.IsSupported() and CreateDisplay() or false
+        if panel then
+            BuildSections()
+        end
     end
     if not panel then
         return
@@ -284,12 +410,27 @@ local function ApplySettings()
 
     panel:SetLocked(settings.locked)
     Update()
+    if not isNew and shown == panel:IsShown() then
+        return
+    end
     if shown then
         panel:Show()
     else
         panel:Hide()
     end
+    RefreshSections() -- the arrow follows the character only while it can be seen
 end
+
+ns.Box.OnChange(function()
+    if panel then
+        for _, toggle in pairs(panel.Toggles) do
+            ShowToggleState(toggle)
+        end
+    end
+    if not InCombatLockdown() then
+        RefreshSections()
+    end
+end)
 
 XPGuard.OnEnterWorld(ApplySettings)
 ns.On("PLAYER_REGEN_ENABLED", ApplySettings)

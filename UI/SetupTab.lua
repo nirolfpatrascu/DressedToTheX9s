@@ -1,6 +1,7 @@
 -- Fills the Setup tab: the ten setup questions (row 8 also asks for the role
 -- when the pack offers more than one), then the target level and the reserves, the
--- switches for the step pins on the map and the minimap (ns.Marks keeps them),
+-- switches for the sections of the box (ns.Box) and for the step pins on the
+-- map and the minimap (ns.Marks),
 -- and a "Finish setup" button until setup is finished. Opens
 -- the main window on this tab at login while setup is not finished.
 
@@ -33,6 +34,7 @@ local planRow, packRows = nil, {} -- packRows: rows shown only with a pack
 local planChoice, specChoice, carryChoice, goldChoice, materialsChoice, talentsChoice, variantChoice
 local levellingChoice
 local pinChoices = {} -- kind of mark -> its switch
+local sectionChoices = {} -- section of the box -> its switch
 local helperField, targetField, hardField, reserveField
 local crafterRow, setRow
 local crafterToggles, setToggles = {}, {}
@@ -179,6 +181,15 @@ local function BuildRows()
             function(value)
                 return Guarded(ns.XPGuard.SetTargetReserve(value))
             end)
+    end
+
+    -- The sections of the box, the same switches as in its title line.
+    for _, section in ipairs({ { "nextStep", L.SETUP_NEXT_STEP }, { "whereToGo", L.SETUP_WHERE_TO_GO } }) do
+        local choice = AddChoice(CreateRow(section[2], true), function(value)
+            ns.Box.Set(section[1], value)
+        end)
+        choice:SetOptions(YesNo())
+        sectionChoices[section[1]] = choice
     end
 
     -- The step pins, on by default. The same settings as /x9 marks map|minimap.
@@ -335,6 +346,9 @@ local function FillPackRows(pack)
     talentsChoice:SetValue(profile.extraTalents == true)
     variantChoice:SetValue(profile.everyVariant == true)
     levellingChoice:SetValue(profile.levellingRoute == true)
+    for key, choice in pairs(sectionChoices) do
+        choice:SetValue(ns.Box.IsOn(key))
+    end
     for kind, choice in pairs(pinChoices) do
         choice:SetValue(ns.Marks.IsOn(kind))
     end
@@ -462,6 +476,7 @@ local function FillTab()
         content = page
     end
     BuildRows()
+    ns.Box.OnChange(Refresh)
     ns.Marks.OnSettingsChange(Refresh) -- /x9 marks and the pin switch on the panels
     page:SetScript("OnShow", function()
         isOpen = true

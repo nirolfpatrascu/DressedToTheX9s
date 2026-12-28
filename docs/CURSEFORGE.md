@@ -21,7 +21,7 @@ A twink planner for WoW Forever. Forever has no way to switch experience off, so
 
 A plan is a data pack for one class and bracket: sets, items, quests with their XP, dungeons, route steps and preparation. With a plan you get:
 
-- **A route, step by step.** The tracker shows the next step, marks steps done from what the game shows (quest turned in, item obtained, level reached, profession learned) and lets you skip and restore any step. A ledger simulates the XP of the whole route.
+- **A route, step by step.** The XP guard box shows the next step and an arrow to it, marks steps done from what the game shows (quest turned in, item obtained, level reached, profession learned) and lets you skip and restore any step. A ledger simulates the XP of the whole route.
 - **Gear.** A paper doll with one button per set, the best pick of each slot and every variant.
 - **Preparation.** A ready check for consumables, buffs, enchants and professions before a battleground.
 - **A first-run setup.** It asks what help you have (a carry, gold, materials, crafters) and which sets you want, and the route adapts.
