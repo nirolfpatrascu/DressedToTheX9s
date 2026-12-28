@@ -219,7 +219,8 @@ local pack = {
         { id = 271204, common = true, sets = { "flag" }, tier = "must",
             enchant = { id = 22750, common = true } }, -- Meathook Slicer; tier proposed
         -- Enhancement: the source does not settle two-hander or one-hander and shield. The
-        -- axe comes first because it can be bought; a kill for the dagger at 19 may give XP
+        -- axe comes first because it can be bought; a kill for the dagger at 19 may give XP.
+        -- The order is a proposal, kept by Florin on 28 December 2026
         { id = 1318, slot = "MAINHAND", source = { type = "world" }, status = "reported",
             sets = { "enhancement" }, tier = "want" }, -- Night Reaver, two-hand; tier proposed
         { id = 284386, common = true, sets = { "enhancement" }, tier = "want",

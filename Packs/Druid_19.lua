@@ -12,7 +12,8 @@
 -- Three roles, because healing, casting and the bear play differently (Florin's rule of 28
 -- December 2026); healing comes first, as in the source's draft, and because only the healer
 -- and the flag carrier have a published build for 10 talent points (section 3). Flag carrying
--- is a set of every role. A level 19 druid has Bear Form and Aquatic Form only.
+-- is a set of every role. That healing comes first is a proposal, kept by Florin on 28 December
+-- 2026. A level 19 druid has Bear Form and Aquatic Form only.
 -- PROPOSALS, not facts, to be checked in game:
 --   "tier proposed"   every tier: the research's own proposal (section 4)
 --   "level proposed"  a step whose level is in no research file: briefs\P-missing.md
@@ -82,11 +83,12 @@ local pack = {
         -- Double-Stitched Woolen Shoulders; tier proposed
         { id = 4314, common = true, sets = { "flag" }, tier = "want",
             source = { type = "craft", profession = "Tailoring" } },
-        -- With the two other level 18 quests 700 XP would be left: the source calls it too tight
+        -- With the two other level 18 quests 700 XP would be left: the source calls it too tight.
+        -- Optional, no steps (Florin, 28 December 2026); note-tanned-shoulderpads shows the XP
         -- Tanned Shoulderpads (H). No step; tier proposed
         { id = 270023,
             slot = "SHOULDER", source = { type = "quest", quest = 1098 }, status = "reported",
-            sets = { "bear", "flag", "restoration" }, tier = "want", needs = HORDE },
+            sets = { "bear", "flag", "restoration" }, tier = "optional", needs = HORDE },
         -- Ghostly Mantle (H), the same quest. No step; tier proposed
         { id = 3324, common = true, sets = { "restoration" }, tier = "optional" },
         -- Reinforced Woolen Shoulders; tier proposed
@@ -992,6 +994,11 @@ local pack = {
             needs = { set = "flag" } },
 
         -- The level 18 quests, then the trade whose XP is not known
+        { id = "note-tanned-shoulderpads", type = "note", phase = 18, manual = true,
+            needs = { faction = "Horde", carry = true, set = "bear" },
+            note = "Tanned Shoulderpads are optional and have no steps. Their quest, An Unholy Alliance, is "
+                .. "planned at 2,000 XP (reported). With Arugal Must Die and Blackfathom Villainy that is "
+                .. "18,700 of the 19,400 XP of level 18, so only 700 would be left for the arrival." },
         { id = "silverpine-1014", type = "quest", quest = 1014, phase = 18,
             needs = { faction = "Horde", carry = true },
             note = "Arugal Must Die",
