@@ -92,7 +92,8 @@ local function InitLedger(row, item)
     local left = L.LEDGER_ROW:format(data.charLevel and tostring(data.charLevel) or L.UNKNOWN,
         ns.Route.GetStepText(data.step))
     if data.questLevel then
-        left = left .. L.LEDGER_QUEST_LEVEL:format(data.questLevel)
+        local levelText = data.levelProposed and L.LEDGER_QUEST_LEVEL_PROPOSED or L.LEDGER_QUEST_LEVEL
+        left = left .. levelText:format(data.questLevel)
     end
     row:SetLeft(left)
     row:SetRight(GetLedgerRight(data))

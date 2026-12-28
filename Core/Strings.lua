@@ -476,6 +476,7 @@ ns.L = {
     LEDGER_FILLER = "Level up to %d",
     LEDGER_ROW = "%s: %s",
     LEDGER_QUEST_LEVEL = " [q%d]",
+    LEDGER_QUEST_LEVEL_PROPOSED = " [q%d, proposed]",
     LEDGER_GAIN = "+%d (%d%%)",
     LEDGER_AFTER = " > %d: %d",
     LEDGER_HEADROOM = ", %d left",

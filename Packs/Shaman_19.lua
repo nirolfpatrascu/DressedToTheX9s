@@ -309,37 +309,38 @@ local pack = {
         [97245] = { level = 10, minLevel = 10, xp = { value = 850, status = "reported" } },
         -- Call of Fire, the last quest (Skyborne)
         [97257] = { level = 10, minLevel = 10, xp = { value = 1050, status = "reported" } },
-        -- Call of Earth (section 2.3), which gives the Earth Totem. XP from the same file. No
-        -- file gives a quest level: read as the level they are offered at (4; Skyborne 3).
-        -- The steps stand at 10, six and seven levels above, so the ledger plans 80 percent
-        -- (Skyborne 60). If the real level is higher, they give up to 198 XP more (Skyborne
-        -- 324), at a level where XP is free (check M6: the level in the quest log)
+        -- Call of Earth (section 2.3), which gives the Earth Totem. XP from the same file,
+        -- REPORTED. Quest level: a PROPOSAL. shaman-19-pack-data.md, section 5, gives 4 for one
+        -- quest of each chain, and no file gives it for the others: 4 for all of them. The steps
+        -- stand at 10, where a level 4 quest would give 80 percent. With levelProposed the
+        -- ledger plans the full reported XP instead, so nothing is planned too low if the real
+        -- level is higher (check M7: the level in the quest log)
         -- Call of Earth, quest 1 of 4 (Dwarf)
-        [96243] = { level = 4, minLevel = 4, xp = { value = 180, status = "reported" } },
+        [96243] = { level = 4, levelProposed = true, minLevel = 4, xp = { value = 180, status = "reported" } },
         -- Call of Earth, quest 2 of 4 (Dwarf)
-        [94373] = { level = 4, minLevel = 4, xp = { value = 270, status = "reported" } },
+        [94373] = { level = 4, levelProposed = true, minLevel = 4, xp = { value = 270, status = "reported" } },
         -- Call of Earth, quest 3 of 4 (Dwarf)
-        [94374] = { level = 4, minLevel = 4, xp = { value = 270, status = "reported" } },
+        [94374] = { level = 4, levelProposed = true, minLevel = 4, xp = { value = 270, status = "reported" } },
         -- Call of Earth, the last quest (Dwarf)
-        [94375] = { level = 4, minLevel = 4, xp = { value = 450, status = "reported" } },
+        [94375] = { level = 4, levelProposed = true, minLevel = 4, xp = { value = 450, status = "reported" } },
         -- Call of Earth, quest 1 of 3 (Orc, Troll)
-        [1516] = { level = 4, minLevel = 4, xp = { value = 270, status = "reported" } },
+        [1516] = { level = 4, levelProposed = true, minLevel = 4, xp = { value = 270, status = "reported" } },
         -- Call of Earth, quest 2 of 3 (Orc, Troll)
-        [1517] = { level = 4, minLevel = 4, xp = { value = 270, status = "reported" } },
+        [1517] = { level = 4, levelProposed = true, minLevel = 4, xp = { value = 270, status = "reported" } },
         -- Call of Earth, the last quest (Orc, Troll)
-        [1518] = { level = 4, minLevel = 4, xp = { value = 450, status = "reported" } },
+        [1518] = { level = 4, levelProposed = true, minLevel = 4, xp = { value = 450, status = "reported" } },
         -- Call of Earth, quest 1 of 3 (Tauren)
-        [1519] = { level = 4, minLevel = 4, xp = { value = 270, status = "reported" } },
+        [1519] = { level = 4, levelProposed = true, minLevel = 4, xp = { value = 270, status = "reported" } },
         -- Call of Earth, quest 2 of 3 (Tauren)
-        [1520] = { level = 4, minLevel = 4, xp = { value = 180, status = "reported" } },
+        [1520] = { level = 4, levelProposed = true, minLevel = 4, xp = { value = 180, status = "reported" } },
         -- Call of Earth, the last quest (Tauren)
-        [1521] = { level = 4, minLevel = 4, xp = { value = 450, status = "reported" } },
+        [1521] = { level = 4, levelProposed = true, minLevel = 4, xp = { value = 450, status = "reported" } },
         -- Call of Earth, quest 1 of 3 (Skyborne)
-        [92466] = { level = 3, minLevel = 3, xp = { value = 270, status = "reported" } },
+        [92466] = { level = 4, levelProposed = true, minLevel = 3, xp = { value = 270, status = "reported" } },
         -- Call of Earth, quest 2 of 3 (Skyborne)
-        [92467] = { level = 3, minLevel = 3, xp = { value = 180, status = "reported" } },
+        [92467] = { level = 4, levelProposed = true, minLevel = 3, xp = { value = 180, status = "reported" } },
         -- Call of Earth, the last quest (Skyborne)
-        [92468] = { level = 3, minLevel = 3, xp = { value = 360, status = "reported" } },
+        [92468] = { level = 4, levelProposed = true, minLevel = 3, xp = { value = 360, status = "reported" } },
         -- Gerenzo Wrenchwhistle and the chain before it: no file has an XP
         [1483] = { minLevel = 16, xp = { status = "unknown" } }, -- chain, quest 1 of 5
         [1093] = { minLevel = 16, xp = { status = "unknown" } }, -- chain, quest 2 of 5

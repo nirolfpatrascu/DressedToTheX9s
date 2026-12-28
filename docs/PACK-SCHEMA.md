@@ -164,6 +164,7 @@ A list. Each item:
 | Field | Type | Notes |
 |---|---|---|
 | `level` | number | The quest's level, for the XP falloff |
+| `levelProposed` | true/false | Addition of 28 December 2026. `level` is a proposal. The ledger then plans the full XP at every character level, without the reduction for a low-level quest, and marks the row "proposed" |
 | `minLevel` | number | The level needed to take it. A step waits for it |
 | `dungeon` | text | A key of `dungeons`, shown as where the step happens |
 | `xp` | XP field | The full XP at or below the quest's level |

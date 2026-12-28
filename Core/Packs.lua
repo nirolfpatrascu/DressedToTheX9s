@@ -326,6 +326,8 @@ local function Validate(pack)
             if IsType(path, questID, "number") and IsType(path, quest, "table") then
                 quests[questID] = true
                 Optional(Path(path, "level"), quest.level, "number")
+                -- Addition of 28 December 2026 (third): the level is a proposal, no reduction from it.
+                Optional(Path(path, "levelProposed"), quest.levelProposed, "boolean")
                 Optional(Path(path, "minLevel"), quest.minLevel, "number")
                 Optional(Path(path, "dungeon"), quest.dungeon, "string")
                 XPField(Path(path, "xp"), quest.xp)

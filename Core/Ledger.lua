@@ -41,8 +41,9 @@ local function GetLogRewardXP(questID)
 end
 
 -- Whether a step carries XP. Then also its planned base XP (nil when
--- unknown), the status of that value, the quest level, and whether it is a
--- quest turn-in (which the falloff applies to).
+-- unknown), the status of that value, the quest level, whether it is a quest
+-- turn-in (which the falloff applies to), and whether that quest level is
+-- only a proposal.
 local function GetStepXP(step, pack)
     if step.type == "quest" then
         if (step.action or "turnin") ~= "turnin" then
@@ -50,7 +51,8 @@ local function GetStepXP(step, pack)
         end
         local quest = pack.quests and pack.quests[step.quest] or EMPTY
         local base = ns.Packs.PlannedXP(quest.xp)
-        return true, base, quest.xp and quest.xp.status or "unknown", quest.level, true
+        return true, base, quest.xp and quest.xp.status or "unknown", quest.level, true,
+            quest.levelProposed == true
     elseif step.xp then
         local base = ns.Packs.PlannedXP(step.xp)
         return true, base, step.xp.status or "unknown", nil, false
@@ -58,12 +60,17 @@ local function GetStepXP(step, pack)
     return false
 end
 
--- The percent a step's XP is planned at for a character level, or nil.
-local function GetPercent(isQuest, charLevel, questLevel)
+-- The percent a step's XP is planned at for a character level, or nil. A
+-- proposed quest level never reduces it: were the real level higher, the
+-- quest would give more than planned.
+local function GetPercent(isQuest, charLevel, questLevel, proposed)
     if not isQuest then
         return 100
     end
     if charLevel and questLevel then
+        if proposed then
+            return 100
+        end
         return Ledger.GetFalloffPercent(charLevel, questLevel)
     end
     return nil
@@ -79,7 +86,7 @@ function Ledger.GetXPNow(step)
     if not (pack and step) then
         return nil
     end
-    local bearing, base, status, questLevel, isQuest = GetStepXP(step, pack)
+    local bearing, base, status, questLevel, isQuest, proposed = GetStepXP(step, pack)
     if not bearing then
         return nil
     end
@@ -87,7 +94,7 @@ function Ledger.GetXPNow(step)
     if base == nil or ns.IsSecret(base) or ns.IsSecret(level) or type(level) ~= "number" then
         return nil, status
     end
-    local percent = GetPercent(isQuest, level, questLevel)
+    local percent = GetPercent(isQuest, level, questLevel, proposed)
     if not percent then
         return nil, status
     end
@@ -100,7 +107,7 @@ end
 
 -- One row per XP-bearing step that is not done and not skipped, in route
 -- order, with filler rows where the route waits for a level:
---   step, charLevel, questLevel, baseXP, percent, xpGained, levelAfter,
+--   step, charLevel, questLevel, levelProposed, baseXP, percent, xpGained, levelAfter,
 --   xpInBarAfter, headroomAfter (at the target level only), status,
 --   logXP (from the quest log, when the quest is in it), pastTarget, unknown
 -- A filler row has filler = true, charLevel, levelAfter, xpInBarAfter = 0,
@@ -154,9 +161,9 @@ function Ledger.Build(whatIf)
     end
 
     for _, step in ipairs(ns.Route.GetSteps()) do
-        local bearing, base, status, questLevel, isQuest = false
+        local bearing, base, status, questLevel, isQuest, proposed = false
         if not IsClosedFor(step, whatIf) then
-            bearing, base, status, questLevel, isQuest = GetStepXP(step, pack)
+            bearing, base, status, questLevel, isQuest, proposed = GetStepXP(step, pack)
         end
         if bearing then
             local minLevel = ns.Route.GetMinLevel(step)
@@ -180,12 +187,13 @@ function Ledger.Build(whatIf)
                 known = xpMax ~= nil and xpMax > 0
             end
 
-            local row = { step = step, questLevel = questLevel, baseXP = base, status = status, isQuest = isQuest }
+            local row = { step = step, questLevel = questLevel, levelProposed = proposed, baseXP = base,
+                status = status, isQuest = isQuest }
             if isQuest then
                 row.logXP = GetLogRewardXP(step.quest)
             end
             row.charLevel = known and level or nil
-            row.percent = GetPercent(isQuest, row.charLevel, questLevel)
+            row.percent = GetPercent(isQuest, row.charLevel, questLevel, proposed)
             if base and row.percent then
                 row.xpGained = math.floor(base * row.percent / 100)
             end
@@ -279,8 +287,8 @@ function Ledger.GetDingOptions()
     for _, step in ipairs(ns.Route.GetPlannedSteps()) do
         if not ns.Route.IsClosed(step) and not step.atTarget
             and ns.Route.GetMinLevel(step, true) <= guard.level then
-            local bearing, base, status, questLevel, isQuest = GetStepXP(step, pack)
-            local percent = GetPercent(isQuest, guard.level, questLevel)
+            local bearing, base, status, questLevel, isQuest, proposed = GetStepXP(step, pack)
+            local percent = GetPercent(isQuest, guard.level, questLevel, proposed)
             if bearing and base and percent then
                 local gained = math.floor(base * percent / 100)
                 if guard.xp + gained >= guard.xpMax then
