@@ -38,7 +38,7 @@
 - The common pack gained dungeon entry levels, the Silverwing Sentinels items, the gear quests with their chains, and the gear, enchants and consumables several classes share.
 - Hunter 19 (Horde): the pins come from the full location file (345 rows): most Barrens quests now have a giver, an objective and a turn-in.
 - Gear tab: an optional item whose quest is not planned and can only be handed in at the target level says that its XP cost is unknown.
-- Paladin 19 (Horde and Alliance): a pack from research for Human, Dwarf and Undead, the first with roles (Damage or Healer, with flag carrying as a set in both). The healer's gear, enchants and consumables, the Seal of Wrynn chain and The Stockade are in the common pack. Not checked in game.
+- Paladin 19 (Horde and Alliance): a pack from research for Human, Dwarf and Undead, the first with roles (Damage or Healer, with flag carrying as a set in both). The healer's gear, enchants and consumables, the Seal of Wrynn chain and The Stockade are in the common pack. The Alliance healer has no recommended main hand yet, and dropping Blacksmithing carries a warning. Not checked in game.
 
 ## 0.1.0
 

@@ -31,9 +31,8 @@ local pack = {
     class = "PALADIN",
     faction = { "Horde", "Alliance" },
     targetLevel = 19,
-    -- A proposal, set by hand as for the warrior: the first quests before Hammerbone have
-    -- minimum level 10. Computed, it would be 12 (the first crafted belt), and those
-    -- quests would be left out of the route.
+    -- Set by hand (Florin, 28 December 2026: 10 for every class). Computed, it would be 12,
+    -- the first crafted belt, and the first quests before Hammerbone would drop out.
     strictFrom = 10,
     specs = {},
     dataBuild = 71619,
@@ -206,8 +205,13 @@ local pack = {
             enchant = { id = 20034, common = true } }, -- Hammerbone (H), two-hand; tier proposed
         { id = 3822, common = true, sets = { "damage" }, tier = "optional",
             enchant = { id = 20034, common = true } }, -- Runic Darkblade (H), two-hand; tier proposed
-        { id = 272996, common = true, sets = { "healer" }, tier = "must",
-            enchant = { id = 22750, common = true } }, -- Trogg Scepter; tier proposed
+        { id = 272996, common = true, sets = { "healer" }, tier = "must", needs = HORDE,
+            enchant = { id = 22750, common = true } }, -- Trogg Scepter (H); tier proposed
+        -- Trogg Scepter (A): optional and in no set, so the Gear tab lists it but no set has it as
+        -- its pick (Florin, 28 December 2026). It drops inside Orgrimmar. The Alliance healer's
+        -- main hand needs research: briefs\P-missing.md, part 3.
+        { id = 272996, common = true, tier = "optional", needs = ALLIANCE,
+            enchant = { id = 22750, common = true } },
         -- Decapitating Sword of Stamina; tier proposed
         { id = 3740, slot = "MAINHAND", source = { type = "world" }, status = "reported",
             sets = { "flag" }, tier = "want", enchant = { id = 23800, common = true } },
@@ -339,7 +343,8 @@ local pack = {
             } },
 
         -- Professions (section 8): Blacksmithing first, for the bind on pickup pieces, then
-        -- Engineering in its place. Fishing for the contest's hat and boots.
+        -- Engineering in its place. Fishing for the contest's hat and boots. The plan is a proposal
+        -- (kept by Florin, 28 December 2026): whether the pieces stay wearable is not known.
         -- level proposed:
         { id = "prof-learn-blacksmithing-mining", type = "train", phase = 10,
             doneWhen = { learned = { "Blacksmithing", "Mining" } },
@@ -404,8 +409,9 @@ local pack = {
         -- level proposed:
         { id = "prof-drop-blacksmithing", type = "note", phase = 17, doneWhen = { dropped = "Blacksmithing" },
             after = { "prof-check-crafted" },
-            note = "Unlearn Blacksmithing. This cannot be undone: every Blacksmithing recipe is "
-                .. "lost." },
+            note = "WARNING: do not unlearn Blacksmithing until test 214 (briefs, RUN-test-list) shows "
+                .. "that the crafted pieces stay wearable without it. A proposal, not checked. Unlearning "
+                .. "cannot be undone: every Blacksmithing recipe is lost." },
         -- level proposed:
         { id = "prof-learn-engineering", type = "train", phase = 17, doneWhen = { learned = { "Engineering" } },
             after = { "prof-drop-blacksmithing" },
@@ -709,7 +715,11 @@ local pack = {
         -- Gear below 18, by required level (section 4). Ragefire Chasm is inside Orgrimmar:
         -- whether the Alliance can reach it is not known (U12)
         { id = "dungeon-trogg-scepter", type = "dungeon", item = 272996, phase = 13, dungeon = "RFC",
-            needs = { carry = true, set = "healer" } },
+            needs = { faction = "Horde", carry = true, set = "healer" } },
+        { id = "dungeon-trogg-scepter-alliance", type = "dungeon", item = 272996, phase = 13, dungeon = "RFC",
+            needs = { faction = "Alliance", carry = true, set = "healer" },
+            note = "Optional: Trogg Scepter drops in Ragefire Chasm, which is inside Orgrimmar. Whether an "
+                .. "Alliance character can get there is not known. Skip this step if you cannot." },
         { id = "dungeon-direhammer-leggings", type = "dungeon", item = 270260, phase = 13, dungeon = "Hall of Thanes",
             needs = { carry = true, set = "flag" } },
         { id = "dungeon-atrophic-girdle", type = "dungeon", item = 271201, phase = 15, dungeon = "Ruins of Lordaeron",
