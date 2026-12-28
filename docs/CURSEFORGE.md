@@ -47,6 +47,16 @@ Forever is new and changes often. Every XP value and fact in a plan carries a la
 
 `/x9` opens the main window. `/x9 target <level>` sets the target level. The README lists the rest.
 
+### Feedback
+
+1. **The web form** (no account needed): FORM_ADDRESS
+2. **GitHub Issues**: ISSUES_ADDRESS
+3. **The comments on this page**: for everything else, such as questions and ideas.
+
+For a bug, type `/x9 bug` in the game, write what went wrong, press "Create report" and copy the text. For XP values, type `/x9 export` and copy the text. The addon sends nothing by itself.
+
+A value in a pack changes only when two players report the same number.
+
 ### Privacy
 
 Nothing is sent anywhere. The bug report is a text you copy yourself, without names, realm, guild, account or chat. The Quartermaster keeps your characters' names in your own saved variables.

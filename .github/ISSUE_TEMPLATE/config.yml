@@ -1,0 +1,6 @@
+blank_issues_enabled: false
+contact_links:
+  # Replace the whole url with the address of the web form (see UI/Feedback.lua).
+  - name: Web form (no GitHub account needed)
+    url: https://example.com/FORM_ADDRESS
+    about: Send a bug report or measured values without an account.

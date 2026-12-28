@@ -30,9 +30,10 @@ Prepared on 28 December 2026. Nothing here has been run: no repository, tag, upl
 3. Put the ID in `DressedToTheX9s.toc` (`## X-Curse-Project-ID:`) and commit.
 4. Create the GitHub repository and push `master` (or rename it to `main` first).
 5. In the repository's settings, add the secret `CF_API_KEY` (a CurseForge API token), and allow workflows to read and write.
-6. Move the "Unreleased" lines of `CHANGELOG.md` under a heading for the version.
-7. Tag and push: `git tag -a v0.1.0 -m "0.1.0"`, then `git push origin v0.1.0`.
-8. Watch the workflow run. Check the zip: one folder `DressedToTheX9s`, no `briefs`, `docs`, `tools`, `Dev_Test.lua` or `Template.lua`, and a version in the TOC in place of `@project-version@`.
-9. On CurseForge, check that the file is listed under the Forever game version. If it is not, set it by hand on the file and write down what the packager needed.
+6. Type the two feedback addresses: in `UI/Feedback.lua` (`FORM_URL`, `ISSUES_URL`), and in place of `FORM_ADDRESS` and `ISSUES_ADDRESS` in `README.md` and `docs/CURSEFORGE.md` (then update the description on CurseForge). In `.github/ISSUE_TEMPLATE/config.yml` replace the whole `url` with the form's address. Commit and push.
+7. Move the "Unreleased" lines of `CHANGELOG.md` under a heading for the version.
+8. Tag and push: `git tag -a v0.1.0 -m "0.1.0"`, then `git push origin v0.1.0`.
+9. Watch the workflow run. Check the zip: one folder `DressedToTheX9s`, no `briefs`, `docs`, `tools`, `Dev_Test.lua` or `Template.lua`, and a version in the TOC in place of `@project-version@`.
+10. On CurseForge, check that the file is listed under the Forever game version. If it is not, set it by hand on the file and write down what the packager needed.
 
 How a tag name decides the release type (alpha, beta, release) is UNKNOWN: it is not on the pages read. Use plain version tags until it is checked.

@@ -78,7 +78,7 @@ local function GetWindow()
     if window then
         return window
     end
-    window = Widgets.CreateWindow(WINDOW_NAME, SAVED_NAME, L.EXPORT_TITLE, 560, 420)
+    window = Widgets.CreateWindow(WINDOW_NAME, SAVED_NAME, L.EXPORT_TITLE, 560, 420 + ns.Feedback.GetHeight())
     local content = window.Content
 
     local hint = content:CreateFontString(nil, "OVERLAY", Style.FONTS.small)
@@ -88,7 +88,8 @@ local function GetWindow()
     local scroll
     scroll, box = CreateCopyBox(content)
     scroll:SetPoint("TOPLEFT", content, "TOPLEFT", 2, -20)
-    scroll:SetPoint("BOTTOMRIGHT", content, "BOTTOMRIGHT", -2, 2)
+    scroll:SetPoint("BOTTOMRIGHT", content, "BOTTOMRIGHT", -2, 2 + ns.Feedback.GetHeight())
+    ns.Feedback.AddLines(content)
     return window
 end
 

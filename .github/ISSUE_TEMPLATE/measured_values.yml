@@ -1,0 +1,24 @@
+name: Measured values
+description: XP values your game showed, from /x9 export.
+title: "Values: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. A value in a pack changes only when two players report the same number.
+        Please leave out names: no character, realm, guild or account.
+  - type: textarea
+    id: export
+    attributes:
+      label: Text from /x9 export
+      description: In the game, type /x9 export, click the text, press Ctrl+C and paste all of it here.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything we should know?
+      description: For example a value that differs from the plan, or an XP bonus that was active.
+    validations:
+      required: false

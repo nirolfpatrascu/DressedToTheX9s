@@ -62,6 +62,16 @@ The same settings are on the addon's page under Options, AddOns.
 
 The pack schema is in `docs/PACK-SCHEMA.md`. A pack is one Lua file under `Packs\` that calls `ns.RegisterPack`. A faulty pack is refused at load with one chat line per fault, and the guard keeps working. The Hunter 19 (Horde) pack and the Warrior 19, Paladin 19, Rogue 19, Priest 19, Shaman 19, Mage 19, Warlock 19, Druid 19, Hunter 19 (Alliance) and Hunter 19 (Tauren and Troll) packs (Horde and Alliance) are research data that has not been checked in game yet: run `/x9 packcheck` before trusting it.
 
+## Feedback
+
+1. **The web form** (no account needed): FORM_ADDRESS
+2. **GitHub Issues**: ISSUES_ADDRESS
+3. **The comments on CurseForge**: for everything else, such as questions and ideas.
+
+For a bug, type `/x9 bug` in the game, write what went wrong, press "Create report" and copy the text. For XP values, type `/x9 export` and copy the text. The addon sends nothing by itself.
+
+A value in a pack changes only when two players report the same number.
+
 ## Licence
 
 MIT, see `LICENSE`.

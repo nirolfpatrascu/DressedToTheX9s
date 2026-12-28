@@ -42,6 +42,7 @@ UI\TurnInWarning.lua
 UI\Tracker.lua
 UI\CompactStrip.lua
 UI\LogTab.lua
+UI\Feedback.lua
 UI\ExportWindow.lua
 UI\SetupTab.lua
 UI\RouteTab.lua

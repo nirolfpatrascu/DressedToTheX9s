@@ -19,10 +19,6 @@ local SIZES, SPACE, COLORS, ALPHA = Style.SIZES, Style.SPACE, Style.COLORS, Styl
 local BugReport = {}
 ns.BugReport = BugReport
 
--- The web address where reports go. Empty until there is one: then the
--- report says to paste it where the addon was downloaded.
-BugReport.URL = ""
-
 local MAX_REPORTS = 10
 local WINDOW_NAME = "DressedToTheX9sBugReport"
 local SAVED_NAME = "bugReport"
@@ -143,10 +139,11 @@ function BugReport.Build(words)
     return table.concat(lines, "\n")
 end
 
--- The sentence on where to paste a report.
+-- The sentence on where to paste a report. The addresses are in
+-- UI\Feedback.lua; without one it names the place of the download.
 function BugReport.GetPasteSentence()
-    if BugReport.URL ~= "" then
-        return L.BUG_PASTE_AT:format(BugReport.URL)
+    if #ns.Feedback.GetAddresses() > 0 then
+        return L.BUG_PASTE_BELOW
     end
     return L.BUG_PASTE_DOWNLOAD
 end
@@ -437,7 +434,7 @@ local function GetWindow()
         return window
     end
     window = Widgets.CreateWindow(WINDOW_NAME, SAVED_NAME, L.BUG_TITLE, SIZES.bugWindowWidth,
-        SIZES.bugWindowHeight)
+        SIZES.bugWindowHeight + ns.Feedback.GetHeight())
     local content = window.Content
     local width = SIZES.bugWindowWidth - 2 * SIZES.windowContentLeft
 
@@ -455,7 +452,7 @@ local function GetWindow()
     for _, key in ipairs({ "new", "saved" }) do
         local page = CreateFrame("Frame", nil, content)
         page:SetPoint("TOPLEFT", content, "TOPLEFT", SPACE.xs, top)
-        page:SetPoint("BOTTOMRIGHT", content, "BOTTOMRIGHT", -SPACE.xs, SPACE.xs)
+        page:SetPoint("BOTTOMRIGHT", content, "BOTTOMRIGHT", -SPACE.xs, SPACE.xs + ns.Feedback.GetHeight())
         pages[key] = page
         modeButtons[key]:SetScript("OnClick", function()
             Widgets.AfterCombat("bugReportPage", function()
@@ -466,6 +463,7 @@ local function GetWindow()
     local pageWidth = width - 2 * SPACE.xs
     BuildNewPage(pages.new, pageWidth)
     BuildSavedPage(pages.saved, pageWidth)
+    ns.Feedback.AddLines(content)
 
     Widgets.AddScript(window, "OnShow", function()
         RefreshInfo()
