@@ -188,6 +188,11 @@ local GLOBALS = {
     { name = "WorldMapFrame.GetCanvas" },
     { name = "WorldMapFrame.GetMapID" },
 
+    -- The marker key (UI\MarkKey.lua)
+    { name = "UnitGUID" }, -- MEASURED, build 71619: the NPC ID is its sixth part
+    { name = "GetRaidTargetIndex" },
+    { name = "C_QuestLog.GetQuestObjectives" }, -- UNVERIFIED NEW
+
     -- Bug report (/x9 bug): UNVERIFIED NEW
     { name = "GetLocale", sample = true },
     { name = "GetRealmName" },
@@ -246,6 +251,7 @@ local TEMPLATES = {
     { type = "Frame", name = "WowScrollBoxList", parts = { "SetDataProvider" } },
     { type = "Frame", name = "BackdropTemplate", parts = { "SetBackdrop" } },
     { type = "EventFrame", name = "MinimalScrollBar" },
+    { type = "Button", name = "SecureActionButtonTemplate", parts = { "SetAttribute", "RegisterForClicks" } },
 
     -- UNVERIFIED UI03: candidates, not confirmed in Forever (sliders)
     { type = "Slider", name = "OptionsSliderTemplate", parts = SLIDER_PARTS },

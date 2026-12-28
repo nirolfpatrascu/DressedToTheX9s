@@ -1894,19 +1894,19 @@ local LOCATIONS = {
     },
     ["troll-5441"] = {
         { point = "giver", zone = "Durotar", x = 44.6, y = 68.7, status = "reported",
-            place = "Valley of Trials", npc = "Foreman Thazz'ril", },
+            place = "Valley of Trials", npc = "Foreman Thazz'ril", npcID = 11378, },
         { point = "objective", zone = "Durotar", x = 43.9, y = 57.8, status = "reported",
             place = "Valley of Trials", npc = "Lazy Peon", },
         { point = "turnin", zone = "Durotar", x = 44.6, y = 68.7, status = "reported",
-            place = "Valley of Trials", npc = "Foreman Thazz'ril", },
+            place = "Valley of Trials", npc = "Foreman Thazz'ril", npcID = 11378, },
     },
     ["troll-6394"] = {
         { point = "giver", zone = "Durotar", x = 44.6, y = 68.7, status = "reported",
-            place = "Valley of Trials", npc = "Foreman Thazz'ril", },
+            place = "Valley of Trials", npc = "Foreman Thazz'ril", npcID = 11378, },
         { point = "objective", zone = "Durotar", x = 43.7, y = 53.8, status = "reported",
             place = "Burning Blade Coven cave", npc = "Thazz'ril's Pick", },
         { point = "turnin", zone = "Durotar", x = 44.6, y = 68.7, status = "reported",
-            place = "Valley of Trials", npc = "Foreman Thazz'ril", },
+            place = "Valley of Trials", npc = "Foreman Thazz'ril", npcID = 11378, },
     },
     ["troll-794"] = {
         { point = "giver", zone = "Durotar", x = 42.9, y = 69.2, status = "reported",

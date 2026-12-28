@@ -62,6 +62,7 @@ UI\PhaseWarning.lua
 UI\TargetPrompt.lua
 UI\TwinkCard.lua
 UI\Marks.lua
+UI\MarkKey.lua
 UI\BugReport.lua
 UI\Settings.lua
 Packs\Common.lua

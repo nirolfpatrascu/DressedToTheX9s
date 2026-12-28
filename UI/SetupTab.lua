@@ -34,6 +34,7 @@ local planRow, packRows = nil, {} -- packRows: rows shown only with a pack
 local planChoice, specChoice, carryChoice, goldChoice, materialsChoice, talentsChoice, variantChoice
 local levellingChoice
 local pinChoices = {} -- kind of mark -> its switch
+local markKeyChoice -- the marker key
 local sectionChoices = {} -- section of the box -> its switch
 local helperField, targetField, hardField, reserveField
 local crafterRow, setRow
@@ -201,6 +202,10 @@ local function BuildRows()
         pinChoices[pin[1]] = choice
     end
 
+    -- The marker key, on by default. The same setting as /x9 marks targets.
+    markKeyChoice = AddChoice(CreateRow(L.SETUP_MARK_TARGETS, true), ns.MarkKey.Set)
+    markKeyChoice:SetOptions(YesNo())
+
     finishButton = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
     finishButton:SetSize(SIZES.holdButtonWidth, SIZES.buttonHeight)
     finishButton:SetText(L.SETUP_FINISH)
@@ -349,6 +354,7 @@ local function FillPackRows(pack)
     for key, choice in pairs(sectionChoices) do
         choice:SetValue(ns.Box.IsOn(key))
     end
+    markKeyChoice:SetValue(ns.MarkKey.IsOn())
     for kind, choice in pairs(pinChoices) do
         choice:SetValue(ns.Marks.IsOn(kind))
     end
@@ -477,6 +483,7 @@ local function FillTab()
     end
     BuildRows()
     ns.Box.OnChange(Refresh)
+    ns.MarkKey.OnChange(Refresh)
     ns.Marks.OnSettingsChange(Refresh) -- /x9 marks and the pin switch on the panels
     page:SetScript("OnShow", function()
         isOpen = true

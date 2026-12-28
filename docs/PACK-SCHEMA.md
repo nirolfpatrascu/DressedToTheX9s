@@ -349,7 +349,8 @@ Added on 24 December 2026. Optional. A list of points: where the step sends the 
 | `zone` | text, required | The zone, as the game names its map. The addon finds the map by this name at runtime; when it cannot, it shows the name and no pin |
 | `x`, `y` | number, 0 to 100 | The position on the zone's map, as the game's coordinates read. Both or neither: without them the point has a zone and no pin |
 | `place` | text | The subzone or a landmark, shown as written |
-| `npc` | text | The person or object there, shown as written |
+| `npc` | text | The person, mob or object there, shown as written. The marker key matches a target by this name, so for one person or mob write it exactly as the game does |
+| `npcID` | number | Addition of 29 December 2026. That NPC's ID, as in the unit's GUID. When it is there, the marker key also needs the same ID. Only measured IDs |
 | `status` | status value | How far the position can be trusted (see "Status values"), shown in the pin's tooltip |
 
 Which point a step shows:

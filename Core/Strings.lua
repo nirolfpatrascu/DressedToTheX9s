@@ -18,7 +18,7 @@ ns.L = {
         .. "/x9 reserve target <xp>, /x9 guard, /x9 lock, /x9 log clear, /x9 alarm clear, "
         .. "/x9 hold <seconds>, /x9 release, /x9 sound on|off, /x9 export, /x9 packs, /x9 packcheck, /x9 tracker, "
         .. "/x9 theme <classic|horde|midnight>, /x9 animations on|off, /x9 compact, /x9 celebrations on|off, "
-        .. "/x9 card, /x9 marks, /x9 marks map|minimap|arrow on|off, /x9 bug, /x9 undo, /x9 undo list, /x9 last, /x9 last on|off, /x9 find <words>, /x9 quartermaster, /x9 quartermaster print|on|off, /x9 quartermaster forget <name>, "
+        .. "/x9 card, /x9 marks, /x9 marks map|minimap|arrow|targets on|off, /x9 bug, /x9 undo, /x9 undo list, /x9 last, /x9 last on|off, /x9 find <words>, /x9 quartermaster, /x9 quartermaster print|on|off, /x9 quartermaster forget <name>, "
         .. "/x9 info, /x9 probe, "
         .. "/x9 probe missing, /x9 ui",
 
@@ -306,6 +306,7 @@ ns.L = {
     SETUP_WHERE_TO_GO = "Where to go",
     SETUP_PINS_MAP = "Pins on the map",
     SETUP_PINS_MINIMAP = "Pins on the minimap",
+    SETUP_MARK_TARGETS = "Mark quest targets",
     SETUP_TARGET = "Target level",
     SETUP_HARD_RESERVE = "Hard reserve (XP)",
     SETUP_TARGET_RESERVE = "Target reserve (XP)",
@@ -915,6 +916,19 @@ ns.L = {
     MARK_SWITCH_CANCELLED = "x9s: the step pins stay as they are.",
     MARK_SWITCH_MORE = "Each kind on its own: the Setup tab, /x9 marks, or Options, AddOns, Dressed to the x9s.",
     SETTINGS_MARKS = "Step pins",
+
+    -- The marker key
+    MARK_KEY_BINDING = "Mark quest target (diamond)", -- in the game's key bindings list
+    MARK_KEY_SLAIN = " slain", -- after a mob's name in a quest objective, as the game writes it
+    MARK_KEY_ON = "x9s: Mark quest targets is on. Its key is in the game's options: Keybindings, Dressed to the x9s.",
+    MARK_KEY_OFF = "x9s: Mark quest targets is off: the key does nothing.",
+    MARK_KEY_IS_OFF = "x9s: no marker: \"Mark quest targets\" is off in Setup.",
+    MARK_KEY_FIGHT = "x9s: the marker key does nothing in a fight.",
+    MARK_KEY_NO_TARGET = "x9s: no marker: you have no target.",
+    MARK_KEY_UNREADABLE = "x9s: no marker: the game does not tell who your target is.",
+    MARK_KEY_NO_STEP = "x9s: no marker: there is no current step with a place or a person.",
+    MARK_KEY_NO_MATCH = "x9s: no marker: %s does not match the current step (%s).",
+    MARK_KEY_MARKED = "x9s: %s has a marker already.",
 
     -- Bug report (/x9 bug)
     BUG_TITLE = "Report a bug",

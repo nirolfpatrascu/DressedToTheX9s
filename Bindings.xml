@@ -1,0 +1,4 @@
+<Bindings>
+	<!-- The key presses the secure button that UI\MarkKey.lua builds. Its name in the list is set there. -->
+	<Binding name="CLICK DressedToTheX9sMarkTarget:LeftButton" category="Dressed to the x9s"/>
+</Bindings>

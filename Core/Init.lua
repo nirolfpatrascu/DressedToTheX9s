@@ -280,7 +280,8 @@ local function RunTracker(option)
 end
 
 -- /x9 marks: the state of the step marks. /x9 marks map|minimap|arrow on|off
--- switches one of them; arrow is the where to go section of the box.
+-- switches one of them; arrow is the where to go section of the box, targets
+-- the marker key.
 local function RunMarks(option)
     local Marks = ns.Marks
     if option == "" then
@@ -292,10 +293,13 @@ local function RunMarks(option)
         return
     end
     local kind, value = option:match("^(%S+)%s+(%S+)$")
-    if not (kind == "arrow" or kind and L.MARK_KINDS[kind]) or (value ~= "on" and value ~= "off") then
+    if not (kind == "arrow" or kind == "targets" or kind and L.MARK_KINDS[kind]) or (value ~= "on" and value ~= "off") then
         return false
     end
-    if kind == "arrow" then
+    if kind == "targets" then
+        ns.MarkKey.Set(value == "on") -- prints what it is now
+        return
+    elseif kind == "arrow" then
         ns.Box.Set("whereToGo", value == "on")
         ReportSection("whereToGo")
         return

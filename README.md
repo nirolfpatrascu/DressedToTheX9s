@@ -39,6 +39,7 @@ A WoW Forever addon for anyone levelling a twink: it shows how much XP you can s
 | `/x9 theme <classic\|horde\|midnight>` | Change the theme |
 | `/x9 animations on`, `/x9 animations off` | All fades, pulses and cross-fades |
 | `/x9 compact` | Switch between the compact strip and the guard display |
+| `/x9 marks targets on`, `/x9 marks targets off` | Switch the marker key. Set the key in the game's options, Keybindings, "Dressed to the x9s": it puts the diamond on a target of the current step, outside fights |
 | `/x9 marks`, `/x9 marks map on`, `/x9 marks minimap off`, `/x9 marks arrow on` | Show which step marks are on; switch the pins on the map, the pin on the minimap or "Where to go", the arrow in the guard display |
 | `/x9 celebrations on`, `/x9 celebrations off` | The toasts |
 | `/x9 undo`, `/x9 undo list` | Take the last change back; list the last 10 |

@@ -453,6 +453,7 @@ local function Validate(pack)
                             end
                             Optional(Path(spotPath, "place"), spot.place, "string")
                             Optional(Path(spotPath, "npc"), spot.npc, "string")
+                            Optional(Path(spotPath, "npcID"), spot.npcID, "number")
                             OneOf(Path(spotPath, "status"), spot.status, STATUSES)
                         end
                     end
