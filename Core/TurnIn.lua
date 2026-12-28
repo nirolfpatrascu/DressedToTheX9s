@@ -15,6 +15,12 @@ local windowHandlers = {}
 local openQuestID -- quest of the reward window that is open, nil when none
 local seen = {} -- questID -> { at, expected, previewXP }
 
+-- The turn-in of the open reward window as it was last judged: questID, xp
+-- (what the window offered), decision, and the level, bar and bar size it was
+-- judged with (nil while the game hides them). nil when no reward window is
+-- open. See "While the reward window is open".
+local openReward
+
 --------------------------------------------------------------------------------
 -- Reading the quest window
 --------------------------------------------------------------------------------
@@ -170,17 +176,29 @@ end
 -- Quest window events
 --------------------------------------------------------------------------------
 
--- Calls handler(kind, evaluation) when a quest window needs the warning:
---   "reward"  the reward window opened, evaluation of its turn-in
+-- Calls handler(kind, evaluation, recheck) when a quest window needs the warning:
+--   "reward"  the reward window opened, evaluation of its turn-in. recheck is
+--             true when the window was open already and the answer got stricter
 --   "offer"   an offer or progress window of a never-turn-in quest
 function TurnIn.OnWindow(handler)
     table.insert(windowHandlers, handler)
 end
 
-local function Notify(kind, evaluation)
+local function Notify(kind, evaluation, recheck)
     for _, handler in ipairs(windowHandlers) do
-        handler(kind, evaluation)
+        handler(kind, evaluation, recheck)
     end
+end
+
+local function KeepOpenReward(questID, evaluation, guard)
+    openReward = {
+        questID = questID,
+        xp = evaluation.xp,
+        decision = evaluation.decision,
+        level = guard.level,
+        barXP = guard.xp,
+        barMax = guard.xpMax,
+    }
 end
 
 ns.On("QUEST_COMPLETE", function()
@@ -188,6 +206,7 @@ ns.On("QUEST_COMPLETE", function()
     local evaluation = TurnIn.Evaluate(GetWindowRewardXP(), questID)
     evaluation.questID = questID
 
+    KeepOpenReward(questID, evaluation, ns.XPGuard.GetState())
     openQuestID = questID
     if questID then
         seen[questID] = {
@@ -201,6 +220,7 @@ end)
 
 -- Offer and progress windows only warn about never-turn-in quests.
 local function OnOfferOrProgress()
+    openReward = nil -- the window shows another page now
     local questID = GetWindowQuestID()
     if questID and IsNeverTurnIn(questID) then
         Notify("offer", { decision = "never", neverTurnIn = true, questID = questID })
@@ -218,4 +238,69 @@ ns.On("QUEST_FINISHED", function()
         record.at = ns.Now()
     end
     openQuestID = nil
+    openReward = nil
+end)
+
+--------------------------------------------------------------------------------
+-- While the reward window is open
+--------------------------------------------------------------------------------
+
+-- XP that arrives while the window is open (a kill, a discovery, the quest
+-- turned in just before) can make a safe turn-in unsafe. The turn-in is judged
+-- again whenever the XP or the level changes. Only a stricter answer counts:
+-- nothing here takes a hold or a block back.
+local STRICTNESS = { preview = 0, ding = 1, hold = 2, block = 3, never = 4 }
+local SETTLE_SECONDS = 0.5
+local settleTimer -- the one running wait, nil when none is needed
+
+local function Recheck(settled)
+    if not openReward then
+        return
+    end
+    local guard = ns.XPGuard.GetState()
+
+    -- UNVERIFIED NEW: on PLAYER_LEVEL_UP the client can show the new level with
+    -- the old bar for a moment, and PLAYER_XP_UPDATE follows. Judging that
+    -- would hold a safe turn-in, so it waits for the bar, at most half a second.
+    local halfUpdated = guard.level ~= openReward.level and guard.xp ~= nil
+        and guard.xp == openReward.barXP and guard.xpMax == openReward.barMax
+    if halfUpdated and not settled and C_Timer and C_Timer.NewTicker then
+        settleTimer = settleTimer or C_Timer.NewTicker(SETTLE_SECONDS, function()
+            settleTimer = nil
+            Recheck(true)
+        end, 1)
+        return
+    end
+
+    -- The reward can change with the level. Without a new value: the one before.
+    local xp = GetWindowRewardXP()
+    if not xp or xp == 0 then
+        xp = openReward.xp
+    end
+    local before = openReward
+    local evaluation = TurnIn.Evaluate(xp, before.questID)
+    evaluation.questID = before.questID
+    KeepOpenReward(before.questID, evaluation, guard)
+    if STRICTNESS[evaluation.decision] > STRICTNESS[before.decision] then
+        Notify("reward", evaluation, true)
+    else
+        openReward.decision = before.decision
+    end
+end
+
+ns.On("PLAYER_XP_UPDATE", function()
+    Recheck(false)
+end)
+ns.On("PLAYER_LEVEL_UP", function()
+    Recheck(false)
+end)
+
+-- This turn-in is done: its own XP must not be judged a second time.
+-- UNVERIFIED NEW: QUEST_TURNED_IN comes before the PLAYER_XP_UPDATE of the
+-- quest's XP. If it comes after, the warning flashes once until the window
+-- closes, and nothing else happens.
+ns.On("QUEST_TURNED_IN", function(_, questID)
+    if openReward and not ns.IsSecret(questID) and questID ~= nil and questID == openReward.questID then
+        openReward = nil
+    end
 end)

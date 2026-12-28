@@ -423,9 +423,13 @@ end
 -- Events
 --------------------------------------------------------------------------------
 
-ns.TurnIn.OnWindow(function(kind, evaluation)
+-- recheck: the window was open already and the answer got stricter. Then no
+-- lock is taken back, only added.
+ns.TurnIn.OnWindow(function(kind, evaluation, recheck)
     local inFight = InCombatLockdown()
-    SetCompleteButtonLocked(false) -- a lock left from an earlier window (not in a fight)
+    if not recheck then
+        SetCompleteButtonLocked(false) -- a lock left from an earlier window (not in a fight)
+    end
 
     local warns = NeedsHold(evaluation.decision)
     local needsHold = kind == "reward" and warns
@@ -433,7 +437,7 @@ ns.TurnIn.OnWindow(function(kind, evaluation)
     if needsHold then
         -- In a fight only a lock that is still there from before can hold it.
         locked = SetCompleteButtonLocked(true) or IsStillLocked()
-    elseif inFight then
+    elseif inFight and not recheck then
         UnlockInFight()
     end
     shown = {
@@ -446,6 +450,9 @@ ns.TurnIn.OnWindow(function(kind, evaluation)
 
     if warns then
         ns.Alarms.PlaySound()
+        if recheck then
+            print(L.TURNIN_LOUD:format(L.TURNIN_RECHECK))
+        end
         -- Without the lock, or in combat, the chat line comes at once.
         if InCombatLockdown() or (kind == "reward" and not locked) then
             print(L.TURNIN_CHAT:format(GetTitle(kind, evaluation), GetSentence(kind, evaluation, locked)))
