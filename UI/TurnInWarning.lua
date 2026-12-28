@@ -19,6 +19,13 @@ local HEIGHT = 168
 local PADDING = Widgets.PANEL_PADDING
 local LINE = 16
 
+-- Chat lines and texts used only here.
+local TEXT = {
+    TITLE_NO_QUEST = "Careful: this quest cannot be recognised",
+    NO_QUEST = "The game does not say which quest this is, so the guard cannot check your never-turn-in list. "
+        .. "Hold the button for %d seconds to unlock Complete.",
+}
+
 local warning -- the window: nil before the first try, false when the client cannot show it
 local lockedButton -- the Complete button this addon disabled, until it is enabled again
 -- What the window shows, nil when closed: kind, evaluation, needsHold, locked,
@@ -145,6 +152,8 @@ local function GetTitle(kind, evaluation)
     elseif decision == "hold" then
         if evaluation.reason == "unknown" then
             return L.TURNIN_TITLE_HOLD_UNKNOWN, Style.COLORS.caution
+        elseif evaluation.reason == "noQuest" then
+            return TEXT.TITLE_NO_QUEST, Style.COLORS.caution
         end
         return L.TURNIN_TITLE_HOLD, Style.COLORS.caution
     elseif decision == "ding" then
@@ -152,6 +161,12 @@ local function GetTitle(kind, evaluation)
     end
     return L.TURNIN_TITLE_PREVIEW, Style.COLORS.title
 end
+
+-- The sentence of a hold, by its reason (none: the hard reserve).
+local HOLD_SENTENCES = {
+    unknown = L.TURNIN_HOLD_UNKNOWN,
+    noQuest = TEXT.NO_QUEST,
+}
 
 -- The one sentence for the decision.
 local function GetSentence(kind, evaluation, locked)
@@ -163,7 +178,7 @@ local function GetSentence(kind, evaluation, locked)
     elseif decision == "block" then
         sentence = L.TURNIN_BLOCK:format(seconds)
     elseif decision == "hold" then
-        sentence = (evaluation.reason == "unknown" and L.TURNIN_HOLD_UNKNOWN or L.TURNIN_HOLD):format(seconds)
+        sentence = (HOLD_SENTENCES[evaluation.reason] or L.TURNIN_HOLD):format(seconds)
     elseif decision == "ding" then
         sentence = L.TURNIN_DING:format(evaluation.levelAfter, evaluation.overflow)
         if evaluation.suggestion then

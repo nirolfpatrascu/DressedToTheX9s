@@ -21,6 +21,8 @@ local seen = {} -- questID -> { at, expected, previewXP }
 -- open. See "While the reward window is open".
 local openReward
 
+local STRICTNESS = { preview = 0, ding = 1, hold = 2, block = 3, never = 4 }
+
 --------------------------------------------------------------------------------
 -- Reading the quest window
 --------------------------------------------------------------------------------
@@ -103,7 +105,8 @@ end
 
 -- What a turn-in of xp for questID would do. Returns a table:
 --   decision       preview, ding, hold, block or never
---   reason         "unknown" when the XP or the bar cannot be read
+--   reason         "unknown" when the XP or the bar cannot be read. In a quest
+--                  window also "noQuest", when the quest ID cannot be read
 --   xp             the XP of the turn-in, nil when unknown
 --   levelAfter, after, headroomAfter   the bar afterwards, each nil when unknown
 --   overflow       ding only: the XP that goes into the target level's bar
@@ -144,6 +147,19 @@ function TurnIn.Evaluate(xp, questID)
         result.decision = "preview"
     end
     return result
+end
+
+-- The decision for the turn-in in the open window. Without a quest ID nobody
+-- can say whether the quest is on the never-turn-in list, so it needs at least
+-- a hold (reason "noQuest").
+local function Judge(xp, questID)
+    local evaluation = TurnIn.Evaluate(xp, questID)
+    evaluation.questID = questID
+    if not questID and STRICTNESS[evaluation.decision] < STRICTNESS.hold then
+        evaluation.decision = "hold"
+        evaluation.reason = "noQuest"
+    end
+    return evaluation
 end
 
 --------------------------------------------------------------------------------
@@ -203,8 +219,7 @@ end
 
 ns.On("QUEST_COMPLETE", function()
     local questID = GetWindowQuestID()
-    local evaluation = TurnIn.Evaluate(GetWindowRewardXP(), questID)
-    evaluation.questID = questID
+    local evaluation = Judge(GetWindowRewardXP(), questID)
 
     KeepOpenReward(questID, evaluation, ns.XPGuard.GetState())
     openQuestID = questID
@@ -249,7 +264,6 @@ end)
 -- turned in just before) can make a safe turn-in unsafe. The turn-in is judged
 -- again whenever the XP or the level changes. Only a stricter answer counts:
 -- nothing here takes a hold or a block back.
-local STRICTNESS = { preview = 0, ding = 1, hold = 2, block = 3, never = 4 }
 local SETTLE_SECONDS = 0.5
 local settleTimer -- the one running wait, nil when none is needed
 
@@ -278,9 +292,9 @@ local function Recheck(settled)
         xp = openReward.xp
     end
     local before = openReward
-    local evaluation = TurnIn.Evaluate(xp, before.questID)
-    evaluation.questID = before.questID
-    KeepOpenReward(before.questID, evaluation, guard)
+    local questID = before.questID or GetWindowQuestID()
+    local evaluation = Judge(xp, questID)
+    KeepOpenReward(questID, evaluation, guard)
     if STRICTNESS[evaluation.decision] > STRICTNESS[before.decision] then
         Notify("reward", evaluation, true)
     else
