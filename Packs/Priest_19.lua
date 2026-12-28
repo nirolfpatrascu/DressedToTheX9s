@@ -198,11 +198,13 @@ local pack = {
         [5658] = { minLevel = 10, xp = { status = "unknown" } }, -- Undead: Touch of Weakness
     },
 
-    -- The quests that give a Warsong Gulch Mark of Honor (section 5): 8567 and 8569 for the
-    -- Alliance, 8568 and 8570 for the Horde. UNVERIFIED: their XP at level 19 is not
-    -- measured; they stay on the list until it is (Florin, 28 December 2026). The marks
-    -- hand-in quests have no IDs yet (U12).
-    neverTurnIn = { 8567, 8569, 8568, 8570 },
+    -- The quests that give a Warsong Gulch Mark of Honor: 8567 and 8569 for the Alliance,
+    -- 8568 and 8570 for the Horde. UNVERIFIED: their XP at level 19 is not measured; they
+    -- stay on the list until it is (Florin, 28 December 2026). After them, the Warsong
+    -- hand-ins a level 10 to 19 can take (missing-data-batch1.md, section 1.3, REPORTED):
+    -- the marks hand-ins 8289, 8290 and 8372 (Alliance, 1,450 XP), 8295, 8296 and 8368
+    -- (Horde, 725 XP), and Battle of Warsong Gulch, 8268 (Alliance) and 8266 (Horde).
+    neverTurnIn = { 8567, 8569, 8568, 8570, 8289, 8290, 8372, 8295, 8296, 8368, 8268, 8266 },
 
     dungeons = {
         WC = "common",
