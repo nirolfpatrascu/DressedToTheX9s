@@ -1,8 +1,9 @@
 -- Undo: a short history of the player's own changes to the plan, and the way
 -- back from the last one. A skip, a Done press, a restore, an applied What
 -- if, and a change of the sets or the role in setup each leave one entry.
--- UI\UndoToast.lua shows the newest with an Undo button; /x9 undo takes the
--- last one back and /x9 undo list prints the history.
+-- One chat line says so. The Undo button of the box's next step section
+-- (UI\Tracker.lua) and /x9 undo take the last one back, /x9 undo list prints
+-- the history.
 --
 -- Only the player's own marks are written back: a step's skipped,
 -- skippedWith and manualDone, and the sets and role answers. What the game
@@ -44,6 +45,10 @@ ns.On("ADDON_LOADED", function(_, loadedAddon)
     end
     if type(ns.charDB.undo) ~= "table" then
         ns.charDB.undo = {}
+    end
+    -- The place of the Undo panel that builds up to 7b0afe1 had.
+    if type(ns.charDB.ui) == "table" then
+        ns.charDB.ui.undo = nil
     end
 end)
 
@@ -193,22 +198,31 @@ function Undo.Commit(before, kind, text)
     while #history > MAX_HISTORY do
         table.remove(history, 1)
     end
+    print(L.UNDO_CHAT:format(entry.text))
     Notify(entry)
+    return entry
+end
+
+-- What UndoLast would take back: the entry, or nil and the reason.
+function Undo.GetNext()
+    local entry = Undo.GetLast()
+    if not entry then
+        return nil, L.UNDO_NOTHING
+    end
+    if entry.pack ~= ActivePackID() then
+        return nil, L.UNDO_OTHER_PLAN
+    end
     return entry
 end
 
 -- Takes the newest change back. Returns true and its words, or false and
 -- the reason.
 function Undo.UndoLast()
-    local history = Undo.GetHistory()
-    local entry = history[#history]
+    local entry, reason = Undo.GetNext()
     if not entry then
-        return false, L.UNDO_NOTHING
+        return false, reason
     end
-    if entry.pack ~= ActivePackID() then
-        return false, L.UNDO_OTHER_PLAN
-    end
-    table.remove(history)
+    table.remove(Undo.GetHistory())
 
     applying = true
     local records = GetRecords(entry.pack)
@@ -236,6 +250,12 @@ function Undo.UndoLast()
     end
     Notify(nil)
     return true, entry.text
+end
+
+-- The same, and says in the chat what happened: /x9 undo and every button.
+function Undo.Run()
+    local undone, text = Undo.UndoLast()
+    print((undone and L.UNDO_DONE or L.UNDO_FAILED):format(text))
 end
 
 -- A new pack: its steps and sets are others, so the history ends.

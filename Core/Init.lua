@@ -328,8 +328,7 @@ local function RunUndo(option)
     elseif option ~= "" then
         return false
     end
-    local undone, text = ns.Undo.UndoLast()
-    print((undone and L.UNDO_DONE or L.UNDO_FAILED):format(text))
+    ns.Undo.Run()
 end
 
 -- What each sub-command does. A function that returns false did not understand

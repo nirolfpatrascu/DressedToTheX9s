@@ -54,7 +54,6 @@ UI\DollView.lua
 UI\PrepTab.lua
 UI\ReadyView.lua
 UI\Toast.lua
-UI\UndoToast.lua
 UI\SessionCard.lua
 UI\FindWindow.lua
 UI\QuartermasterCard.lua

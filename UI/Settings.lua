@@ -238,10 +238,7 @@ local function BuildCanvas()
     undo:SetSize(LABEL_WIDTH, SIZES.buttonHeight)
     undo:SetPoint("LEFT", clear, "RIGHT", PADDING, 0)
     undo:SetText(L.SETTINGS_UNDO)
-    undo:SetScript("OnClick", function()
-        local undone, text = ns.Undo.UndoLast()
-        print((undone and L.UNDO_DONE or L.UNDO_FAILED):format(text))
-    end)
+    undo:SetScript("OnClick", ns.Undo.Run)
 
     frame:SetScript("OnShow", function()
         for _, refresh in ipairs(refreshers) do

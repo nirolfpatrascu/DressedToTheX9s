@@ -391,7 +391,8 @@ local WIDGET_METHODS = {
     {
         name = "Button",
         group = "extra",
-        methods = { "Enable", "Disable", "GetFontString" },
+        -- SetMotionScriptsWhileDisabled: NEW (the tooltip of a greyed out Undo)
+        methods = { "Enable", "Disable", "GetFontString", "SetMotionScriptsWhileDisabled" },
         create = function() return CreateFrame("Button") end,
     },
     {

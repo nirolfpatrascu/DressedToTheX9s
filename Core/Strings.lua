@@ -700,13 +700,10 @@ ns.L = {
     CARD_FOOTER_DATE = ", pack data %s",
     CARD_BLOCKED = "x9s: the card does not open while the turn-in warning shows.",
 
-    -- Undo (Core\Undo.lua, UI\UndoToast.lua)
-    UNDO_TITLE = "x9s: changed",
-    UNDO_HELP = {
-        "Says what you just changed in your plan: a skip, a Done press, a restore, a What if, your sets.",
-        "Undo takes the last change back. /x9 undo does the same, /x9 undo list prints the last changes.",
-        "Drag it to move it. It closes by itself.",
-    },
+    -- Undo (Core\Undo.lua, the button in the next step section)
+    UNDO_TIP_NEXT = "Takes back: %s",
+    UNDO_TIP_NONE = "Greyed out: %s.",
+    UNDO_TIP_COMMAND = "/x9 undo does the same, /x9 undo list prints the last changes.",
     UNDO_CUT = "...",
     UNDO_BUTTON = "Undo",
     UNDO_KINDS = {

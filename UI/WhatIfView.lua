@@ -1,7 +1,7 @@
 -- The What if view of the Route tab: the route's steps with a tick each, a
 -- fixed result panel ("Now" and "With these changes"), and Discard and Apply.
 -- Nothing is written until Apply, which writes the trial at once: no hold,
--- because the whole plan can be taken back (Core\Undo.lua, the Undo toast).
+-- because the whole plan can be taken back (Core\Undo.lua).
 -- Leaving the view or closing the window drops the trial, and opening it
 -- again starts from the saved plan. It never touches the guard's settings,
 -- the turn-in decision or the alarms.

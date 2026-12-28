@@ -1,6 +1,7 @@
 -- The next step: a section of the addon's box (UI\GuardDisplay.lua) that shows
 -- the current route step, its note, what it gives and what it does to the XP
--- bar, with Skip and Done buttons. Hidden while its toggle is off, while no
+-- bar, with Skip, Undo and Done buttons. Undo (Core\Undo.lua) is always there,
+-- greyed out while there is nothing to take back. Hidden while its toggle is off, while no
 -- pack is active and while the active pack's route has no steps.
 -- A step that lists things to get (a training step's abilities) shows "Train
 -- 1/3" and one line per thing, each with its mark, ticked as it is learned.
@@ -141,6 +142,40 @@ local function PreviewStep(frame)
     end
 end
 
+-- What a click on Undo would take back, or why it is greyed out.
+local function ShowUndoTooltip(button)
+    if not (GameTooltip and GameTooltip.SetOwner and GameTooltip.SetText and GameTooltip.AddLine) then
+        return
+    end
+    local color = Style.COLORS.body
+    local entry, reason = ns.Undo.GetNext()
+    GameTooltip:SetOwner(button, "ANCHOR_BOTTOMRIGHT")
+    GameTooltip:SetText(L.UNDO_BUTTON)
+    GameTooltip:AddLine(entry and L.UNDO_TIP_NEXT:format(entry.text) or L.UNDO_TIP_NONE:format(reason),
+        color.r, color.g, color.b, true)
+    GameTooltip:AddLine(L.UNDO_TIP_COMMAND, color.r, color.g, color.b, true)
+    GameTooltip:Show()
+end
+
+-- Greys the Undo button out or not, and renews its open tooltip. It stays
+-- where it is and as large as it is, so this may run in a fight.
+local function RefreshUndo()
+    local button = panel and panel.Undo
+    if not button then
+        return
+    end
+    if ns.Undo.GetNext() then
+        if button.Enable then
+            button:Enable()
+        end
+    elseif button.Disable then
+        button:Disable()
+    end
+    if GameTooltip and GameTooltip.IsOwned and GameTooltip:IsOwned(button) then
+        ShowUndoTooltip(button)
+    end
+end
+
 -- Builds the section on the box, width wide. Called once by the box.
 function Tracker.CreateSection(box, width)
     local frame = Widgets.CreateSection(box, width, { title = L.TRACKER_TITLE, lines = L.TRACKER_HELP })
@@ -216,9 +251,26 @@ function Tracker.CreateSection(box, width)
         end
     end)
 
+    -- UNVERIFIED NEW: SetMotionScriptsWhileDisabled(true) keeps the tooltip of
+    -- a disabled button. Without it a greyed out Undo has no tooltip.
+    frame.Undo = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+    frame.Undo:SetSize(BUTTON_WIDTH, BUTTON_HEIGHT)
+    frame.Undo:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", BUTTON_WIDTH + GAP, 0) -- its place also without Skip
+    frame.Undo:SetText(L.UNDO_BUTTON)
+    if frame.Undo.SetMotionScriptsWhileDisabled then
+        frame.Undo:SetMotionScriptsWhileDisabled(true)
+    end
+    frame.Undo:SetScript("OnClick", ns.Undo.Run)
+    frame.Undo:SetScript("OnEnter", ShowUndoTooltip)
+    frame.Undo:SetScript("OnLeave", function()
+        if GameTooltip then
+            GameTooltip:Hide()
+        end
+    end)
+
     frame.Done = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
     frame.Done:SetSize(BUTTON_WIDTH, BUTTON_HEIGHT)
-    frame.Done:SetPoint("LEFT", frame.Skip, "RIGHT", GAP, 0)
+    frame.Done:SetPoint("LEFT", frame.Undo, "RIGHT", GAP, 0)
     frame.Done:SetText(L.TRACKER_DONE)
     frame.Done:SetScript("OnClick", function()
         if current then
@@ -327,8 +379,7 @@ end
 
 -- Stacks the lines under the title, each wrapped to its width and at most
 -- MAX_WRAP lines high, leaves the empty ones out, puts the tag level with the
--- XP line and sizes the section to fit, with a row for the buttons when one
--- shows. Outside combat only: in a fight the text changes in place and the end
+-- XP line and sizes the section to fit, with a row for the buttons. Outside combat only: in a fight the text changes in place and the end
 -- of the fight lays it out again.
 local function Layout()
     if InCombatLockdown() or not panel then
@@ -352,10 +403,7 @@ local function Layout()
             y = y - height - LINE_GAP
         end
     end
-    if panel.Skip:IsShown() or panel.Done:IsShown() then
-        y = y - GAP - BUTTON_HEIGHT
-    end
-    panel:SetHeight(-y)
+    panel:SetHeight(-y + GAP + BUTTON_HEIGHT)
 end
 
 -- Whether the section is part of the box now. Nothing to show without a pack,
@@ -372,6 +420,7 @@ local function ApplySettings()
     end
     local wanted = Tracker.IsWanted()
     FillText()
+    RefreshUndo()
     if current then
         panel.Skip:Show()
     else
@@ -409,4 +458,5 @@ ns.On("PLAYER_REGEN_ENABLED", ApplySettings)
 ns.Route.OnChange(Update)
 ns.XPGuard.OnChange(Update)
 ns.Packs.OnNameLoaded(Update)
+ns.Undo.OnChange(RefreshUndo)
 ns.Locate.OnChange(Update) -- the "Where" line follows the quest log and the zone
