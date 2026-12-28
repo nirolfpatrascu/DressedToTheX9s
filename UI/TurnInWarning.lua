@@ -31,8 +31,9 @@ local TEXT = {
 local warning -- the window: nil before the first try, false when the client cannot show it
 local lockedButton -- the Complete button this addon disabled, until it is enabled again
 -- What the window shows, nil when closed: kind, evaluation, needsHold, locked,
--- inFight (it opened in a fight), confirmed (the player released it) and
--- presented (the window or its chat lines had their turn).
+-- inFight (it opened in a fight), confirmed (the player released it),
+-- presented (the window or its chat lines had their turn) and toldFight (the
+-- chat said that it is not locked during this fight).
 local shown
 
 local RELEASE_SECONDS = 30 -- how long /x9 release waits for its confirmation
@@ -41,6 +42,7 @@ local watcher -- the ticker that does it, nil when nothing needs it
 local closing = false -- QUEST_FINISHED came, but the reward window is still open
 local releaseAsk -- the open question of /x9 release: { shown, at }, nil when none
 
+local Refresh -- see "The window"
 local StartWatching -- see "Watching the open window"
 
 --------------------------------------------------------------------------------
@@ -90,7 +92,11 @@ local function SyncLock()
     if not (shown and shown.needsHold) or shown.confirmed then
         SetCompleteButtonLocked(false)
     else
+        local before = shown.locked
         shown.locked = IsStillLocked() or SetCompleteButtonLocked(true)
+        if shown.locked ~= before then
+            Refresh()
+        end
     end
 end
 
@@ -351,6 +357,19 @@ local function PlaceWarning()
     warning:Show()
 end
 
+-- The lock changed while the window is up: its text and hold button follow. In
+-- a fight only the text.
+function Refresh()
+    if not (warning and warning:IsShown() and shown.presented) or shown.confirmed then
+        return
+    end
+    if InCombatLockdown() then
+        warning.Sentence:SetText(GetSentence(shown.kind, shown.evaluation, shown.locked))
+    else
+        PlaceWarning()
+    end
+end
+
 -- What the open turn-in would do, in one line: the headline and the XP.
 local function GetChatSummary()
     local evaluation = shown.evaluation
@@ -481,8 +500,12 @@ ns.TurnIn.OnWindow(function(kind, evaluation, recheck)
             print(L.TURNIN_CHAT:format(GetTitle(kind, evaluation), GetSentence(kind, evaluation, locked)))
         end
         if inFight and needsHold and not locked then
+            shown.toldFight = true
             print(L.TURNIN_LOUD:format(L.TURNIN_FIGHT_NOT_LOCKED))
         end
+    end
+    if needsHold then
+        StartWatching()
     end
     ShowWarning()
 end)
@@ -519,9 +542,34 @@ local function CloseWarning()
     HideWarning()
 end
 
+-- The game can enable Complete again while the window is open, for example
+-- when the player picks a reward. Outside a fight it is disabled again at
+-- once. In a fight the chat says that it is open, and the lock comes back when
+-- the fight ends.
+local function KeepLock()
+    if not InCombatLockdown() then
+        SyncLock()
+        if shown.locked then
+            shown.toldFight = nil
+        end
+        return
+    end
+    local locked = IsStillLocked()
+    if locked ~= shown.locked then
+        shown.locked = locked
+        Refresh()
+    end
+    if not locked and not shown.toldFight then
+        shown.toldFight = true
+        print(L.TURNIN_LOUD:format(L.TURNIN_FIGHT_NOT_LOCKED))
+    end
+end
+
 local function Look()
     if closing and not ns.TurnIn.IsRewardStillOpen() then
         CloseWarning()
+    elseif shown and shown.needsHold and not shown.confirmed then
+        KeepLock()
     elseif not closing then
         StopWatching()
     end
