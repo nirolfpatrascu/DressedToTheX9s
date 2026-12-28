@@ -358,6 +358,21 @@ ns.RegisterCommon({
             status = "reported" }, -- Footpads of the Fang
         { id = 1937, slot = "MAINHAND", source = { type = "dungeon", dungeon = "DM" },
             status = "reported" }, -- Buzz Saw
+
+        -- Added from rogue-19-pack-data.md, section 4, on 28 December 2026: gear that other
+        -- classes' research files name too. Files that differ on a label: the lower one.
+        { id = 2041, slot = "CHEST", source = { type = "quest", quest = 166 },
+            needs = { faction = "Alliance" }, status = "reported" }, -- Tunic of Westfall
+        { id = 3202, slot = "WRIST", source = { type = "world" }, status = "reported" }, -- Forest Leather Bracers
+        { id = 7284, slot = "HANDS", source = { type = "craft", profession = "Leatherworking" },
+            status = "reported" }, -- Red Whelp Gloves
+        { id = 10400, slot = "LEGS", source = { type = "dungeon", dungeon = "DM" },
+            status = "reported" }, -- Blackened Defias Leggings
+        { id = 6504, slot = "MAINHAND", source = { type = "quest", quest = 914 },
+            needs = { faction = "Horde" }, status = "reported" }, -- Wingblade
+        -- Where it drops is CONFLICTING: Stonetalon Mountains or Stranglethorn Vale
+        { id = 284386, slot = "MAINHAND", source = { type = "world" },
+            status = "conflicting" }, -- Whipfang's Skinsearer
     },
 
     -- Enchants by spell ID ([Mocha], REPORTED). Whether each applies to level 19 gear
