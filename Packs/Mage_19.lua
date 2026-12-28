@@ -9,9 +9,12 @@
 -- no file has a value xp is unknown, and the ledger shows every row after it as unknown
 -- until it is turned in.
 --
--- Sets only, no roles: every build casts from range (section 3). The three schools share most
--- gear and differ in the crafted gown, gloves and sash, and in the wand. All sets are on at
--- first: turn off the schools you do not play, or the route asks for all three crafted sets.
+-- Three roles, one per school (Florin, 28 December 2026): Setup asks once, and the route
+-- asks for that school's crafted gown, gloves and sash only. Frost comes first: only its
+-- build is published for 10 talent points (section 3). Flag carrying is in every role.
+-- Utility is "the same school gear with more Stamina" (section 4), so each role has its
+-- own Utility set. The file lists crafted pieces for Frost's only; that Fire and Arcane
+-- wear their own school's is a proposal.
 -- PROPOSALS, not facts, to be checked in game:
 --   "tier proposed"   every tier: the research's own proposal (section 4)
 --   "level proposed"  a step whose level is in no research file: briefs\P-missing.md
@@ -43,8 +46,15 @@ local pack = {
         { id = "frost", title = "Frost damage" },
         { id = "fire", title = "Fire damage" },
         { id = "arcane", title = "Arcane damage" },
-        { id = "utility", title = "Utility" },
+        { id = "utility", title = "Utility (Frost)" },
+        { id = "utility-fire", title = "Utility (Fire)" },
+        { id = "utility-arcane", title = "Utility (Arcane)" },
         { id = "flag", title = "Flag carrying" },
+    },
+    roles = {
+        { id = "frost", title = "Damage (Frost)", sets = { "frost", "utility", "flag" } },
+        { id = "fire", title = "Damage (Fire)", sets = { "fire", "utility-fire", "flag" } },
+        { id = "arcane", title = "Damage (Arcane)", sets = { "arcane", "utility-arcane", "flag" } },
     },
 
     xpPerLevel = "common",
@@ -53,29 +63,32 @@ local pack = {
     -- row: an item several sets use has the one of its first set.
     items = {
         -- Head
-        { id = 19972, common = true, sets = { "frost", "utility", "flag" }, tier = "must",
+        { id = 19972, common = true,
+            sets = { "frost", "utility", "utility-fire", "utility-arcane", "flag" }, tier = "must",
             enchant = { id = 15389, common = true } }, -- Lucky Fishing Hat; tier proposed
         { id = 4373, common = true, sets = { "frost", "fire", "arcane" }, tier = "want",
             enchant = { id = 15389, common = true } }, -- Shadow Goggles; tier proposed
         -- Neck
         { id = 273457, common = true, sets = { "frost", "fire", "arcane" }, tier = "must",
             enchant = { id = 1249057, common = true } }, -- Sorcerer Collar; tier proposed
-        { id = 279870, common = true, sets = { "utility", "flag" }, tier = "want",
-            enchant = { id = 1249057, common = true } }, -- Tarnished Locket (A); tier proposed
+        { id = 279870, common = true, sets = { "utility", "utility-fire", "utility-arcane", "flag" },
+            tier = "want", enchant = { id = 1249057, common = true } }, -- Tarnished Locket (A); tier proposed
         -- Scholarly Pendant. No step: as in the other packs; tier proposed
-        { id = 277203, common = true, sets = { "utility", "flag" }, tier = "want",
-            enchant = { id = 1249057, common = true } },
+        { id = 277203, common = true, sets = { "utility", "utility-fire", "utility-arcane", "flag" },
+            tier = "want", enchant = { id = 1249057, common = true } },
         -- Shoulder
         -- Double-Stitched Woolen Shoulders; tier proposed
-        { id = 4314, common = true, sets = { "frost", "utility", "flag" }, tier = "must",
+        { id = 4314, common = true,
+            sets = { "frost", "utility", "utility-fire", "utility-arcane", "flag" }, tier = "must",
             source = { type = "craft", profession = "Tailoring" } },
         -- Reinforced Woolen Shoulders; tier proposed
         { id = 4315, common = true, sets = { "frost", "fire", "arcane" }, tier = "want" },
-        -- Chestnut Mantle (H). No step: no minimum level, no XP; tier proposed
-        { id = 17695, common = true, sets = { "utility" }, tier = "optional" },
+        { id = 17695, common = true, sets = { "utility", "utility-fire", "utility-arcane" },
+            tier = "optional" }, -- Chestnut Mantle (H). No step: no minimum level, no XP; tier proposed
         -- Back
-        { id = 6632, common = true, sets = { "frost", "fire", "arcane", "utility" }, tier = "must",
-            enchant = { id = 20014, common = true } }, -- Feyscale Cloak; tier proposed
+        { id = 6632, common = true,
+            sets = { "frost", "fire", "arcane", "utility", "utility-fire", "utility-arcane" },
+            tier = "must", enchant = { id = 20014, common = true } }, -- Feyscale Cloak; tier proposed
         { id = 6629, common = true, sets = { "flag" }, tier = "want",
             enchant = { id = 20014, common = true } }, -- Sporid Cape; tier proposed
         -- Watcher's Cape of Frozen or Fiery Wrath. No step; tier proposed
@@ -88,11 +101,11 @@ local pack = {
             enchant = { id = 20026, common = true, status = "conflicting" } }, -- Filigreed Silky Gown; tier proposed
         { id = 253905,
             slot = "CHEST", source = { type = "craft", profession = "Tailoring" }, status = "reported",
-            sets = { "fire" }, tier = "must",
+            sets = { "fire", "utility-fire" }, tier = "must",
             enchant = { id = 20026, common = true, status = "conflicting" } }, -- Filigreed Flame Gown; tier proposed
         { id = 253909,
             slot = "CHEST", source = { type = "craft", profession = "Tailoring" }, status = "reported",
-            sets = { "arcane" }, tier = "must",
+            sets = { "arcane", "utility-arcane" }, tier = "must",
             enchant = { id = 20026, common = true, status = "conflicting" } }, -- Filigreed Pearly Gown; tier proposed
         { id = 6226, common = true, sets = { "flag" }, tier = "want",
             enchant = { id = 20026, common = true, status = "conflicting" } }, -- Bloody Apron; tier proposed
@@ -100,10 +113,13 @@ local pack = {
         { id = 286978, common = true, sets = { "arcane" }, tier = "optional",
             enchant = { id = 20026, common = true, status = "conflicting" } },
         -- Wrist
-        { id = 1974, common = true, sets = { "frost", "fire", "arcane", "utility" }, tier = "must",
-            enchant = { id = 20011, common = true, status = "conflicting" } }, -- Mindthrust Bracers; tier proposed
-        { id = 251486, common = true, sets = { "flag", "utility" }, tier = "want",
-            enchant = { id = 20011, common = true, status = "conflicting" } }, -- Tabitha's Cuffs (H); tier proposed
+        -- Mindthrust Bracers; tier proposed
+        { id = 1974, common = true,
+            sets = { "frost", "fire", "arcane", "utility", "utility-fire", "utility-arcane" },
+            tier = "must", enchant = { id = 20011, common = true, status = "conflicting" } },
+        -- Tabitha's Cuffs (H); tier proposed
+        { id = 251486, common = true, sets = { "flag", "utility", "utility-fire", "utility-arcane" },
+            tier = "want", enchant = { id = 20011, common = true, status = "conflicting" } },
         -- Greenweave Bracers of Stamina; tier proposed
         { id = 9768, common = true, sets = { "flag" }, tier = "want",
             enchant = { id = 20011, common = true, status = "conflicting" } },
@@ -114,10 +130,10 @@ local pack = {
             enchant = { kind = "spell", id = 25074, status = "reported" } }, -- Silky Gloves; tier proposed
         { id = 253917,
             slot = "HANDS", source = { type = "craft", profession = "Tailoring" }, status = "reported",
-            sets = { "fire" }, tier = "must" }, -- Flame Gloves; tier proposed
+            sets = { "fire", "utility-fire" }, tier = "must" }, -- Flame Gloves; tier proposed
         { id = 253921,
             slot = "HANDS", source = { type = "craft", profession = "Tailoring" }, status = "reported",
-            sets = { "arcane" }, tier = "must" }, -- Pearly Gloves; tier proposed
+            sets = { "arcane", "utility-arcane" }, tier = "must" }, -- Pearly Gloves; tier proposed
         { id = 270030, common = true, sets = { "flag" }, tier = "want" }, -- Tattered Mittens (H); tier proposed
         { id = 4768, slot = "HANDS", source = { type = "world" }, status = "reported",
             sets = { "flag" }, tier = "optional" }, -- Adept's Gloves; tier proposed
@@ -131,29 +147,32 @@ local pack = {
             sets = { "frost", "utility" }, tier = "must" }, -- Silky Sash; tier proposed
         { id = 253929,
             slot = "WAIST", source = { type = "craft", profession = "Tailoring" }, status = "reported",
-            sets = { "fire" }, tier = "must" }, -- Flame Sash; tier proposed
+            sets = { "fire", "utility-fire" }, tier = "must" }, -- Flame Sash; tier proposed
         { id = 253933,
             slot = "WAIST", source = { type = "craft", profession = "Tailoring" }, status = "reported",
-            sets = { "arcane" }, tier = "must" }, -- Pearly Sash; tier proposed
+            sets = { "arcane", "utility-arcane" }, tier = "must" }, -- Pearly Sash; tier proposed
         { id = 286980, common = true, sets = { "flag", "arcane" }, tier = "want" }, -- Rotmender's Sash; tier proposed
         -- Legs. Gravestone Scepter and Dark Ritual Leggings are one choice
-        { id = 12987, common = true, sets = { "frost", "fire", "arcane", "utility" }, tier = "must",
-            enchant = { id = 15389, common = true } }, -- Darkweave Breeches; tier proposed
+        { id = 12987, common = true,
+            sets = { "frost", "fire", "arcane", "utility", "utility-fire", "utility-arcane" },
+            tier = "must", enchant = { id = 15389, common = true } }, -- Darkweave Breeches; tier proposed
         -- Pious Legwraps (A). No step: its chain from 965 is not listed; tier proposed
         { id = 10043, common = true, sets = { "flag" }, tier = "want",
             enchant = { id = 15389, common = true } },
         { id = 271207, common = true, sets = { "flag" }, tier = "want",
             enchant = { id = 15389, common = true } }, -- Rotmender's Leggings; tier proposed
-        { id = 270031, common = true, sets = { "utility" }, tier = "optional",
-            needs = ALLIANCE, source = { type = "quest", quest = 1200 },
+        { id = 270031, common = true, sets = { "utility", "utility-fire", "utility-arcane" },
+            tier = "optional", needs = ALLIANCE, source = { type = "quest", quest = 1200 },
             enchant = { id = 15389, common = true } }, -- Dark Ritual Leggings (A); tier proposed
-        { id = 270031, common = true, sets = { "utility" }, tier = "optional",
-            needs = HORDE, source = { type = "quest", quest = 6561 },
+        { id = 270031, common = true, sets = { "utility", "utility-fire", "utility-arcane" },
+            tier = "optional", needs = HORDE, source = { type = "quest", quest = 6561 },
             enchant = { id = 15389, common = true } }, -- Dark Ritual Leggings (H); tier proposed
         -- Feet
-        { id = 19969, common = true, sets = { "frost", "utility", "flag" }, tier = "must",
+        { id = 19969, common = true,
+            sets = { "frost", "utility", "utility-fire", "utility-arcane", "flag" }, tier = "must",
             enchant = { id = 1328948, common = true } }, -- Nat Pagle's Extreme Anglin' Boots; tier proposed
-        { id = 271214, common = true, sets = { "arcane", "fire", "utility" }, tier = "want",
+        { id = 271214, common = true,
+            sets = { "arcane", "fire", "utility", "utility-fire", "utility-arcane" }, tier = "want",
             enchant = { id = 1328948, common = true } }, -- Rotmender's Treads; tier proposed
         -- Flame Boots. No step; tier proposed
         { id = 253893,
@@ -167,38 +186,50 @@ local pack = {
         { id = 277218, slot = "FEET", source = { type = "quest" }, status = "reported",
             sets = { "arcane" }, tier = "optional", enchant = { id = 1328948, common = true } },
         -- Finger (worn twice)
-        { id = 20431, common = true, sets = { "frost", "fire", "arcane", "utility", "flag" },
+        { id = 20431, common = true,
+            sets = { "frost", "fire", "arcane", "utility", "utility-fire", "utility-arcane", "flag" },
             tier = "must" }, -- Lorekeeper's Ring (A); tier proposed
-        { id = 20426, common = true, sets = { "frost", "fire", "arcane", "utility", "flag" },
+        { id = 20426, common = true,
+            sets = { "frost", "fire", "arcane", "utility", "utility-fire", "utility-arcane", "flag" },
             tier = "must" }, -- Advisor's Ring (H); tier proposed
         -- Seal of Sylvanas (H); tier proposed
-        { id = 6414, common = true, sets = { "frost", "utility", "flag" }, tier = "want" },
+        { id = 6414, common = true,
+            sets = { "frost", "utility", "utility-fire", "utility-arcane", "flag" }, tier = "want" },
         -- Malignant Root (A); tier proposed
-        { id = 282283, common = true, sets = { "frost", "utility", "flag" }, tier = "want" },
+        { id = 282283, common = true,
+            sets = { "frost", "utility", "utility-fire", "utility-arcane", "flag" }, tier = "want" },
         -- Minor Channeling Ring (A); tier proposed
         { id = 1449, common = true, sets = { "frost", "fire", "arcane" }, tier = "want" },
         { id = 284715, common = true, sets = { "flag" }, tier = "want" }, -- First Mate Band; tier proposed
-        -- Seal of Wrynn (A). No steps: 12 quests; tier proposed
-        { id = 2933, common = true, sets = { "utility" }, tier = "optional" },
+        { id = 2933, common = true, sets = { "utility", "utility-fire", "utility-arcane" },
+            tier = "optional" }, -- Seal of Wrynn (A). No steps: 12 quests; tier proposed
         -- Trinket (worn twice)
-        { id = 274445, common = true, sets = { "frost", "fire", "arcane", "utility", "flag" },
+        { id = 274445, common = true,
+            sets = { "frost", "fire", "arcane", "utility", "utility-fire", "utility-arcane", "flag" },
             tier = "must" }, -- Greater Insignia of the Alliance; tier proposed
-        { id = 274444, common = true, sets = { "frost", "fire", "arcane", "utility", "flag" },
+        { id = 274444, common = true,
+            sets = { "frost", "fire", "arcane", "utility", "utility-fire", "utility-arcane", "flag" },
             tier = "must" }, -- Greater Insignia of the Horde; tier proposed
-        { id = 4381, common = true, sets = { "frost", "fire", "arcane", "utility", "flag" },
+        { id = 4381, common = true,
+            sets = { "frost", "fire", "arcane", "utility", "utility-fire", "utility-arcane", "flag" },
             tier = "want" }, -- Minor Recombobulator; tier proposed
-        { id = 273298, common = true, sets = { "frost", "fire", "arcane", "utility", "flag" },
+        { id = 273298, common = true,
+            sets = { "frost", "fire", "arcane", "utility", "utility-fire", "utility-arcane", "flag" },
             tier = "optional" }, -- Lookie's Spyglass; tier proposed
         -- Main hand and two-hand. The staff enchant: +22 Intellect or Spellblasting, by guide
-        -- Crescent Staff (H); tier proposed
-        { id = 6505, common = true, sets = { "frost", "fire", "arcane", "utility" }, tier = "must",
-            needs = HORDE, enchant = { id = 23804, common = true, status = "conflicting" } },
-        -- Emberstone Staff (A); tier proposed
-        { id = 5201, common = true, sets = { "frost", "fire", "arcane", "utility" }, tier = "must",
-            needs = ALLIANCE, enchant = { id = 23804, common = true, status = "conflicting" } },
+        { id = 6505, common = true,
+            sets = { "frost", "fire", "arcane", "utility", "utility-fire", "utility-arcane" },
+            tier = "must", needs = HORDE,
+            enchant = { id = 23804, common = true, status = "conflicting" } }, -- Crescent Staff (H); tier proposed
+        { id = 5201, common = true,
+            sets = { "frost", "fire", "arcane", "utility", "utility-fire", "utility-arcane" },
+            tier = "must", needs = ALLIANCE,
+            enchant = { id = 23804, common = true, status = "conflicting" } }, -- Emberstone Staff (A); tier proposed
         -- Emberstone Staff (H). No step; tier proposed
-        { id = 5201, common = true, sets = { "frost", "fire", "arcane", "utility" }, tier = "optional",
-            needs = HORDE, enchant = { id = 23804, common = true, status = "conflicting" } },
+        { id = 5201, common = true,
+            sets = { "frost", "fire", "arcane", "utility", "utility-fire", "utility-arcane" },
+            tier = "optional", needs = HORDE,
+            enchant = { id = 23804, common = true, status = "conflicting" } },
         { id = 271215,
             slot = "MAINHAND", source = { type = "dungeon", dungeon = "Ruins of Lordaeron" }, status = "reported",
             sets = { "frost" }, tier = "want",
@@ -209,15 +240,19 @@ local pack = {
         { id = 271204, common = true, sets = { "flag" }, tier = "must",
             enchant = { id = 23804, common = true } }, -- Meathook Slicer; tier proposed
         -- Ranged: wands
-        { id = 7001, common = true, sets = { "frost", "utility", "flag" }, tier = "must",
+        { id = 7001, common = true,
+            sets = { "frost", "utility", "utility-fire", "utility-arcane", "flag" }, tier = "must",
             needs = ALLIANCE, source = { type = "quest", quest = 1200 } }, -- Gravestone Scepter (A); tier proposed
-        { id = 7001, common = true, sets = { "frost", "utility", "flag" }, tier = "must",
+        { id = 7001, common = true,
+            sets = { "frost", "utility", "utility-fire", "utility-arcane", "flag" }, tier = "must",
             needs = HORDE, source = { type = "quest", quest = 6561 } }, -- Gravestone Scepter (H); tier proposed
         { id = 12984, slot = "RANGED", source = { type = "world" }, status = "reported",
             sets = { "arcane" }, tier = "want" }, -- Skycaller; tier proposed
+        -- Sizzle Stick; tier proposed
         { id = 8071, slot = "RANGED", source = { type = "quest", quest = 1487 }, status = "reported",
-            sets = { "fire", "utility" }, tier = "want" }, -- Sizzle Stick; tier proposed
-        { id = 11288, common = true, sets = { "frost", "fire", "arcane", "utility", "flag" },
+            sets = { "fire", "utility", "utility-fire", "utility-arcane" }, tier = "want" },
+        { id = 11288, common = true,
+            sets = { "frost", "fire", "arcane", "utility", "utility-fire", "utility-arcane", "flag" },
             tier = "want" }, -- Greater Magic Wand; tier proposed
         -- Branding Rod (H). No step: 12 quests; tier proposed
         { id = 5356, slot = "RANGED", source = { type = "quest", quest = 873 }, status = "reported",
@@ -285,7 +320,7 @@ local pack = {
             note = "Tailoring to 85: the gown and the gloves need 75, the sash 85. A vendor sells "
                 .. "the gloves' and the sash's patterns, the gown's is a drop; which vendor and "
                 .. "where is not known. Silky is Frost, Flame is Fire, Pearly is Arcane." },
-        -- The Silky pieces are also Utility's, so they have a step for each of the two sets
+        -- Each school's pieces have a step for its damage set and one for its Utility set
         { id = "craft-silky-gown", type = "craft", item = 253903, phase = 15,
             needs = { set = "frost" },
             after = { "prof-tailoring-85" },
@@ -301,8 +336,19 @@ local pack = {
             after = { "prof-tailoring-85" },
             note = "Filigreed Flame Gown: Tailoring 75. Bind on pickup, so make it yourself. "
                 .. "Materials: 8 Bolt of Woolen Cloth, 4 Fine Thread, 2 Cerulean Dye, 2 Fire Oil." },
+        { id = "craft-flame-gown-utility-fire", type = "craft", item = 253905, phase = 15,
+            needs = { set = "utility-fire" },
+            after = { "prof-tailoring-85" },
+            note = "Filigreed Flame Gown: Tailoring 75. Bind on pickup, so make it yourself. "
+                .. "Materials: 8 Bolt of Woolen Cloth, 4 Fine Thread, 2 Cerulean Dye, 2 Fire Oil." },
         { id = "craft-pearly-gown", type = "craft", item = 253909, phase = 15,
             needs = { set = "arcane" },
+            after = { "prof-tailoring-85" },
+            note = "Filigreed Pearly Gown: Tailoring 75. Bind on pickup, so make it yourself. "
+                .. "Materials: 8 Bolt of Woolen Cloth, 4 Fine Thread, 1 Cerulean Dye, 2 Small "
+                .. "Lustrous Pearl." },
+        { id = "craft-pearly-gown-utility-arcane", type = "craft", item = 253909, phase = 15,
+            needs = { set = "utility-arcane" },
             after = { "prof-tailoring-85" },
             note = "Filigreed Pearly Gown: Tailoring 75. Bind on pickup, so make it yourself. "
                 .. "Materials: 8 Bolt of Woolen Cloth, 4 Fine Thread, 1 Cerulean Dye, 2 Small "
@@ -322,8 +368,19 @@ local pack = {
             after = { "prof-tailoring-85" },
             note = "Flame Gloves: Tailoring 75. Bind on pickup, so make it yourself. Materials: 6 "
                 .. "Bolt of Woolen Cloth, 4 Fine Thread, 2 Fire Oil; the dye is not stated." },
+        { id = "craft-flame-gloves-utility-fire", type = "craft", item = 253917, phase = 15,
+            needs = { set = "utility-fire" },
+            after = { "prof-tailoring-85" },
+            note = "Flame Gloves: Tailoring 75. Bind on pickup, so make it yourself. Materials: 6 "
+                .. "Bolt of Woolen Cloth, 4 Fine Thread, 2 Fire Oil; the dye is not stated." },
         { id = "craft-pearly-gloves", type = "craft", item = 253921, phase = 15,
             needs = { set = "arcane" },
+            after = { "prof-tailoring-85" },
+            note = "Pearly Gloves: Tailoring 75. Bind on pickup, so make it yourself. Materials: 6 "
+                .. "Bolt of Woolen Cloth, 4 Fine Thread, 2 Small Lustrous Pearl; the dye is not "
+                .. "stated." },
+        { id = "craft-pearly-gloves-utility-arcane", type = "craft", item = 253921, phase = 15,
+            needs = { set = "utility-arcane" },
             after = { "prof-tailoring-85" },
             note = "Pearly Gloves: Tailoring 75. Bind on pickup, so make it yourself. Materials: 6 "
                 .. "Bolt of Woolen Cloth, 4 Fine Thread, 2 Small Lustrous Pearl; the dye is not "
@@ -343,8 +400,19 @@ local pack = {
             after = { "prof-tailoring-85" },
             note = "Flame Sash: Tailoring 85. Bind on pickup, so make it yourself. Materials: 4 "
                 .. "Bolt of Silk Cloth, 4 Fine Thread, 3 Fire Oil; the dye is not stated." },
+        { id = "craft-flame-sash-utility-fire", type = "craft", item = 253929, phase = 17,
+            needs = { set = "utility-fire" },
+            after = { "prof-tailoring-85" },
+            note = "Flame Sash: Tailoring 85. Bind on pickup, so make it yourself. Materials: 4 "
+                .. "Bolt of Silk Cloth, 4 Fine Thread, 3 Fire Oil; the dye is not stated." },
         { id = "craft-pearly-sash", type = "craft", item = 253933, phase = 17,
             needs = { set = "arcane" },
+            after = { "prof-tailoring-85" },
+            note = "Pearly Sash: Tailoring 85. Bind on pickup, so make it yourself. Materials: 4 "
+                .. "Bolt of Silk Cloth, 4 Fine Thread, 3 Small Lustrous Pearl; the dye is not "
+                .. "stated." },
+        { id = "craft-pearly-sash-utility-arcane", type = "craft", item = 253933, phase = 17,
+            needs = { set = "utility-arcane" },
             after = { "prof-tailoring-85" },
             note = "Pearly Sash: Tailoring 85. Bind on pickup, so make it yourself. Materials: 4 "
                 .. "Bolt of Silk Cloth, 4 Fine Thread, 3 Small Lustrous Pearl; the dye is not "
@@ -357,9 +425,13 @@ local pack = {
         -- level proposed:
         { id = "prof-check-crafted", type = "note", phase = 17, manual = true,
             after = { "craft-silky-gown", "craft-silky-gown-utility", "craft-flame-gown",
-                "craft-pearly-gown", "craft-silky-gloves", "craft-silky-gloves-utility",
-                "craft-flame-gloves", "craft-pearly-gloves", "craft-silky-sash",
-                "craft-silky-sash-utility", "craft-flame-sash", "craft-pearly-sash",
+                "craft-flame-gown-utility-fire", "craft-pearly-gown",
+                "craft-pearly-gown-utility-arcane", "craft-silky-gloves",
+                "craft-silky-gloves-utility", "craft-flame-gloves",
+                "craft-flame-gloves-utility-fire", "craft-pearly-gloves",
+                "craft-pearly-gloves-utility-arcane", "craft-silky-sash",
+                "craft-silky-sash-utility", "craft-flame-sash", "craft-flame-sash-utility-fire",
+                "craft-pearly-sash", "craft-pearly-sash-utility-arcane",
                 "craft-double-stitched-shoulders" },
             note = "Read the tooltips of the crafted pieces. If one has a line 'Requires "
                 .. "Tailoring', keep Tailoring and skip the next step." },
@@ -482,7 +554,7 @@ local pack = {
             note = "Greater Magic Wand: from an enchanter or the auction house. For the levels "
                 .. "before Gravestone Scepter." },
         { id = "dungeon-meathook-slicer", type = "dungeon", item = 271204, phase = 15, dungeon = "Ruins of Lordaeron",
-            needs = { carry = true, set = "flag" } },
+            needs = { carry = true } },
         { id = "dungeon-feyscale-cloak", type = "dungeon", item = 6632, phase = 16, dungeon = "WC",
             needs = { carry = true },
             note = "Feyscale Cloak drops from the Deviate Faerie Dragon, which is rare: expect "
@@ -492,7 +564,7 @@ local pack = {
         { id = "dungeon-sorcerer-collar", type = "dungeon", item = 273457, phase = 17, dungeon = "SFK",
             needs = { carry = true } },
         { id = "dungeon-sporid-cape", type = "dungeon", item = 6629, phase = 17, dungeon = "WC",
-            needs = { carry = true, set = "flag" } },
+            needs = { carry = true } },
         { id = "buy-mindthrust-bracers", type = "buy", item = 1974, phase = 17,
             needs = { gold = "some" } },
         { id = "buy-darkweave-breeches", type = "buy", item = 12987, phase = 17,
@@ -501,9 +573,9 @@ local pack = {
             needs = { gold = "some" } },
         { id = "dungeon-rotmenders-leggings", type = "dungeon", item = 271207, phase = 17,
             dungeon = "Ruins of Lordaeron",
-            needs = { carry = true, set = "flag" } },
+            needs = { carry = true } },
         { id = "dungeon-first-mate-band", type = "dungeon", item = 284715, phase = 17, dungeon = "DM",
-            needs = { carry = true, set = "flag" } },
+            needs = { carry = true } },
         { id = "dungeon-emberstone-staff", type = "dungeon", item = 5201, phase = 17, dungeon = "DM",
             needs = { faction = "Alliance", carry = true } },
         -- level proposed:
@@ -516,7 +588,7 @@ local pack = {
         -- Level 18
         -- level proposed:
         { id = "buy-greenweave-bracers", type = "buy", item = 9768, phase = 18,
-            needs = { gold = "some", set = "flag" },
+            needs = { gold = "some" },
             note = "Greenweave Bracers have a random suffix: of Stamina for flag carrying. The "
                 .. "level to wear them is not known." },
         { id = "dungeon-lookies-spyglass", type = "dungeon", item = 273298, phase = 18, dungeon = "DM",
@@ -609,7 +681,7 @@ local pack = {
             note = "Coldspire Staff, from Rath'mael in the Ruins of Lordaeron. Enter it once "
                 .. "before you reach 19: the discovery XP would come out of level 19." },
         { id = "dungeon-bloody-apron", type = "dungeon", item = 6226, phase = 19, atTarget = true, dungeon = "SFK",
-            needs = { carry = true, set = "flag" },
+            needs = { carry = true },
             note = "Bloody Apron, from Razorclaw the Butcher in Shadowfang Keep. Enter it once "
                 .. "before you reach 19: the discovery XP would come out of level 19." },
         { id = "buy-reinforced-woolen-shoulders", type = "buy", item = 4315, phase = 19, atTarget = true,
