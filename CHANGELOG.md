@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Turn-in guard: when the warning window cannot be built or filled, a turn-in that needs a hold stays locked and the chat says in red why and how to release it (before, it was locked without a word). `/x9 release` says what the turn-in would do, `/x9 release confirm` within 30 seconds unlocks Complete. A turn-in that needs no hold is never locked.
 - Packs: a step can be for every race but the listed ones (`needs.notRace`), for a race whose word is not known yet; a quest reward can name the quests before its quest (`source.chain`). The Gear tab shows what a quest reward that no step plans would cost: "not planned: its quests give 17385 XP (reported)".
 - Release preparation (files only, nothing published): `.pkgmeta` uses `CHANGELOG.md` as the changelog, the workflow no longer passes a game flag (the packager reads the TOC's interface number), and `docs/RELEASE.md` and `docs/CURSEFORGE.md` hold the steps and a draft description.
 - Packs: an item can name another enchant for some sets (`enchantFor`), so a role sees its own; a step's `needs.set` can be a list of sets; a set can be a switch only (`switch`, with `needs`), left out of the Gear tab, the twink card and the celebrations, and hidden in Setup while its needs fail. The Priest 19 pack's Shadow role shows its own neck, wrist and glove enchants (the warlock research's IDs, a proposal). The Hunter 19 (Horde) pack's "Held quests" is such a switch, shown only with a carry.

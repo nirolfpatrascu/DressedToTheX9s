@@ -16,7 +16,7 @@ ns.L = {
     INFO_PROJECT = "WOW_PROJECT_ID: %s",
     USAGE = "Commands: /x9, /x9 target <level>, /x9 target off, /x9 reserve hard <xp>, "
         .. "/x9 reserve target <xp>, /x9 guard, /x9 lock, /x9 log clear, /x9 alarm clear, "
-        .. "/x9 hold <seconds>, /x9 sound on|off, /x9 export, /x9 packs, /x9 packcheck, /x9 tracker, /x9 tracker lock, "
+        .. "/x9 hold <seconds>, /x9 release, /x9 sound on|off, /x9 export, /x9 packs, /x9 packcheck, /x9 tracker, /x9 tracker lock, "
         .. "/x9 theme <classic|horde|midnight>, /x9 animations on|off, /x9 compact, /x9 celebrations on|off, "
         .. "/x9 card, /x9 marks, /x9 marks map|minimap|arrow on|off, /x9 bug, /x9 undo, /x9 undo list, /x9 last, /x9 last on|off, /x9 find <words>, /x9 quartermaster, /x9 quartermaster print|on|off, /x9 quartermaster forget <name>, "
         .. "/x9 info, /x9 probe, "
@@ -162,6 +162,17 @@ ns.L = {
     TURNIN_CONFIRMED = "Unlocked. Click Complete yourself if you are sure.",
     TURNIN_HOLD_BUTTON = "Hold to unlock Complete",
     TURNIN_CHAT = "x9s: %s. %s",
+    -- When the warning window cannot be shown, and /x9 release
+    TURNIN_LOUD = "|cffff2020%s|r",
+    TURNIN_NO_WINDOW = "x9s: COMPLETE IS LOCKED. The warning window with the hold button could not be shown, "
+        .. "so the guard keeps this turn-in locked. Closing the quest window loses nothing.",
+    TURNIN_NO_WINDOW_RELEASE = "x9s: to unlock it all the same, type /x9 release",
+    RELEASE_ASK = "x9s: to unlock Complete for this turn-in, type /x9 release confirm within %d seconds.",
+    RELEASE_ASK_FIRST = "x9s: still locked. Type /x9 release first, read what it says, then confirm.",
+    RELEASE_DONE = "x9s: unlocked. Click Complete yourself if you are sure.",
+    RELEASE_FAILED = "x9s: Complete could not be unlocked. Close the quest window and open it again.",
+    RELEASE_NOTHING = "x9s: no turn-in is locked right now.",
+    RELEASE_IN_COMBAT = "x9s: not during a fight. Type /x9 release again after it.",
 
     -- XP log tab
     LOG_TOTAL = "%d entries. XP from quests %d, discoveries %d, kills %d, unknown %d.",

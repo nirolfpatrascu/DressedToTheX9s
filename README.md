@@ -29,6 +29,7 @@ A WoW Forever addon for anyone levelling a twink: it shows how much XP you can s
 | `/x9 guard`, `/x9 lock` | Show or hide, lock or unlock the guard display |
 | `/x9 tracker`, `/x9 tracker lock` | Show or hide, lock or unlock the next-step tracker |
 | `/x9 hold <seconds>` | How long the confirm button must be held |
+| `/x9 release`, then `/x9 release confirm` | Unlock a turn-in the guard has locked, without the hold button (for when the warning window cannot be shown) |
 | `/x9 sound on`, `/x9 sound off` | The alarm sound |
 | `/x9 alarm clear` | Clear the alarms on the guard display |
 | `/x9 log clear` | Empty the XP log (type it twice within ten seconds) |

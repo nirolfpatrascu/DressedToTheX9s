@@ -1,5 +1,10 @@
 -- The turn-in warning: a small window beside the quest window with the preview
 -- of a turn-in, and the interlock on the Complete button.
+--
+-- It fails safe: when the window cannot be built or filled, a turn-in that
+-- needs a hold stays locked, the chat says why, and /x9 release followed by
+-- /x9 release confirm is the way out in place of the hold button. A turn-in
+-- that needs no hold is never locked.
 
 local addonName, ns = ...
 local L = ns.L
@@ -14,6 +19,9 @@ local LINE = 16
 local warning -- the window: nil before the first try, false when the client cannot show it
 local lockedButton -- the Complete button this addon disabled, until it is enabled again
 local shown -- what the window shows: { kind, evaluation, locked, needsHold }, nil when closed
+
+local RELEASE_SECONDS = 30 -- how long /x9 release waits for its confirmation
+local releaseAsk -- the open question of /x9 release: { shown, at }, nil when none
 
 --------------------------------------------------------------------------------
 -- The Complete button
@@ -222,7 +230,14 @@ end
 local function EnsureWarning()
     if warning == nil and not InCombatLockdown() then
         warning = false -- one try: a failed build is not repeated
-        warning = Widgets.IsSupported() and CreateWarning() or false
+        if Widgets.IsSupported() then
+            local built, result = pcall(CreateWarning)
+            if built then
+                warning = result
+            else
+                ns.ReportError(result)
+            end
+        end
     end
     return warning or nil
 end
@@ -247,28 +262,62 @@ local function Fill()
     warning.Sentence:SetText(GetSentence(shown.kind, evaluation, shown.locked))
 end
 
+-- Fills the window for `shown`, puts it beside the quest window and shows it.
+local function PlaceWarning()
+    Fill()
+    if shown.needsHold then
+        warning.Hold:SetSeconds(GetHoldSeconds(shown.evaluation.decision))
+        warning.Hold:Show()
+    else
+        warning.Hold:Hide()
+    end
+
+    warning:ClearAllPoints()
+    local questWindow = GetQuestWindow()
+    if questWindow then
+        warning:SetPoint("TOPLEFT", questWindow, "TOPRIGHT", 8, 0)
+    else
+        warning:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+    end
+    warning:Show()
+end
+
+-- What the open turn-in would do, in one line: the headline and the XP.
+local function GetChatSummary()
+    local evaluation = shown.evaluation
+    return L.TURNIN_CHAT:format(GetTitle(shown.kind, evaluation),
+        evaluation.xp and L.TURNIN_XP:format(evaluation.xp) or L.TURNIN_XP_UNKNOWN)
+end
+
+-- The window could not be shown. A locked turn-in stays locked: the chat says
+-- so, why, and how to release it. A turn-in that could not be locked had its
+-- chat line when it opened, and one that needs no hold has nothing to say.
+local function TellWithoutWindow()
+    if shown.locked then
+        print(L.TURNIN_LOUD:format(GetChatSummary()))
+        print(L.TURNIN_LOUD:format(L.TURNIN_NO_WINDOW))
+        print(L.TURNIN_LOUD:format(L.TURNIN_NO_WINDOW_RELEASE))
+    elseif shown.kind == "offer" then
+        print(L.TURNIN_LOUD:format(L.TURNIN_CHAT:format(GetTitle(shown.kind, shown.evaluation),
+            GetSentence(shown.kind, shown.evaluation, false))))
+    end
+end
+
 -- Shows what is in `shown`, now or after the fight.
 local function ShowWarning()
     Widgets.AfterCombat("turnInWarning", function()
-        if not (shown and EnsureWarning()) then
+        if not shown then
             return
         end
-        Fill()
-        if shown.needsHold then
-            warning.Hold:SetSeconds(GetHoldSeconds(shown.evaluation.decision))
-            warning.Hold:Show()
-        else
-            warning.Hold:Hide()
+        if EnsureWarning() then
+            local placed, message = pcall(PlaceWarning)
+            if placed then
+                return
+            end
+            ns.ReportError(message)
+            pcall(warning.Hide, warning)
         end
-
-        warning:ClearAllPoints()
-        local questWindow = GetQuestWindow()
-        if questWindow then
-            warning:SetPoint("TOPLEFT", questWindow, "TOPRIGHT", 8, 0)
-        else
-            warning:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
-        end
-        warning:Show()
+        TellWithoutWindow()
     end)
 end
 
@@ -277,6 +326,41 @@ local function HideWarning()
         Widgets.AfterCombat("turnInWarning", function()
             warning:Hide()
         end)
+    end
+end
+
+--------------------------------------------------------------------------------
+-- /x9 release: the way out of a locked turn-in without the hold button
+--------------------------------------------------------------------------------
+
+ns.TurnInWarning = {}
+
+-- option "": says what the locked turn-in would do and asks. "confirm": unlocks
+-- Complete, only for the turn-in that was asked about and only for a short
+-- while after the question. Like the hold button, it never turns a quest in.
+-- Returns false for any other option.
+function ns.TurnInWarning.Release(option)
+    if option ~= "" and option ~= "confirm" then
+        return false
+    end
+    local asked = releaseAsk
+    releaseAsk = nil
+    if not (lockedButton and shown and shown.locked) then
+        print(L.RELEASE_NOTHING)
+    elseif InCombatLockdown() then
+        print(L.RELEASE_IN_COMBAT)
+    elseif option == "" then
+        releaseAsk = { shown = shown, at = ns.Now() }
+        print(L.TURNIN_LOUD:format(GetChatSummary()))
+        print(L.RELEASE_ASK:format(RELEASE_SECONDS))
+    elseif not asked or asked.shown ~= shown or ns.Now() - asked.at > RELEASE_SECONDS then
+        print(L.RELEASE_ASK_FIRST)
+    else
+        local succeeded, message = pcall(OnConfirmed)
+        if not succeeded then
+            ns.ReportError(message) -- the window's part; Complete is unlocked before it
+        end
+        print(lockedButton and L.RELEASE_FAILED or L.RELEASE_DONE)
     end
 end
 

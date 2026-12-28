@@ -350,6 +350,9 @@ local COMMANDS = {
     log = RunLog,
     alarm = RunAlarm,
     hold = RunHold,
+    release = function(option)
+        return ns.TurnInWarning.Release(option)
+    end,
     sound = RunSound,
     export = function()
         ns.ExportWindow.Open()
