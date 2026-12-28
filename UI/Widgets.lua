@@ -537,11 +537,62 @@ end
 
 Widgets.AddPanelLook = AddPanelLook -- the twink card draws its layout with it
 
+-- UNVERIFIED UI05 (in the atlas list of Core\Probe.lua). Without it the icon is
+-- drawn: three short bars, the usual sign for a menu.
+local SETTINGS_ATLASES = { "GM-icon-settings" }
+
+local function ShowSettingsTooltip(button)
+    if not (GameTooltip and GameTooltip.SetOwner and GameTooltip.SetText and GameTooltip.AddLine) then
+        return
+    end
+    local color = COLORS.body
+    GameTooltip:SetOwner(button, "ANCHOR_RIGHT")
+    GameTooltip:SetText(L.PANEL_SETTINGS_TITLE)
+    GameTooltip:AddLine(L.PANEL_SETTINGS_TIP, color.r, color.g, color.b, true)
+    GameTooltip:Show()
+end
+
+-- The small button at the right end of a panel's title line: it opens the main
+-- window on the Setup tab, after the fight when in one. The icon sits at its
+-- right end; the space left of the icon belongs to it too.
+local function CreateSettingsButton(panel)
+    local button = CreateFrame("Button", nil, panel)
+    local icon = SIZES.panelSettingsIcon
+    button:SetSize(icon + SPACE.xs, SIZES.panelTitleHeight)
+    local atlas = Widgets.FindAtlas(SETTINGS_ATLASES)
+    local art = button:CreateTexture(nil, "ARTWORK")
+    if atlas and art.SetAtlas then
+        art:SetSize(icon, icon)
+        art:SetPoint("RIGHT", button, "RIGHT", 0, 0)
+        art:SetAtlas(atlas)
+    else
+        art:Hide()
+        local thick = SIZES.panelSettingsBar
+        for index = -1, 1 do
+            local bar = button:CreateTexture(nil, "ARTWORK")
+            bar:SetSize(icon, thick)
+            bar:SetPoint("RIGHT", button, "RIGHT", 0, index * 2 * thick)
+            Widgets.PaintTexture(bar, "accent")
+        end
+    end
+    button:EnableMouse(true)
+    button:SetScript("OnClick", function()
+        if InCombatLockdown() then
+            print(L.UI_IN_COMBAT)
+        end
+        ns.MainWindow.Show("setup")
+    end)
+    button:SetScript("OnEnter", ShowSettingsTooltip)
+    button:SetScript("OnLeave", HidePanelTooltip)
+    return button
+end
+
 -- The panel starts hidden: show it once it is filled, so a panel that fails
 -- to build never stands empty on the screen.
 -- help = { title = text, lines = { what it does, how to move it, how to hide it } }
 -- puts the title at the top (panel.Title, its text may change later) and
--- gives the panel a tooltip.
+-- gives the panel a tooltip and the settings button at the end of the title
+-- line (panel.SettingsButton).
 function Widgets.CreatePanel(name, parent, help)
     local panel = CreateFrame("Frame", GetPanelFrameName(name), parent or UIParent)
     panel:Hide()
@@ -554,7 +605,10 @@ function Widgets.CreatePanel(name, parent, help)
         panel.help = help
         panel.Title = panel:CreateFontString(nil, "OVERLAY", Style.FONTS.title)
         panel.Title:SetPoint("TOPLEFT", panel, "TOPLEFT", Widgets.PANEL_PADDING, -Widgets.PANEL_PADDING)
-        panel.Title:SetPoint("RIGHT", panel, "RIGHT", -Widgets.PANEL_PADDING, 0)
+        panel.SettingsButton = CreateSettingsButton(panel)
+        panel.SettingsButton:SetPoint("RIGHT", panel, "TOPRIGHT", -Widgets.PANEL_PADDING,
+            -Widgets.PANEL_PADDING - Widgets.PANEL_TITLE_HEIGHT / 2)
+        panel.Title:SetPoint("RIGHT", panel.SettingsButton, "LEFT", 0, 0)
         panel.Title:SetJustifyH("LEFT")
         panel.Title:SetWordWrap(false)
         panel.Title:SetText(help.title)

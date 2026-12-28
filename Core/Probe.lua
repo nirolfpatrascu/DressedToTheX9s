@@ -270,6 +270,7 @@ local ATLASES = {
     "auctionhouse-icon-favorite", "PetJournal-FavoritesIcon", "VignetteEvent",
     -- step marks (item 2 of the remaining items): the arrow
     "Navigation-Tracked-Arrow", "MiniMap-QuestArrow",
+    "GM-icon-settings", -- the settings button of every panel
 }
 
 -- Methods of the object that CreateScrollBoxListLinearView returns

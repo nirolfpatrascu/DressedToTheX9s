@@ -144,6 +144,8 @@ local Style = {
         lineHeight = 14,
         smallLineHeight = 12,
         panelTitleHeight = 14,
+        panelSettingsIcon = 12,
+        panelSettingsBar = 2, -- the drawn settings icon: the height of a bar and of a gap
         tagWidth = 64,
         tagHeight = 14,
         rowButtonWidth = 64,
@@ -160,7 +162,7 @@ local Style = {
         trackerMaxLines = 4, -- wrapped lines per tracker line; hover shows the rest
         stepListMaxLines = 12, -- lines of a step's list of things to get (tracker and arrow): the
                                -- first strict step lists every ability up to its level
-        compactWidth = 460,
+        compactWidth = 476,
         compactHeight = 26,
         compactBarWidth = 110,
         compactLevelWidth = 64,

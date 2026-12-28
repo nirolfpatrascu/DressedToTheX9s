@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Every box of the addon (XP guard, next step, where to go, the compact strip, the turn-in warning and the smaller cards) has a small settings button at the right end of its title line. It opens the main window on the Setup tab; in a fight, when the fight ends.
 - Setup has a switch for the step pins on the world map ("Pins on the map") and one for the pin on the minimap ("Pins on the minimap"), both on by default. They are the same settings as `/x9 marks map on|off` and `/x9 marks minimap on|off`.
 - The XP preview on the guard display (an open reward window, or the mouse over the tracker or a step of the Route tab) now starts with "Preview:" below the target level. Fixed: it could stay after the reward window had closed or the mouse had left, and it kept the old step's XP when the step under the mouse changed.
 - The export window shows its fields separated by " | " instead of box glyphs, and says when everything is selected. The copied text is the same as before, with tabs.

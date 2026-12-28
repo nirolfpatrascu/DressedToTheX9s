@@ -845,6 +845,9 @@ end
 -- A small map-pin button for a panel's title line: one click turns every
 -- mark off, the next turns them back on. Fixed size (the longer word fits),
 -- so nothing moves when it changes. The caller anchors it. Not in combat.
+-- It stands at the right end of the title line, where the panel's settings
+-- button is, so it takes that button in at its own right end: the two always
+-- stand side by side, wherever the caller puts the switch.
 function Marks.CreateSwitch(parent)
     local button = CreateFrame("Button", nil, parent)
     local icon = SIZES.markSwitchIcon
@@ -873,7 +876,17 @@ function Marks.CreateSwitch(parent)
         widest = math.max(widest, Widgets.MeasureText(button.Word))
     end
     button.Word:SetWidth(widest)
-    button:SetSize(icon + SPACE.xxs + widest, SIZES.markSwitchHeight)
+    local width = icon + SPACE.xxs + widest
+    local settings = parent.SettingsButton
+    if settings then
+        width = width + settings:GetWidth()
+        settings:ClearAllPoints()
+        settings:SetPoint("RIGHT", button, "RIGHT", 0, 0)
+        if settings.SetFrameLevel and button.GetFrameLevel then
+            settings:SetFrameLevel(button:GetFrameLevel() + 1) -- a click on it is not one on the switch
+        end
+    end
+    button:SetSize(width, SIZES.markSwitchHeight)
     button:EnableMouse(true)
     if button.RegisterForClicks then
         button:RegisterForClicks("LeftButtonUp")

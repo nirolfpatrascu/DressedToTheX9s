@@ -114,7 +114,10 @@ local function CreateToast()
     -- The panel's title line is the toast's title, beside the icon.
     frame.Title:ClearAllPoints()
     frame.Title:SetPoint("TOPLEFT", frame.Icon, "TOPRIGHT", SPACE.m, 0)
-    frame.Title:SetPoint("RIGHT", frame, "RIGHT", -Widgets.PANEL_PADDING, 0)
+    frame.SettingsButton:ClearAllPoints()
+    frame.SettingsButton:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -Widgets.PANEL_PADDING,
+        -(SIZES.toastHeight - SIZES.toastIcon) / 2)
+    frame.Title:SetPoint("RIGHT", frame.SettingsButton, "LEFT", 0, 0)
     frame.Detail = frame:CreateFontString(nil, "OVERLAY", Style.FONTS.body)
     frame.Detail:SetPoint("TOPLEFT", frame.Title, "BOTTOMLEFT", 0, -SPACE.xxs)
     frame.Detail:SetPoint("RIGHT", frame, "RIGHT", -Widgets.PANEL_PADDING, 0)
