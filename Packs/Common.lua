@@ -206,6 +206,119 @@ ns.RegisterCommon({
         [981] = { minLevel = 13, xp = { status = "unknown" } }, -- The Tower of Althalaxx, the last quest
         -- Allegiance to the Old Gods, part 2 (warlock file, section 5): no minimum level, no XP
         [6565] = { level = 26, xp = { status = "unknown" } },
+
+        -- Added for the other hunter packs on 28 December 2026: the Barrens for levels 12 to 17, from
+        -- hunter-19-barrens-route-12-to-17.md, section 2; the Orc pack has the same values.
+        -- A Bundle of Hides
+        [6361] = { level = 10, minLevel = 10, xp = { value = 210, status = "reported" } },
+        -- Tal the Wind Rider Master
+        [6363] = { level = 10, minLevel = 10, xp = { value = 210, status = "reported" } },
+        -- Doras the Wind Rider Master
+        [6385] = { level = 10, minLevel = 10, xp = { value = 210, status = "reported" } },
+        [6364] = { level = 10, minLevel = 10, xp = { value = 1050, status = "reported" } }, -- Return to Jahan
+        -- Return to the Crossroads
+        [6386] = { level = 10, minLevel = 10, xp = { value = 1050, status = "reported" } },
+        [860] = { level = 10, minLevel = 10, xp = { value = 85, status = "reported" } }, -- Sergra Darkthorn
+        -- Meats to Orgrimmar
+        [6365] = { level = 10, minLevel = 10, xp = { value = 210, status = "reported" } },
+        -- Ride to Orgrimmar
+        [6384] = { level = 10, minLevel = 10, xp = { value = 420, status = "reported" } },
+        -- Ride to Thunder Bluff
+        [6362] = { level = 10, minLevel = 10, xp = { value = 420, status = "reported" } },
+        -- Wharfmaster Dizzywig
+        [1492] = { level = 11, minLevel = 9, xp = { value = 440, status = "reported" } },
+        -- Plainstrider Menace
+        [844] = { level = 12, minLevel = 10, xp = { value = 900, status = "reported" } },
+        -- Disrupt the Attacks
+        [871] = { level = 12, minLevel = 9, xp = { value = 900, status = "reported" } },
+        [869] = { level = 13, minLevel = 9, xp = { value = 900, status = "reported" } }, -- Raptor Thieves
+        -- Journey to the Crossroads
+        [98024] = { level = 13, minLevel = 7, xp = { value = 460, status = "reported" } },
+        [845] = { level = 13, minLevel = 10, xp = { value = 900, status = "reported" } }, -- The Zhevra
+        -- The Missing Shipment
+        [890] = { level = 14, minLevel = 9, xp = { value = 100, status = "reported" } },
+        -- The Missing Shipment
+        [892] = { level = 14, minLevel = 9, xp = { value = 100, status = "reported" } },
+        [894] = { level = 14, minLevel = 10, xp = { value = 750, status = "reported" } }, -- Samophlange
+        [900] = { level = 14, minLevel = 10, xp = { value = 490, status = "reported" } }, -- Samophlange
+        [901] = { level = 14, minLevel = 10, xp = { value = 750, status = "reported" } }, -- Samophlange
+        -- Supplies for the Crossroads
+        [5041] = { level = 14, minLevel = 9, xp = { value = 975, status = "reported" } },
+        [855] = { level = 14, minLevel = 9, xp = { value = 1250, status = "reported" } }, -- Centaur Bracers
+        -- Southsea Freebooters
+        [887] = { level = 14, minLevel = 9, xp = { value = 750, status = "reported" } },
+        -- Wenikee Boltbucket
+        [3921] = { level = 14, minLevel = 10, xp = { value = 490, status = "reported" } },
+        [819] = { level = 15, minLevel = 11, xp = { value = 1050, status = "reported" } }, -- Chen's Empty Keg
+        [821] = { level = 15, minLevel = 11, xp = { value = 1350, status = "reported" } }, -- Chen's Empty Keg
+        [3301] = { level = 15, minLevel = 10, xp = { value = 1050, status = "reported" } }, -- Mura Runetotem
+        -- Prowlers of the Barrens
+        [903] = { level = 15, minLevel = 10, xp = { value = 1050, status = "reported" } },
+        [853] = { level = 15, minLevel = 10, xp = { value = 800, status = "reported" } }, -- Apothecary Zamah
+        [848] = { level = 15, minLevel = 10, xp = { value = 1050, status = "reported" } }, -- Fungal Spores
+        -- The Disruption Ends
+        [872] = { level = 15, minLevel = 9, xp = { value = 1050, status = "reported" } },
+        -- Parts and Pieces
+        [97253] = { level = 15, minLevel = 9, xp = { value = 1050, status = "reported" } },
+        [3922] = { level = 15, minLevel = 10, xp = { value = 1050, status = "reported" } }, -- Nugget Slugs
+        [867] = { level = 15, minLevel = 12, xp = { value = 1050, status = "reported" } }, -- Harpy Raiders
+        [902] = { level = 16, minLevel = 10, xp = { value = 1150, status = "reported" } }, -- Samophlange
+        [881] = { level = 16, minLevel = 10, xp = { value = 1450, status = "reported" } }, -- Echeyakee
+        [850] = { level = 16, minLevel = 11, xp = { value = 875, status = "reported" } }, -- Kolkar Leaders
+        [888] = { level = 16, minLevel = 9, xp = { value = 1150, status = "reported" } }, -- Stolen Booty
+        -- WANTED: Baron Longshore
+        [895] = { level = 16, minLevel = 11, xp = { value = 1150, status = "reported" } },
+        -- Harpy Lieutenants
+        [875] = { level = 16, minLevel = 12, xp = { value = 1150, status = "reported" } },
+        -- The Angry Scytheclaws
+        [905] = { level = 17, minLevel = 10, xp = { value = 1250, status = "reported" } },
+        -- Unwelcome Guests
+        [95508] = { level = 18, minLevel = 14, xp = { value = 1350, status = "reported" } },
+        [3261] = { level = 18, minLevel = 10, xp = { value = 140, status = "reported" } }, -- Jorn Skyseer
+        -- Bruised Pride and Lion Hides
+        [95494] = { level = 18, minLevel = 14, xp = { value = 1350, status = "reported" } },
+        -- Trouble in the Valley
+        [95621] = { level = 18, minLevel = 14, xp = { value = 1000, status = "reported" } },
+        [95507] = { level = 18, minLevel = 14, xp = { value = 1000, status = "reported" } }, -- Vrang's Game
+        [858] = { level = 18, minLevel = 13, xp = { value = 1350, status = "reported" } }, -- Ignition
+        -- Verog the Dervish
+        [851] = { level = 18, minLevel = 11, xp = { value = 1000, status = "reported" } },
+        [896] = { level = 18, minLevel = 13, xp = { value = 1700, status = "reported" } }, -- Miner's Fortune
+        [3281] = { level = 18, minLevel = 9, xp = { value = 1350, status = "reported" } }, -- Stolen Silver
+        -- Enraged Thunder Lizards
+        [907] = { level = 18, minLevel = 10, xp = { value = 1700, status = "reported" } },
+        [865] = { level = 18, minLevel = 13, xp = { value = 1350, status = "reported" } }, -- Raptor Horns
+        [863] = { level = 18, minLevel = 13, xp = { value = 1700, status = "reported" } }, -- The Escape
+        -- The Hermit Tanner
+        [95495] = { level = 18, minLevel = 14, xp = { value = 140, status = "reported" } },
+        [3923] = { level = 18, minLevel = 10, xp = { value = 340, status = "reported" } }, -- Rilli Greasygob
+        -- Samophlange Manual
+        [3924] = { level = 19, minLevel = 10, xp = { value = 1800, status = "reported" } },
+        [882] = { level = 19, minLevel = 10, xp = { value = 1800, status = "reported" } }, -- Ishamuhale
+        [852] = { level = 19, minLevel = 11, xp = { value = 1100, status = "reported" } }, -- Hezrul Bloodmark
+        [6541] = { level = 19, minLevel = 17, xp = { value = 150, status = "reported" } }, -- Report to Kadrak
+        -- The Warsong Reports
+        [6543] = { level = 19, minLevel = 17, xp = { value = 1800, status = "reported" } },
+        -- Letter to Jin'Zil
+        [1060] = { level = 20, minLevel = 15, xp = { value = 1550, status = "reported" } },
+        -- The Guns of Northwatch
+        [891] = { level = 20, minLevel = 13, xp = { value = 1550, status = "reported" } },
+        [4921] = { level = 20, minLevel = 14, xp = { value = 1150, status = "reported" } }, -- Lost in Battle
+        -- Her Name Is Olgra
+        [95774] = { level = 20, minLevel = 14, xp = { value = 1550, status = "reported" } },
+        -- Counterattack! (elite)
+        [4021] = { level = 20, minLevel = 11, xp = { value = 1950, status = "reported" } },
+        -- Serena Bloodfeather
+        [876] = { level = 20, minLevel = 12, xp = { value = 1950, status = "reported" } },
+        -- Consumed by Hatred
+        [899] = { level = 20, minLevel = 14, xp = { value = 1950, status = "reported" } },
+        -- Deepmoss Spider Eggs
+        [1069] = { level = 20, minLevel = 15, xp = { value = 1950, status = "reported" } },
+        -- Free From the Hold
+        [898] = { level = 20, minLevel = 13, xp = { value = 1950, status = "reported" } },
+        [92706] = { level = 20, minLevel = 15, xp = { value = 1950, status = "reported" } }, -- WANTED: Bruuz
+        -- Cry of the Thunderhawk
+        [913] = { level = 20, minLevel = 10, xp = { value = 1950, status = "reported" } },
     },
 
     -- Warsong Gulch reputation items: the Warsong Outriders (batch2, section 2; vendor
@@ -471,6 +584,23 @@ ns.RegisterCommon({
         { id = 12987, slot = "LEGS", source = { type = "world" }, status = "reported" }, -- Darkweave Breeches
         { id = 5201, slot = "MAINHAND", source = { type = "dungeon", dungeon = "DM" },
             status = "reported" }, -- Emberstone Staff
+
+        -- Added for the other hunter packs on 28 December 2026: the Orc pack's own rows, unchanged
+        -- (it keeps its copies), and Segmented Spider Leg from hunter-19-alliance-pack-data.md
+        { id = 5193, slot = "BACK", source = { type = "dungeon", dungeon = "DM" },
+            status = "reported" }, -- Cape of the Brotherhood
+        { id = 252491, slot = "CHEST", source = { type = "craft", profession = "Leatherworking" },
+            status = "reported" }, -- Trapper's Leather Armor
+        { id = 16987, slot = "WAIST", source = { type = "quest" }, status = "reported" }, -- Screecher Belt
+        { id = 271203, slot = "MAINHAND", source = { type = "dungeon", dungeon = "Ruins of Lordaeron" },
+            status = "reported" }, -- Segmented Spider Leg, two-hand
+        { id = 890, slot = "MAINHAND", source = { type = "world" },
+            status = "reported" }, -- Twisted Chanter's Staff, two-hand
+        { id = 13136, slot = "RANGED", source = { type = "world" }, status = "reported" }, -- Lil Timmy's Peashooter
+        { id = 6469, slot = "RANGED", source = { type = "dungeon", dungeon = "WC" },
+            status = "reported" }, -- Venomstrike
+        { id = 5439, slot = "QUIVER", source = { type = "vendor" }, status = "reported" }, -- Small Quiver
+        { id = 3464, slot = "AMMO", source = { type = "world" }, status = "unknown" }, -- Feathered Arrow
     },
 
     -- Enchants by spell ID ([Mocha], REPORTED). Whether each applies to level 19 gear
