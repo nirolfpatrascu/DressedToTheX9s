@@ -59,3 +59,4 @@ First version.
 - Setup tab, route engine with step detection, skip and restore, and an XP ledger.
 - Next-step tracker, Route, Gear and Prep tabs, item tooltip line, battleground queue reminder.
 - Settings page in the game options and an addon compartment entry.
+- Hunter 19 (Horde): Letter to Jin'Zil, The Guns of Northwatch and Lost in Battle (4,250 XP) are held to protect level 18. They are off unless "Held quests (level 18)" is switched on in Setup row 8. A new step after the last level 18 quest says to cross into 19 with the smallest XP step, and lists them.
