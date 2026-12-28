@@ -1,5 +1,7 @@
 -- Fills the Setup tab: the ten setup questions (row 8 also asks for the role
--- when the pack offers more than one), then the target level and the reserves, and a "Finish setup" button until setup is finished. Opens
+-- when the pack offers more than one), then the target level and the reserves, the
+-- switches for the step pins on the map and the minimap (ns.Marks keeps them),
+-- and a "Finish setup" button until setup is finished. Opens
 -- the main window on this tab at login while setup is not finished.
 
 local addonName, ns = ...
@@ -30,6 +32,7 @@ local rowOrder = {} -- every row, top to bottom
 local planRow, packRows = nil, {} -- packRows: rows shown only with a pack
 local planChoice, specChoice, carryChoice, goldChoice, materialsChoice, talentsChoice, variantChoice
 local levellingChoice
+local pinChoices = {} -- kind of mark -> its switch
 local helperField, targetField, hardField, reserveField
 local crafterRow, setRow
 local crafterToggles, setToggles = {}, {}
@@ -178,6 +181,15 @@ local function BuildRows()
             end)
     end
 
+    -- The step pins, on by default. The same settings as /x9 marks map|minimap.
+    for _, pin in ipairs({ { "map", L.SETUP_PINS_MAP }, { "minimap", L.SETUP_PINS_MINIMAP } }) do
+        local choice = AddChoice(CreateRow(pin[2], true), function(value)
+            ns.Marks.Set(pin[1], value)
+        end)
+        choice:SetOptions(YesNo())
+        pinChoices[pin[1]] = choice
+    end
+
     finishButton = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
     finishButton:SetSize(SIZES.holdButtonWidth, SIZES.buttonHeight)
     finishButton:SetText(L.SETUP_FINISH)
@@ -323,6 +335,9 @@ local function FillPackRows(pack)
     talentsChoice:SetValue(profile.extraTalents == true)
     variantChoice:SetValue(profile.everyVariant == true)
     levellingChoice:SetValue(profile.levellingRoute == true)
+    for kind, choice in pairs(pinChoices) do
+        choice:SetValue(ns.Marks.IsOn(kind))
+    end
     FillToggles(crafterRow, crafterToggles, GetCrafterEntries(pack), "crafters")
     FillToggles(setRow, setToggles, GetSetEntries(pack), "sets")
 
@@ -447,6 +462,7 @@ local function FillTab()
         content = page
     end
     BuildRows()
+    ns.Marks.OnSettingsChange(Refresh) -- /x9 marks and the pin switch on the panels
     page:SetScript("OnShow", function()
         isOpen = true
         Refresh()

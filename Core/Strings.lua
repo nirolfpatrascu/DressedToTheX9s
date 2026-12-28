@@ -288,6 +288,8 @@ ns.L = {
     SETUP_ROLE = "Role: %s",
     SETUP_EVERY_VARIANT = "9. Every variant of an item",
     SETUP_LEVELLING_ROUTE = "10. Show a levelling route",
+    SETUP_PINS_MAP = "Pins on the map",
+    SETUP_PINS_MINIMAP = "Pins on the minimap",
     SETUP_TARGET = "Target level",
     SETUP_HARD_RESERVE = "Hard reserve (XP)",
     SETUP_TARGET_RESERVE = "Target reserve (XP)",
@@ -900,7 +902,7 @@ ns.L = {
     MARK_SWITCH_PENDING_ON = "Turns back on when the fight ends. Click again to cancel.",
     MARK_SWITCH_LATER = "x9s: the step marks change when the fight ends.",
     MARK_SWITCH_CANCELLED = "x9s: the step marks stay as they are.",
-    MARK_SWITCH_MORE = "Each kind on its own: /x9 marks, or Options, AddOns, Dressed to the x9s.",
+    MARK_SWITCH_MORE = "Each kind on its own: the Setup tab (pins), /x9 marks, or Options, AddOns, Dressed to the x9s.",
     SETTINGS_MARKS = "Step marks",
 
     -- Bug report (/x9 bug)

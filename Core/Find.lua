@@ -29,6 +29,8 @@ local SETTINGS = {
     { text = "SETUP_SETS", where = "setup" },
     { text = "SETUP_EVERY_VARIANT", where = "setup" },
     { text = "SETUP_LEVELLING_ROUTE", where = "setup" },
+    { text = "SETUP_PINS_MAP", where = "setup", command = "/x9 marks map on|off" },
+    { text = "SETUP_PINS_MINIMAP", where = "setup", command = "/x9 marks minimap on|off" },
     { text = "SETUP_TARGET", where = "options", command = "/x9 target <level>" },
     { text = "SETUP_HARD_RESERVE", where = "options", command = "/x9 reserve hard <xp>" },
     { text = "SETUP_TARGET_RESERVE", where = "options", command = "/x9 reserve target <xp>" },
