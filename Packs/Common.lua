@@ -109,8 +109,10 @@ ns.RegisterCommon({
         -- Blue Striped Racer (Nat Pagle's Extreme Anglin' Boots)
         [8221] = { xp = { value = 0, status = "reported" } },
         [8225] = { xp = { value = 0, status = "reported" } },
-        -- Friend of the Library (Erudite's Amulet)
-        [78150] = { level = 20, xp = { status = "unknown" } },
+        -- Friend of the Library (Erudite's Amulet). missing-data-batch1.md, section 1.1: 160 XP
+        -- once ([OOG]) or for each of the ten books (a player report), so 1,600 is planned
+        -- until one book is measured. Level: about 23 there, 20 in the older files
+        [78150] = { level = 23, xp = { value = 1600, low = 160, status = "conflicting" } },
         -- Wailing Caverns: the Leaders of the Fang chain (two steps in Thunder Bluff)
         [1489] = { level = 16, minLevel = 12, xp = { value = 290, status = "reported" } }, -- Hamuul Runetotem
         [1490] = { level = 16, minLevel = 12, xp = { value = 120, status = "reported" } }, -- Nara Wildmane
@@ -148,28 +150,31 @@ ns.RegisterCommon({
         [1200] = { level = 27, minLevel = 18, dungeon = "BFD",
             xp = { value = 7850, low = 3300, status = "conflicting" } },
         [1198] = { level = 24, minLevel = 18, xp = { value = 5700, status = "reported" } },
-        -- Raene's Cleansing: the final quest (old comments: 3,050 XP; no Forever value),
-        -- then the chain before it, in order
-        [1046] = { level = 30, minLevel = 18, xp = { status = "unknown" } },
-        [991] = { xp = { status = "unknown" } },
-        [1023] = { xp = { status = "unknown" } },
-        [1024] = { xp = { status = "unknown" } },
-        [1026] = { xp = { status = "unknown" } },
-        [1027] = { xp = { status = "unknown" } },
-        [1028] = { xp = { status = "unknown" } },
-        [1055] = { xp = { status = "unknown" } },
-        [1029] = { xp = { status = "unknown" } },
-        [1030] = { xp = { status = "unknown" } },
-        [1045] = { xp = { status = "unknown" } },
-        -- WANTED: Chok'sul
-        [256] = { level = 22, minLevel = 17, xp = { status = "unknown" } },
+        -- Raene's Cleansing: the final quest, then the chain before it, in order
+        -- (missing-data-batch1.md, section 1.2, from [OOG]). All eleven need level 18 and
+        -- give 17,385 XP together, of the 19,400 of level 18: no pack has steps for the
+        -- chain. The final quest is "about 31" there, 30 in the older files
+        [1046] = { level = 31, minLevel = 18, xp = { value = 3050, status = "reported" } },
+        [991] = { level = 19, minLevel = 18, xp = { value = 1450, status = "reported" } },
+        [1023] = { level = 21, minLevel = 18, xp = { value = 1250, status = "reported" } },
+        [1024] = { level = 21, minLevel = 18, xp = { value = 825, status = "reported" } },
+        [1026] = { level = 27, minLevel = 18, xp = { value = 2200, status = "reported" } },
+        [1027] = { level = 28, minLevel = 18, xp = { value = 2300, status = "reported" } },
+        [1028] = { level = 28, minLevel = 18, xp = { value = 1700, status = "reported" } },
+        [1055] = { level = 28, minLevel = 18, xp = { value = 230, status = "reported" } },
+        [1029] = { level = 28, minLevel = 18, xp = { value = 230, status = "reported" } },
+        [1030] = { level = 28, minLevel = 18, xp = { value = 1700, status = "reported" } },
+        [1045] = { level = 30, minLevel = 18, xp = { value = 2450, status = "reported" } },
+        -- WANTED: Chok'sul (missing-data-batch1.md, section 1.1; "about 24" there, 22 before)
+        [256] = { level = 24, minLevel = 17, xp = { value = 1750, status = "reported" } },
         -- Remember That I Love You: part 2, then the part before it (hunter-19-alliance)
         [95161] = { level = 22, minLevel = 15, xp = { value = 180, status = "reported" } },
         [92415] = { level = 22, minLevel = 15, dungeon = "Ruins of Lordaeron",
             xp = { value = 6200, status = "reported" } },
-        -- Deathstalkers in Shadowfang (druid-19-pack-data.md, section 5: a copy of a
-        -- database from the beta)
-        [1098] = { level = 25, minLevel = 18, dungeon = "SFK", xp = { value = 2000, status = "reported" } },
+        -- Deathstalkers in Shadowfang: 5,350 in missing-data-batch1.md, section 1.1 ([OOG]),
+        -- 2,000 in druid-19-pack-data.md, section 5 (a copy of a database from the beta)
+        [1098] = { level = 25, minLevel = 18, dungeon = "SFK",
+            xp = { value = 5350, low = 2000, status = "conflicting" } },
         -- Battle of Hillsbrad, the final quest (old comment: 2,250 XP; no Forever value).
         -- No pack has steps for it (Florin, 28 December 2026: not for now)
         [550] = { level = 32, minLevel = 19, xp = { status = "unknown" } },
@@ -200,12 +205,38 @@ ns.RegisterCommon({
         [394] = { level = 31, minLevel = 16, xp = { value = 250, status = "reported" } }, -- The Head of the Beast
         [395] = { level = 31, minLevel = 16, xp = { value = 625, status = "reported" } }, -- Brotherhood's End
         [396] = { level = 31, minLevel = 16, xp = { value = 3750, status = "reported" } }, -- An Audience with the King
-        -- Added from priest-19-pack-data.md, section 5 (druid and mage files too): no XP in any
-        [92401] = { minLevel = 15, xp = { status = "unknown" } }, -- A Frightened Request
-        [1013] = { minLevel = 16, dungeon = "SFK", xp = { status = "unknown" } }, -- The Book of Ur
+        -- Added from priest-19-pack-data.md, section 5 (druid and mage files too). XP, levels
+        -- and the dungeon of 92401: missing-data-batch1.md, section 1.1 ([OOG])
+        -- A Frightened Request ("about 24")
+        [92401] = { level = 24, minLevel = 15, dungeon = "Ruins of Lordaeron",
+            xp = { value = 4600, status = "reported" } },
+        -- The Book of Ur
+        [1013] = { level = 26, minLevel = 16, dungeon = "SFK", xp = { value = 5600, status = "reported" } },
         [981] = { minLevel = 13, xp = { status = "unknown" } }, -- The Tower of Althalaxx, the last quest
         -- Allegiance to the Old Gods, part 2 (warlock file, section 5): no minimum level, no XP
         [6565] = { level = 26, xp = { status = "unknown" } },
+
+        -- Added from missing-data-batch1.md, section 1.1, on 28 December 2026 ([OOG], game data
+        -- 1.60.1): quests whose ID no file had before. REPORTED.
+        -- Horde Presence (Jutebraid Gloves; level 30, elite) and The Runed Scroll before it
+        [3514] = { level = 30, minLevel = 15, xp = { value = 2950, status = "reported" } },
+        [3513] = { level = 25, minLevel = 15, xp = { value = 2550, status = "reported" } },
+        -- Retrieval for Mauren (Spellcrafter Wand)
+        [1078] = { level = 26, minLevel = 17, xp = { value = 2100, status = "reported" } },
+        -- Dangerous! (Charred Wand). It needs level 19: no pack has a step for it
+        [567] = { level = 30, minLevel = 19, xp = { value = 2300, status = "reported" } },
+        -- Hidden Enemies, in order (Kris of Orgrimmar, Axe of Orgrimmar). 5728 is done inside
+        -- Ragefire Chasm. Which of them gives the reward is not known
+        [5726] = { level = 12, minLevel = 9, xp = { value = 900, status = "reported" } },
+        [5727] = { level = 12, minLevel = 9, xp = { value = 460, status = "reported" } },
+        [5728] = { level = 16, minLevel = 9, dungeon = "RFC", xp = { value = 2350, status = "reported" } },
+        [5729] = { level = 15, minLevel = 9, xp = { value = 110, status = "reported" } },
+        [5730] = { level = 16, minLevel = 9, xp = { value = 1450, status = "reported" } },
+        -- Old Ironforge Incursion (Ironforge Greathammer; the warrior file places it in the Hall
+        -- of Thanes) and Underground Map before it
+        [96393] = { level = 16, minLevel = 9, dungeon = "Hall of Thanes",
+            xp = { value = 3200, status = "reported" } },
+        [96391] = { level = 15, minLevel = 9, xp = { value = 1050, status = "reported" } },
 
         -- Added for the other hunter packs on 28 December 2026: the Barrens for levels 12 to 17, from
         -- hunter-19-barrens-route-12-to-17.md, section 2; the Orc pack has the same values.
@@ -507,8 +538,10 @@ ns.RegisterCommon({
             status = "confirmed" }, -- Greater Insignia of the Horde
         { id = 4381, slot = "TRINKET", source = { type = "craft", profession = "Engineering" },
             status = "reported" }, -- Minor Recombobulator
-        { id = 5815, slot = "MAINHAND", source = { type = "quest", quest = 1046 }, needs = { faction = "Alliance" },
-            status = "reported" }, -- Glacial Stone
+        -- Glacial Stone: the last of Raene's Cleansing, 17,385 XP with the ten quests before it
+        { id = 5815, slot = "MAINHAND", needs = { faction = "Alliance" }, status = "reported",
+            source = { type = "quest", quest = 1046,
+                chain = { 991, 1023, 1024, 1026, 1027, 1028, 1055, 1029, 1030, 1045 } } },
         { id = 270018, slot = "MAINHAND", source = { type = "quest", quest = 914 }, needs = { faction = "Horde" },
             status = "reported" }, -- Hammerbone
         { id = 3822, slot = "MAINHAND", source = { type = "quest", quest = 550 }, needs = { faction = "Horde" },
@@ -629,9 +662,9 @@ ns.RegisterCommon({
         -- The quest behind it differs by faction (1200 or 6561), so the class pack names it
         { id = 7001, slot = "RANGED", status = "confirmed" }, -- Gravestone Scepter
         -- Their quests, Retrieval for Mauren and Dangerous!, have no ID in any file
-        { id = 6677, slot = "RANGED", source = { type = "quest" },
+        { id = 6677, slot = "RANGED", source = { type = "quest", quest = 1078 },
             needs = { faction = "Alliance" }, status = "reported" }, -- Spellcrafter Wand
-        { id = 5250, slot = "RANGED", source = { type = "quest" },
+        { id = 5250, slot = "RANGED", source = { type = "quest", quest = 567 },
             needs = { faction = "Horde" }, status = "reported" }, -- Charred Wand
         { id = 11288, slot = "RANGED", source = { type = "craft", profession = "Enchanting" },
             status = "reported" }, -- Greater Magic Wand
@@ -650,9 +683,9 @@ ns.RegisterCommon({
             status = "reported" }, -- Wrangler's Wristbands (random suffix)
         { id = 5970, slot = "HANDS", source = { type = "dungeon", dungeon = "WC" },
             status = "reported" }, -- Serpent Gloves
-        -- Its quest, Horde Presence, has no ID in any file
-        { id = 10654, slot = "HANDS", source = { type = "quest" },
-            needs = { faction = "Horde" }, status = "reported" }, -- Jutebraid Gloves
+        -- Jutebraid Gloves: Horde Presence, after The Runed Scroll
+        { id = 10654, slot = "HANDS", source = { type = "quest", quest = 3514, chain = { 3513 } },
+            needs = { faction = "Horde" }, status = "reported" },
         { id = 271210, slot = "WAIST", source = { type = "dungeon", dungeon = "Ruins of Lordaeron" },
             status = "reported" }, -- Tuskwrap Belt
         { id = 252443, slot = "FEET", source = { type = "craft", profession = "Leatherworking" },
@@ -695,6 +728,31 @@ ns.RegisterCommon({
             status = "reported" }, -- Venomstrike
         { id = 5439, slot = "QUIVER", source = { type = "vendor" }, status = "reported" }, -- Small Quiver
         { id = 3464, slot = "AMMO", source = { type = "world" }, status = "unknown" }, -- Feathered Arrow
+
+        -- Added from missing-data-batch1.md, section 2, on 28 December 2026: items the class files
+        -- name without an ID. IDs, required levels and sources from [OOG], REPORTED.
+        -- Guard's Chain Shirt: mail, requires 15, bind on pickup; Blacksmithing 80, plans from a drop
+        { id = 250489, slot = "CHEST", source = { type = "craft", profession = "Blacksmithing" },
+            status = "reported" },
+        -- Brawler's Leather Gloves: requires 15, bind on pickup; Leatherworking 75
+        { id = 252494, slot = "HANDS", source = { type = "craft", profession = "Leatherworking" },
+            status = "reported" },
+        -- Signet of the Zhevra: requires 18, bind on pickup; Swiftmane, a level 21 rare in the
+        -- Barrens (open world: kill XP unless a helper removes it)
+        { id = 285330, slot = "FINGER", source = { type = "world" }, status = "reported" },
+        -- Lavishly Jeweled Ring: requires 17; Gilnid
+        { id = 1156, slot = "FINGER", source = { type = "dungeon", dungeon = "DM" }, status = "reported" },
+        -- Sludge-Stained Band: requires 16, bind on equip; Sludge Beast (rare, the Barrens) or bought
+        { id = 286535, slot = "FINGER", source = { type = "world" }, status = "reported" },
+        -- Band of the Fist: Allegiance to the Old Gods, a choice with Chestnut Mantle
+        { id = 17694, slot = "FINGER", source = { type = "quest", quest = 6565 },
+            needs = { faction = "Horde" }, status = "reported" },
+        -- Ironforge Greathammer and Axe of Orgrimmar, two-hand. [OOG] gives no source; the
+        -- warrior file names these quests (REPORTED)
+        { id = 279895, slot = "MAINHAND", source = { type = "quest", quest = 96393, chain = { 96391 } },
+            needs = { faction = "Alliance" }, status = "reported" },
+        { id = 15424, slot = "MAINHAND", needs = { faction = "Horde" }, status = "reported",
+            source = { type = "quest", quest = 5730, chain = { 5726, 5727, 5728, 5729 } } },
     },
 
     -- Enchants by spell ID ([Mocha], REPORTED). Whether each applies to level 19 gear
