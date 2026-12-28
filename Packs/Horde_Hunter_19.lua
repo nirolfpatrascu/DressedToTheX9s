@@ -242,15 +242,11 @@ local pack = {
         [96875] = { level = 10, minLevel = 6, xp = { value = 850, status = "reported" } },
         -- Stormy Potential
         [97282] = { level = 10, minLevel = 6, xp = { value = 875, low = 850, status = "conflicting" } },
-        -- The hunter pet quests ("Taming the Beast", at the hunter trainer at 10): the IDs
-        -- and their order 6062, 6083, 6082, 6081 given by Florin on 25 December 2026,
-        -- REPORTED. Their level and XP are not known (check C19): the ledger shows the
-        -- rows after them as unknown until they are turned in, and the XP log records
-        -- the real values then.
-        [6062] = { xp = { status = "unknown" } },
-        [6083] = { xp = { status = "unknown" } },
-        [6082] = { xp = { status = "unknown" } },
-        [6081] = { xp = { status = "unknown" } },
+        -- The hunter pet quests ("Taming the Beast", at the hunter trainer at 10), in the order
+        -- 6062, 6083, 6082, 6081. Level 10; XP 850, 850, 850 and 420, REPORTED, from
+        -- hunter-19-alliance-pack-data.md, section 2.3 ([OOG], game data 1.60.1). Common rows.
+        -- Not read in game yet (check C19): the XP log records the real values.
+        [6062] = "common", [6083] = "common", [6082] = "common", [6081] = "common",
         -- Lost But Not Forgotten
         [816] = { level = 11, minLevel = 8, xp = { value = 875, status = "reported" } },
         [835] = { level = 11, minLevel = 7, xp = { value = 875, status = "reported" } }, -- Securing the Lines
