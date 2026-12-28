@@ -194,10 +194,10 @@ local pack = {
         [6088] = { level = 10, minLevel = 10, xp = { value = 850, status = "reported" } }, -- Taming the Beast (Tauren)
         -- Training the Beast (Tauren)
         [6089] = { level = 10, minLevel = 10, xp = { value = 420, status = "reported" } },
-        [6062] = { level = 10, minLevel = 10, xp = { value = 850, status = "reported" } }, -- Taming the Beast (Troll)
-        [6083] = { level = 10, minLevel = 10, xp = { value = 850, status = "reported" } }, -- Taming the Beast (Troll)
-        [6082] = { level = 10, minLevel = 10, xp = { value = 850, status = "reported" } }, -- Taming the Beast (Troll)
-        [6081] = { level = 10, minLevel = 10, xp = { value = 420, status = "reported" } }, -- Training the Beast (Troll)
+        [6062] = "common", -- Taming the Beast (Troll)
+        [6083] = "common", -- Taming the Beast (Troll)
+        [6082] = "common", -- Taming the Beast (Troll)
+        [6081] = "common", -- Training the Beast (Troll)
     },
 
     -- The quests that give a Warsong Gulch Mark of Honor: 8567 and 8569 for the Alliance,

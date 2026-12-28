@@ -88,12 +88,11 @@ local pack = {
         { id = 6629, common = true, sets = { "flag" }, best = { "flag" },
             tier = "want" },
         { id = 20427, common = true, tier = "optional" },
-        { id = 5193, slot = "BACK", source = { type = "dungeon", dungeon = "DM" }, status = "reported" },
+        { id = 5193, common = true },
 
         -- Chest
-        { id = 252491, slot = "CHEST", sets = { "damage", "utility" }, best = { "damage", "utility" },
-            tier = "must", source = { type = "craft", profession = "Leatherworking" },
-            enchant = { id = 20025, common = true }, status = "reported" },
+        { id = 252491, common = true, sets = { "damage", "utility" }, best = { "damage", "utility" },
+            tier = "must", enchant = { id = 20025, common = true } },
         { id = 10399, common = true, sets = { "flag" }, best = { "flag" },
             tier = "want",
             enchant = { id = 20025, common = true } },
@@ -116,7 +115,7 @@ local pack = {
             tier = "want" },
         { id = 6468, common = true, sets = { "flag" }, best = { "flag" },
             tier = "want" },
-        { id = 16987, slot = "WAIST", source = { type = "quest" }, status = "reported" },
+        { id = 16987, common = true },
 
         -- Legs
         { id = 10410, common = true, sets = { "damage", "utility" }, best = { "damage", "utility" },
@@ -157,20 +156,16 @@ local pack = {
             tier = "want" },
 
         -- Ranged
-        { id = 13136, slot = "RANGED", sets = { "damage" }, best = { "damage" },
-            source = { type = "world" },
-            enchant = { id = 1217206, common = true }, status = "reported" },
-        { id = 6469, slot = "RANGED", sets = { "utility" }, best = { "utility" },
-            tier = "must", source = { type = "dungeon", dungeon = "WC" },
-            enchant = { id = 1217206, common = true }, status = "reported" },
+        { id = 13136, common = true, sets = { "damage" }, best = { "damage" },
+            enchant = { id = 1217206, common = true } },
+        { id = 6469, common = true, sets = { "utility" }, best = { "utility" },
+            tier = "must", enchant = { id = 1217206, common = true } },
         { id = 20437, common = true, sets = { "flag" }, best = { "flag" },
             tier = "optional", enchant = { id = 1217206, common = true } },
 
         -- Quiver and ammunition
-        { id = 5439, slot = "QUIVER", sets = { "damage", "utility", "flag" },
-            tier = "must", source = { type = "vendor" }, status = "reported" },
-        { id = 3464, slot = "AMMO", sets = { "utility", "flag" },
-            tier = "want", source = { type = "world" }, status = "unknown" },
+        { id = 5439, common = true, sets = { "damage", "utility", "flag" }, tier = "must" },
+        { id = 3464, common = true, sets = { "utility", "flag" }, tier = "want" },
     },
 
     quests = {
@@ -278,123 +273,82 @@ local pack = {
         [809] = { level = 13, minLevel = 4, xp = { value = 460, status = "reported" } }, -- Ak'Zeloth
         [924] = { level = 14, minLevel = 9, xp = { value = 1250, status = "reported" } }, -- The Demon Seed
 
-        -- The Barrens (Barrens file, section 2)
-        -- A Bundle of Hides
-        [6361] = { level = 10, minLevel = 10, xp = { value = 210, status = "reported" } },
-        -- Tal the Wind Rider Master
-        [6363] = { level = 10, minLevel = 10, xp = { value = 210, status = "reported" } },
-        -- Doras the Wind Rider Master
-        [6385] = { level = 10, minLevel = 10, xp = { value = 210, status = "reported" } },
-        [6364] = { level = 10, minLevel = 10, xp = { value = 1050, status = "reported" } }, -- Return to Jahan
-        -- Return to the Crossroads
-        [6386] = { level = 10, minLevel = 10, xp = { value = 1050, status = "reported" } },
-        [860] = { level = 10, minLevel = 10, xp = { value = 85, status = "reported" } }, -- Sergra Darkthorn
+        -- The Barrens (Barrens file, section 2): common rows
+        [6361] = "common", -- A Bundle of Hides
+        [6363] = "common", -- Tal the Wind Rider Master
+        [6385] = "common", -- Doras the Wind Rider Master
+        [6364] = "common", -- Return to Jahan
+        [6386] = "common", -- Return to the Crossroads
+        [860] = "common", -- Sergra Darkthorn
         [886] = "common", -- The Barrens Oases
-        -- Meats to Orgrimmar
-        [6365] = { level = 10, minLevel = 10, xp = { value = 210, status = "reported" } },
-        -- Ride to Orgrimmar
-        [6384] = { level = 10, minLevel = 10, xp = { value = 420, status = "reported" } },
-        -- Ride to Thunder Bluff
-        [6362] = { level = 10, minLevel = 10, xp = { value = 420, status = "reported" } },
-        -- Wharfmaster Dizzywig
-        [1492] = { level = 11, minLevel = 9, xp = { value = 440, status = "reported" } },
-        -- Plainstrider Menace
-        [844] = { level = 12, minLevel = 10, xp = { value = 900, status = "reported" } },
-        -- Disrupt the Attacks
-        [871] = { level = 12, minLevel = 9, xp = { value = 900, status = "reported" } },
-        [869] = { level = 13, minLevel = 9, xp = { value = 900, status = "reported" } }, -- Raptor Thieves
-        -- Journey to the Crossroads
-        [98024] = { level = 13, minLevel = 7, xp = { value = 460, status = "reported" } },
-        [845] = { level = 13, minLevel = 10, xp = { value = 900, status = "reported" } }, -- The Zhevra
-        -- The Forgotten Pools
-        [870] = "common",
-        -- The Missing Shipment
-        [890] = { level = 14, minLevel = 9, xp = { value = 100, status = "reported" } },
-        -- The Missing Shipment
-        [892] = { level = 14, minLevel = 9, xp = { value = 100, status = "reported" } },
-        [894] = { level = 14, minLevel = 10, xp = { value = 750, status = "reported" } }, -- Samophlange
-        [900] = { level = 14, minLevel = 10, xp = { value = 490, status = "reported" } }, -- Samophlange
-        [901] = { level = 14, minLevel = 10, xp = { value = 750, status = "reported" } }, -- Samophlange
-        -- Supplies for the Crossroads
-        [5041] = { level = 14, minLevel = 9, xp = { value = 975, status = "reported" } },
-        [855] = { level = 14, minLevel = 9, xp = { value = 1250, status = "reported" } }, -- Centaur Bracers
-        -- Southsea Freebooters
-        [887] = { level = 14, minLevel = 9, xp = { value = 750, status = "reported" } },
-        -- Wenikee Boltbucket
-        [3921] = { level = 14, minLevel = 10, xp = { value = 490, status = "reported" } },
-        [819] = { level = 15, minLevel = 11, xp = { value = 1050, status = "reported" } }, -- Chen's Empty Keg
-        [821] = { level = 15, minLevel = 11, xp = { value = 1350, status = "reported" } }, -- Chen's Empty Keg
-        [3301] = { level = 15, minLevel = 10, xp = { value = 1050, status = "reported" } }, -- Mura Runetotem
-        -- Prowlers of the Barrens
-        [903] = { level = 15, minLevel = 10, xp = { value = 1050, status = "reported" } },
-        [853] = { level = 15, minLevel = 10, xp = { value = 800, status = "reported" } }, -- Apothecary Zamah
-        [848] = { level = 15, minLevel = 10, xp = { value = 1050, status = "reported" } }, -- Fungal Spores
-        -- The Disruption Ends
-        [872] = { level = 15, minLevel = 9, xp = { value = 1050, status = "reported" } },
-        -- Parts and Pieces
-        [97253] = { level = 15, minLevel = 9, xp = { value = 1050, status = "reported" } },
-        [3922] = { level = 15, minLevel = 10, xp = { value = 1050, status = "reported" } }, -- Nugget Slugs
-        [867] = { level = 15, minLevel = 12, xp = { value = 1050, status = "reported" } }, -- Harpy Raiders
-        [902] = { level = 16, minLevel = 10, xp = { value = 1150, status = "reported" } }, -- Samophlange
+        [6365] = "common", -- Meats to Orgrimmar
+        [6384] = "common", -- Ride to Orgrimmar
+        [6362] = "common", -- Ride to Thunder Bluff
+        [1492] = "common", -- Wharfmaster Dizzywig
+        [844] = "common", -- Plainstrider Menace
+        [871] = "common", -- Disrupt the Attacks
+        [869] = "common", -- Raptor Thieves
+        [98024] = "common", -- Journey to the Crossroads
+        [845] = "common", -- The Zhevra
+        [870] = "common", -- The Forgotten Pools
+        [890] = "common", -- The Missing Shipment
+        [892] = "common", -- The Missing Shipment
+        [894] = "common", -- Samophlange
+        [900] = "common", -- Samophlange
+        [901] = "common", -- Samophlange
+        [5041] = "common", -- Supplies for the Crossroads
+        [855] = "common", -- Centaur Bracers
+        [887] = "common", -- Southsea Freebooters
+        [3921] = "common", -- Wenikee Boltbucket
+        [819] = "common", -- Chen's Empty Keg
+        [821] = "common", -- Chen's Empty Keg
+        [3301] = "common", -- Mura Runetotem
+        [903] = "common", -- Prowlers of the Barrens
+        [853] = "common", -- Apothecary Zamah
+        [848] = "common", -- Fungal Spores
+        [872] = "common", -- The Disruption Ends
+        [97253] = "common", -- Parts and Pieces
+        [3922] = "common", -- Nugget Slugs
+        [867] = "common", -- Harpy Raiders
+        [902] = "common", -- Samophlange
         [880] = "common", -- Altered Beings
-        [881] = { level = 16, minLevel = 10, xp = { value = 1450, status = "reported" } }, -- Echeyakee
-        -- The Stagnant Oasis
-        [877] = "common",
-        [850] = { level = 16, minLevel = 11, xp = { value = 875, status = "reported" } }, -- Kolkar Leaders
-        [888] = { level = 16, minLevel = 9, xp = { value = 1150, status = "reported" } }, -- Stolen Booty
-        -- WANTED: Baron Longshore
-        [895] = { level = 16, minLevel = 11, xp = { value = 1150, status = "reported" } },
-        -- Harpy Lieutenants
-        [875] = { level = 16, minLevel = 12, xp = { value = 1150, status = "reported" } },
-        -- The Angry Scytheclaws
-        [905] = { level = 17, minLevel = 10, xp = { value = 1250, status = "reported" } },
-        -- Unwelcome Guests
-        [95508] = { level = 18, minLevel = 14, xp = { value = 1350, status = "reported" } },
-        [3261] = { level = 18, minLevel = 10, xp = { value = 140, status = "reported" } }, -- Jorn Skyseer
-        -- Bruised Pride and Lion Hides
-        [95494] = { level = 18, minLevel = 14, xp = { value = 1350, status = "reported" } },
-        -- Trouble in the Valley
-        [95621] = { level = 18, minLevel = 14, xp = { value = 1000, status = "reported" } },
-        [95507] = { level = 18, minLevel = 14, xp = { value = 1000, status = "reported" } }, -- Vrang's Game
-        [858] = { level = 18, minLevel = 13, xp = { value = 1350, status = "reported" } }, -- Ignition
-        -- Verog the Dervish
-        [851] = { level = 18, minLevel = 11, xp = { value = 1000, status = "reported" } },
-        [896] = { level = 18, minLevel = 13, xp = { value = 1700, status = "reported" } }, -- Miner's Fortune
-        [3281] = { level = 18, minLevel = 9, xp = { value = 1350, status = "reported" } }, -- Stolen Silver
-        -- Enraged Thunder Lizards
-        [907] = { level = 18, minLevel = 10, xp = { value = 1700, status = "reported" } },
-        [865] = { level = 18, minLevel = 13, xp = { value = 1350, status = "reported" } }, -- Raptor Horns
-        [863] = { level = 18, minLevel = 13, xp = { value = 1700, status = "reported" } }, -- The Escape
-        -- The Hermit Tanner
-        [95495] = { level = 18, minLevel = 14, xp = { value = 140, status = "reported" } },
-        [3923] = { level = 18, minLevel = 10, xp = { value = 340, status = "reported" } }, -- Rilli Greasygob
-        -- Samophlange Manual
-        [3924] = { level = 19, minLevel = 10, xp = { value = 1800, status = "reported" } },
-        [882] = { level = 19, minLevel = 10, xp = { value = 1800, status = "reported" } }, -- Ishamuhale
-        [852] = { level = 19, minLevel = 11, xp = { value = 1100, status = "reported" } }, -- Hezrul Bloodmark
-        [6541] = { level = 19, minLevel = 17, xp = { value = 150, status = "reported" } }, -- Report to Kadrak
-        -- The Warsong Reports
-        [6543] = { level = 19, minLevel = 17, xp = { value = 1800, status = "reported" } },
-        -- Letter to Jin'Zil
-        [1060] = { level = 20, minLevel = 15, xp = { value = 1550, status = "reported" } },
-        -- The Guns of Northwatch
-        [891] = { level = 20, minLevel = 13, xp = { value = 1550, status = "reported" } },
-        [4921] = { level = 20, minLevel = 14, xp = { value = 1150, status = "reported" } }, -- Lost in Battle
-        -- Her Name Is Olgra
-        [95774] = { level = 20, minLevel = 14, xp = { value = 1550, status = "reported" } },
-        -- Counterattack! (elite)
-        [4021] = { level = 20, minLevel = 11, xp = { value = 1950, status = "reported" } },
-        -- Serena Bloodfeather
-        [876] = { level = 20, minLevel = 12, xp = { value = 1950, status = "reported" } },
-        -- Consumed by Hatred
-        [899] = { level = 20, minLevel = 14, xp = { value = 1950, status = "reported" } },
-        -- Deepmoss Spider Eggs
-        [1069] = { level = 20, minLevel = 15, xp = { value = 1950, status = "reported" } },
-        -- Free From the Hold
-        [898] = { level = 20, minLevel = 13, xp = { value = 1950, status = "reported" } },
-        [92706] = { level = 20, minLevel = 15, xp = { value = 1950, status = "reported" } }, -- WANTED: Bruuz
-        -- Cry of the Thunderhawk
-        [913] = { level = 20, minLevel = 10, xp = { value = 1950, status = "reported" } },
+        [881] = "common", -- Echeyakee
+        [877] = "common", -- The Stagnant Oasis
+        [850] = "common", -- Kolkar Leaders
+        [888] = "common", -- Stolen Booty
+        [895] = "common", -- WANTED: Baron Longshore
+        [875] = "common", -- Harpy Lieutenants
+        [905] = "common", -- The Angry Scytheclaws
+        [95508] = "common", -- Unwelcome Guests
+        [3261] = "common", -- Jorn Skyseer
+        [95494] = "common", -- Bruised Pride and Lion Hides
+        [95621] = "common", -- Trouble in the Valley
+        [95507] = "common", -- Vrang's Game
+        [858] = "common", -- Ignition
+        [851] = "common", -- Verog the Dervish
+        [896] = "common", -- Miner's Fortune
+        [3281] = "common", -- Stolen Silver
+        [907] = "common", -- Enraged Thunder Lizards
+        [865] = "common", -- Raptor Horns
+        [863] = "common", -- The Escape
+        [95495] = "common", -- The Hermit Tanner
+        [3923] = "common", -- Rilli Greasygob
+        [3924] = "common", -- Samophlange Manual
+        [882] = "common", -- Ishamuhale
+        [852] = "common", -- Hezrul Bloodmark
+        [6541] = "common", -- Report to Kadrak
+        [6543] = "common", -- The Warsong Reports
+        [1060] = "common", -- Letter to Jin'Zil
+        [891] = "common", -- The Guns of Northwatch
+        [4921] = "common", -- Lost in Battle
+        [95774] = "common", -- Her Name Is Olgra
+        [4021] = "common", -- Counterattack! (elite)
+        [876] = "common", -- Serena Bloodfeather
+        [899] = "common", -- Consumed by Hatred
+        [1069] = "common", -- Deepmoss Spider Eggs
+        [898] = "common", -- Free From the Hold
+        [92706] = "common", -- WANTED: Bruuz
+        [913] = "common", -- Cry of the Thunderhawk
 
         -- Wailing Caverns (Barrens file, section 3; 6981 and 3369 are above): common rows
         [1489] = "common", -- Hamuul Runetotem

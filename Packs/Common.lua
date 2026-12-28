@@ -319,6 +319,12 @@ ns.RegisterCommon({
         [92706] = { level = 20, minLevel = 15, xp = { value = 1950, status = "reported" } }, -- WANTED: Bruuz
         -- Cry of the Thunderhawk
         [913] = { level = 20, minLevel = 10, xp = { value = 1950, status = "reported" } },
+        -- The hunter pet quests at 10 for Orc and Troll, in their order: hunter-19-alliance-
+        -- pack-data.md, section 2.3 (from [OOG], game data 1.60.1). The XP is REPORTED
+        [6062] = { level = 10, minLevel = 10, xp = { value = 850, status = "reported" } }, -- Taming the Beast
+        [6083] = { level = 10, minLevel = 10, xp = { value = 850, status = "reported" } }, -- Taming the Beast
+        [6082] = { level = 10, minLevel = 10, xp = { value = 850, status = "reported" } }, -- Taming the Beast
+        [6081] = { level = 10, minLevel = 10, xp = { value = 420, status = "reported" } }, -- Training the Beast
     },
 
     -- Warsong Gulch reputation items: the Warsong Outriders (batch2, section 2; vendor
