@@ -9,7 +9,7 @@ Prepared on 28 December 2026, updated on 29 December 2026. The repository exists
 | `.pkgmeta` | Tells the BigWigs packager the folder name (`DressedToTheX9s`), the changelog file (`CHANGELOG.md`) and what to leave out (docs, briefs, tools, the test and template packs) |
 | `.github/workflows/release.yml` | On a pushed tag `v*`, runs the packager, which builds the zip, attaches it to a GitHub release and uploads it to CurseForge |
 | `docs/CURSEFORGE.md` | A draft of the CurseForge description |
-| `DressedToTheX9s.toc` | `## Version: @project-version@` becomes the tag; `## X-Curse-Project-ID: 0` must become the project's ID |
+| `DressedToTheX9s.toc` | `## Version: @project-version@` becomes the tag; `## X-Curse-Project-ID: 1915125` is the CurseForge project |
 
 ## What the packager's pages said on 28 December 2026
 
