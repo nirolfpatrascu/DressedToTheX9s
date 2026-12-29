@@ -17,7 +17,7 @@ ns.Feedback = Feedback
 -- docs/CURSEFORGE.md and .github/ISSUE_TEMPLATE/config.yml: search those for
 -- FORM_ADDRESS and ISSUES_ADDRESS.
 Feedback.FORM_URL = "" -- the web form
-Feedback.ISSUES_URL = "" -- the GitHub issues page
+Feedback.ISSUES_URL = "https://github.com/nirolfpatrascu/DressedToTheX9s/issues" -- the GitHub issues page
 
 local LABEL_HEIGHT = SIZES.lineHeight + SPACE.xxs
 local ROW_HEIGHT = SIZES.lineHeight + SPACE.s

@@ -66,9 +66,8 @@ The pack schema is in `docs/PACK-SCHEMA.md`. A pack is one Lua file under `Packs
 
 ## Feedback
 
-1. **The web form** (no account needed): FORM_ADDRESS
-2. **GitHub Issues**: ISSUES_ADDRESS
-3. **The comments on CurseForge**: for everything else, such as questions and ideas.
+1. **GitHub Issues**: https://github.com/nirolfpatrascu/DressedToTheX9s/issues
+2. **The comments on CurseForge**: for everything else, such as questions and ideas.
 
 For a bug, type `/x9 bug` in the game, write what went wrong, press "Create report" and copy the text. For XP values, type `/x9 export` and copy the text. The addon sends nothing by itself.
 

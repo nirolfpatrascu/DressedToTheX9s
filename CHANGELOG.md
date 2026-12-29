@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.0 (beta), 29 December 2026
+
+The first public version. The XP guard, the turn-in lock, the alarm, the box, Undo, the login card and the map pins were tested in game on 28 and 29 December 2026 (game version 1.60.1, build 71619). The class plans are research data that has not been checked in game.
 
 - Fixed: a long line in the box ("Objective: ..., Durotar, Burning Blade Coven cave") was cut off with "..." when a shorter one had stood there before. It wraps now and the box grows to fit. The same fix applies to the wrapped lines of the smaller cards.
 - Undo is a button in the next step section of the box, between Skip and Done. It is always there, greyed out when there is nothing to take back, and its tooltip says what it would take back. The "x9s: changed" panel that closed after 8 seconds is gone; the chat line stays. `/x9 undo` works as before, also with the section switched off.
