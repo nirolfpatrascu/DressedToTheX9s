@@ -158,7 +158,7 @@ local GLOBALS = {
     { name = "GameTooltip.SetItemByID" },                 -- NEW (U4): the game's item tooltip
     { name = "C_Spell.GetSpellTexture" },                 -- NEW (U5): a buff's icon on the ready check
 
-    -- Training and taming steps done by themselves (fixes for 9869ed6)
+    -- Training and taming steps done by themselves (fixes for 1a171ae)
     { name = "GetNumSpellTabs", sample = true },
     { name = "GetSpellTabInfo" },
     { name = "GetSpellBookItemName" },
@@ -227,7 +227,7 @@ local EVENTS = {
     "QUEST_DATA_LOAD_RESULT",
     "UNIT_AURA",
     "PLAYER_REGEN_DISABLED", -- UNVERIFIED UI09: candidate, not confirmed in Forever
-    "SPELLS_CHANGED", -- UNVERIFIED NEW: training steps (fixes for 9869ed6)
+    "SPELLS_CHANGED", -- UNVERIFIED NEW: training steps (fixes for 1a171ae)
     "LEARNED_SPELL_IN_TAB",
     "UNIT_PET", -- UNVERIFIED NEW: the taming step
     "TAXIMAP_OPENED", -- UNVERIFIED NEW: doneWhen flightMap
@@ -270,7 +270,7 @@ local ATLASES = {
     "loottoast-glow", "bags-glow-white", "GarrLanding-CircleGlow",    -- glow
     "UI-Achievement-Shield", "AchievementTitle", "honorsystem-icon-prestige-9", -- seal
     "Garr_Lock", "Forge-Lock", "AdventureMapIcon-Lock",                -- lock
-    -- road pins (fixes for 9869ed6): now, open, target
+    -- road pins (fixes for 1a171ae): now, open, target
     "Navigation-Tracked-Icon", "Waypoint-MapPin-Tracked", "Waypoint-MapPin-Untracked",
     "QuestNormal", "QuestDaily",
     "auctionhouse-icon-favorite", "PetJournal-FavoritesIcon", "VignetteEvent",

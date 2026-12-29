@@ -5,7 +5,7 @@
 -- Settings per character in ns.charDB.box: nextStep, whereToGo (both on by
 -- default).
 --
--- Up to build ad9a27f the two sections were panels of their own, with their
+-- Up to build c2441b3 the two sections were panels of their own, with their
 -- own place, scale and lock. A character from such a build gets each section
 -- on when its panel was on, and the old settings are removed.
 

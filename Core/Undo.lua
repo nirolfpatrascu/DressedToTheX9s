@@ -46,7 +46,7 @@ ns.On("ADDON_LOADED", function(_, loadedAddon)
     if type(ns.charDB.undo) ~= "table" then
         ns.charDB.undo = {}
     end
-    -- The place of the Undo panel that builds up to 7b0afe1 had.
+    -- The place of the Undo panel that builds up to 91edfc5 had.
     if type(ns.charDB.ui) == "table" then
         ns.charDB.ui.undo = nil
     end
