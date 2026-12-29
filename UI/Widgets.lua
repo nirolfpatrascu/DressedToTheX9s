@@ -1147,10 +1147,14 @@ end
 -- Wraps a font string at width and gives it the height of its text, at most
 -- maxLines lines of lineHeight. Returns that height. Without the client's
 -- measure, the height is a guess from the text's length. Not in combat.
+-- While the string is measured it has room for every line: the client counts
+-- only the lines that fit its height, so with the height of a shorter text
+-- before it a long text stayed cut at that (seen in game, build 71619).
 function Widgets.FitWrapped(text, width, lineHeight, maxLines)
     local guess = math.ceil(Widgets.MeasureText(text) / math.max(1, width)) * lineHeight
     text:SetWidth(width)
     text:SetWordWrap(true)
+    text:SetHeight(maxLines * lineHeight)
     local height = text.GetStringHeight and ReadSize(text:GetStringHeight()) or guess
     height = math.max(lineHeight, math.min(math.ceil(height), maxLines * lineHeight))
     text:SetHeight(height)
