@@ -10,3 +10,8 @@
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Local only: working notes, built test zips, workbooks
+briefs/
+*.zip
+*.xlsx
