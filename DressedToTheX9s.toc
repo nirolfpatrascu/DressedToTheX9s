@@ -5,7 +5,7 @@
 ## Version: @project-version@
 ## SavedVariables: DressedToTheX9sDB
 ## SavedVariablesPerCharacter: DressedToTheX9sCharDB
-## X-Curse-Project-ID: 0
+## X-Curse-Project-ID: 1915125
 ## AddonCompartmentFunc: DressedToTheX9s_OnCompartmentClick
 
 Core\Strings.lua
